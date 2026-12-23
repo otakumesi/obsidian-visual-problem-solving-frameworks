@@ -335,6 +335,11 @@ export function showPartsMenu(view: EditorView, at: MouseEvent | { x: number; y:
 	else menu.showAtPosition(at);
 }
 
+let addButtonShown = true;
+export function setAddButtonShown(v: boolean) {
+	addButtonShown = v;
+}
+
 const EMPTY_BULLET = /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+$/;
 
 const buttonsPlugin = ViewPlugin.fromClass(class {
@@ -353,7 +358,7 @@ const buttonsPlugin = ViewPlugin.fromClass(class {
 		const { tools } = findTools(linesOf(state));
 		const cur = state.doc.lineAt(state.selection.main.head);
 		let addAt: number | null = null;
-		if (view.hasFocus && state.selection.main.empty && EMPTY_BULLET.test(cur.text)) addAt = cur.to;
+		if (addButtonShown && view.hasFocus && state.selection.main.empty && EMPTY_BULLET.test(cur.text)) addAt = cur.to;
 		for (const t of tools) {
 			const root = state.doc.line(t.start + 1);
 			if (addAt != null && addAt <= root.to) {

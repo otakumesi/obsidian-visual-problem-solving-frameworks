@@ -3,7 +3,7 @@ import { EditorView } from '@codemirror/view';
 import { PartsView, VIEW_TYPE } from './view.ts';
 import { disposeDiagrams } from './diagram.ts';
 import { processInline } from './inline.ts';
-import { insertPart, liveExtension, showPartsMenu, toggleAtCursor } from './live.ts';
+import { insertPart, liveExtension, setAddButtonShown, showPartsMenu, toggleAtCursor } from './live.ts';
 import { COMMAND_NAMES, allParts, isPartShown, setHiddenParts, setPartOrder } from './parts.ts';
 import { setHiddenPrefixes, setTagBase, TAG_BASE_RE } from './core/outline.ts';
 import { ToolTagSuggest } from './suggest.ts';
@@ -18,9 +18,11 @@ interface Settings {
 
 	hiddenParts: string[];
 
+	showAddButton: boolean;
+
 	partOrder: string[];
 }
-const DEFAULTS: Settings = { language: 'auto', hiddenPrefixes: [], tagBase: 'diagram', hiddenParts: [], partOrder: [] };
+const DEFAULTS: Settings = { language: 'auto', hiddenPrefixes: [], tagBase: 'diagram', hiddenParts: [], partOrder: [], showAddButton: true };
 
 function normalizeTagBase(v: string): string {
 	return v.trim().replace(/^#/, '').replace(/\/$/, '');
@@ -77,6 +79,7 @@ export default class OutlinePartsPlugin extends Plugin {
 		setTagBase(this.settings.tagBase);
 		setHiddenParts(this.settings.hiddenParts);
 		setPartOrder(this.settings.partOrder);
+		setAddButtonShown(this.settings.showAddButton);
 	}
 
 	async saveSettings() {
@@ -177,6 +180,10 @@ class PartsSettingTab extends PluginSettingTab {
 					validate: (v: string) => (TAG_BASE_RE.test(normalizeTagBase(v)) ? undefined : w.settingTagInvalid),
 				},
 			},
+			{
+				name: w.settingAddButton, desc: w.settingAddButtonDesc,
+				control: { type: 'toggle', key: 'showAddButton' },
+			},
 			{ name: w.settingParts, desc: w.settingPartsDesc },
 			{
 				type: 'list',
@@ -196,6 +203,7 @@ class PartsSettingTab extends PluginSettingTab {
 		if (key === 'hiddenPrefixes') return s.hiddenPrefixes.join('\n');
 		if (key === 'language') return s.language;
 		if (key === 'tagBase') return s.tagBase;
+		if (key === 'showAddButton') return s.showAddButton;
 		return undefined;
 	}
 
@@ -212,6 +220,8 @@ class PartsSettingTab extends PluginSettingTab {
 			const base = normalizeTagBase(String(value));
 			if (!TAG_BASE_RE.test(base)) return;
 			s.tagBase = base;
+		} else if (key === 'showAddButton') {
+			s.showAddButton = Boolean(value);
 		} else if (key === 'language') {
 			s.language = value as LangSetting;
 			await this.plugin.saveSettings();
