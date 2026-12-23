@@ -4,6 +4,10 @@ import { Diagram } from './diagram.ts';
 import { applyEdit, collectExternals, confirmModal, openAt, pending } from './host.ts';
 import { t } from './i18n.ts';
 
+function isElement(n: Node): n is HTMLElement {
+	return n.nodeType === Node.ELEMENT_NODE;
+}
+
 const mode = new Map<string, 'diagram' | 'bullets'>();
 
 export async function processInline(app: App, el: HTMLElement, ctx: MarkdownPostProcessorContext) {
@@ -28,7 +32,7 @@ export async function processInline(app: App, el: HTMLElement, ctx: MarkdownPost
 		const liText = displayText(ownText(li));
 		const tool = candidates.find((t) => displayText(rootEditable(t.root.content)) === liText) ?? candidates[i];
 		if (!tool) return;
-		mount(app, file, li as HTMLLIElement, tool, lines);
+		mount(app, file, li, tool, lines);
 	});
 }
 
@@ -36,14 +40,14 @@ function ownText(li: Element): string {
 	let s = '';
 	li.childNodes.forEach((n) => {
 		if (n.nodeType === Node.TEXT_NODE) s += n.textContent;
-		else if (n instanceof HTMLElement && !['UL', 'OL', 'DIV'].includes(n.tagName) && !n.matches('a.tag')) s += n.textContent;
+		else if (isElement(n) && !['UL', 'OL', 'DIV'].includes(n.tagName) && !n.matches('a.tag')) s += n.textContent;
 	});
 	return s;
 }
 
 function mount(app: App, file: TFile, li: HTMLLIElement, tool: Tool, lines: string[]) {
 	const key = `${file.path}:${tool.kind}:${displayText(rootEditable(tool.root.content))}`;
-	const list = li.querySelector(':scope > ul, :scope > ol') as HTMLElement | null;
+	const list = li.querySelector<HTMLElement>(':scope > ul, :scope > ol');
 	const wrap = li.createDiv({ cls: 'op-inline' });
 	let toggle!: HTMLButtonElement;
 	const diagram = new Diagram(wrap, {

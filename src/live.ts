@@ -327,7 +327,7 @@ export function showPartsMenu(view: EditorView, at: MouseEvent | { x: number; y:
 	const menu = new Menu();
 	for (const part of parts()) {
 		menu.addItem((item) => item
-			.setTitle(`${part.name}　${part.desc}`)
+			.setTitle(`${part.name}\u3000${part.desc}`)
 			.setIcon(part.icon)
 			.onClick(() => insertPart(view, part)));
 	}

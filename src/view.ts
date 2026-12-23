@@ -51,7 +51,7 @@ export class PartsView extends ItemView {
 			this.picker = bar.createEl('select', { cls: 'op-picker dropdown' });
 			this.picker.addEventListener('change', () => {
 				this.current = this.picker.value;
-				this.renderNow();
+				void this.renderNow();
 			});
 		});
 
@@ -69,7 +69,7 @@ export class PartsView extends ItemView {
 		const active = this.app.workspace.getActiveViewOfType(MarkdownView)
 			?? this.app.workspace.getLeavesOfType('markdown').map((l) => l.view as MarkdownView)[0];
 		if (active) this.bind(active);
-		else this.renderNow();
+		else void this.renderNow();
 	}
 
 	private editor(): Editor | null {
@@ -82,7 +82,7 @@ export class PartsView extends ItemView {
 		this.mdView = v;
 		if (this.file?.path !== v.file?.path) this.current = null;
 		this.file = v.file;
-		this.renderNow();
+		void this.renderNow();
 	}
 
 	private schedule() {

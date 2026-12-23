@@ -13,8 +13,7 @@ import { buildProblems } from './core/problems.ts';
 function markDrop(it: { el: HTMLElement } | null, on: boolean) {
 	if (!it) return;
 	it.el.toggleClass('is-drop-target', on);
-	const quad = it.el.parentElement?.closest('.op-quad');
-	if (quad instanceof HTMLElement) quad.toggleClass('is-drop-into', on);
+	it.el.parentElement?.closest<HTMLElement>('.op-quad')?.toggleClass('is-drop-into', on);
 }
 
 function edgeName(e: { line: number; external?: ExternalRef }): string {
@@ -24,7 +23,7 @@ function edgeName(e: { line: number; external?: ExternalRef }): string {
 export interface ExternalSource {
 	path: string;
 	maps: ExternalMap[];
-	resolve(target: string, from: string): string;
+	resolve: (target: string, from: string) => string;
 }
 
 export interface DiagramHost {
@@ -71,14 +70,14 @@ const diagramOf = new WeakMap<Element, Diagram>();
 let resizeObserver: ResizeObserver | null = null;
 let fontsListening = false;
 function onFontsLoaded() {
-	document.querySelectorAll('.op-diagram:not(.op-measure)').forEach((el) => diagramOf.get(el)?.onFontsLoaded());
+	activeDocument.querySelectorAll('.op-diagram:not(.op-measure)').forEach((el) => diagramOf.get(el)?.onFontsLoaded());
 }
 function watch(d: Diagram) {
 	diagramOf.set(d.el, d);
 	resizeObserver ??= new ResizeObserver((entries) => entries.forEach((e) => diagramOf.get(e.target)?.onResize()));
 	resizeObserver.observe(d.el);
-	if (!fontsListening && document.fonts) {
-		document.fonts.addEventListener('loadingdone', onFontsLoaded);
+	if (!fontsListening && activeDocument.fonts) {
+		activeDocument.fonts.addEventListener('loadingdone', onFontsLoaded);
 		fontsListening = true;
 	}
 }
@@ -86,7 +85,7 @@ function watch(d: Diagram) {
 export function disposeDiagrams() {
 	resizeObserver?.disconnect();
 	resizeObserver = null;
-	if (fontsListening) document.fonts.removeEventListener('loadingdone', onFontsLoaded);
+	if (fontsListening) activeDocument.fonts.removeEventListener('loadingdone', onFontsLoaded);
 	fontsListening = false;
 }
 let uid = 0;
@@ -251,7 +250,7 @@ export class Diagram {
 		this.el.dataset.kind = tool.kind;
 		this.el.dataset.family = familyOf(tool.kind);
 		this.externalBtn?.toggle(tool.kind === 'concept-map');
-		this.svg = document.createElementNS(SVG_NS, 'svg');
+		this.svg = activeDocument.createElementNS(SVG_NS, 'svg');
 		this.svg.classList.add('op-svg');
 		this.canvas.appendChild(this.svg);
 
@@ -300,7 +299,7 @@ export class Diagram {
 	private measure(els: HTMLElement[]): { w: number; h: number }[] {
 		const visible = this.isVisible();
 		this.measuredHidden = !visible;
-		const m = (visible ? this.el : document.body).createDiv({ cls: 'op-diagram op-measure' });
+		const m = (visible ? this.el : activeDocument.body).createDiv({ cls: 'op-diagram op-measure' });
 		const c = m.createDiv({ cls: 'op-canvas' });
 		els.forEach((e) => c.appendChild(e));
 		const sizes = els.map((e) => {
@@ -344,7 +343,7 @@ export class Diagram {
 	}
 
 	private shape(tag: 'polygon' | 'circle', attrs: Record<string, string | number>, cls: string): SVGElement {
-		const el = document.createElementNS(SVG_NS, tag);
+		const el = activeDocument.createElementNS(SVG_NS, tag);
 		for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
 		el.classList.add(cls);
 		this.svg.appendChild(el);
@@ -945,14 +944,14 @@ export class Diagram {
 		this.svg.setAttribute('width', String(w));
 		this.svg.setAttribute('height', String(h));
 		if (this.family === 'graph' || this.tool?.kind === 'cycle') {
-			const defs = document.createElementNS(SVG_NS, 'defs');
-			const marker = document.createElementNS(SVG_NS, 'marker');
+			const defs = activeDocument.createElementNS(SVG_NS, 'defs');
+			const marker = activeDocument.createElementNS(SVG_NS, 'marker');
 			const attrs: Record<string, string> = {
 				id: this.markerId, viewBox: '0 0 10 10', refX: '9', refY: '5',
 				markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse',
 			};
 			for (const [k, v] of Object.entries(attrs)) marker.setAttribute(k, v);
-			const head = document.createElementNS(SVG_NS, 'path');
+			const head = activeDocument.createElementNS(SVG_NS, 'path');
 			head.setAttribute('d', 'M 0 0 L 10 5 L 0 10 z');
 			head.classList.add('op-arrowhead');
 			marker.appendChild(head);
@@ -962,7 +961,7 @@ export class Diagram {
 	}
 
 	private path(d: string, arrow: boolean): SVGPathElement {
-		const p = document.createElementNS(SVG_NS, 'path');
+		const p = activeDocument.createElementNS(SVG_NS, 'path');
 		p.setAttribute('d', d);
 		p.classList.add('op-edge');
 		if (arrow) p.setAttribute('marker-end', `url(#${this.markerId})`);
@@ -1090,7 +1089,7 @@ export class Diagram {
 				this.startEditLabel(edgeSel.line);
 			} else if (key === 'Delete' || key === 'Backspace') {
 				e.preventDefault();
-				this.removeEdge(edgeSel.line);
+				void this.removeEdge(edgeSel.line);
 			}
 			return;
 		}
@@ -1235,7 +1234,7 @@ export class Diagram {
 		el.setText(initial);
 		el.contentEditable = 'plaintext-only';
 		el.focus();
-		const range = document.createRange();
+		const range = activeDocument.createRange();
 		range.selectNodeContents(el);
 		const sel = window.getSelection();
 		sel?.removeAllRanges();
@@ -1371,7 +1370,7 @@ export class Diagram {
 				dragging = true;
 				this.el.addClass('is-dragging');
 				it.el.addClass('is-drag-source');
-				ghost = document.createElementNS(SVG_NS, 'line');
+				ghost = activeDocument.createElementNS(SVG_NS, 'line');
 				ghost.classList.add('op-ghost');
 				this.svg.appendChild(ghost);
 			}
@@ -1380,7 +1379,7 @@ export class Diagram {
 			ghost!.setAttribute('y1', String(it.y + it.h / 2));
 			ghost!.setAttribute('x2', String(p.x));
 			ghost!.setAttribute('y2', String(p.y));
-			const hit = (document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null)?.closest('.op-node:not(.is-external), .op-quad') as HTMLElement | null;
+			const hit = (activeDocument.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null)?.closest('.op-node:not(.is-external), .op-quad') as HTMLElement | null;
 			const t = hit && this.canvas.contains(hit) ? this.items.get(hit.dataset.key ?? '') ?? null : null;
 			if (t !== target) {
 				markDrop(target, false);

@@ -25,3 +25,5 @@ P.toggle = function (v: boolean) { this.style.display = v ? '' : 'none'; };
 (Element.prototype as any).addClass = P.addClass;
 (Element.prototype as any).removeClass = P.removeClass;
 (window as any).createDiv = (o?: Opts) => make('div', o);
+(Node.prototype as any).instanceOf = function (t: any) { return this instanceof t; };
+(globalThis as any).activeDocument = document;

@@ -1,5 +1,4 @@
-import * as obsidian from 'obsidian';
-import { Plugin, PluginSettingTab, Setting, type App, type Editor } from 'obsidian';
+import { Plugin, PluginSettingTab, Setting, getLanguage, type App, type Editor } from 'obsidian';
 import { EditorView } from '@codemirror/view';
 import { PartsView, VIEW_TYPE } from './view.ts';
 import { disposeDiagrams } from './diagram.ts';
@@ -24,9 +23,7 @@ interface Settings {
 const DEFAULTS: Settings = { language: 'auto', hiddenPrefixes: [], tagBase: 'diagram', hiddenParts: [], partOrder: [] };
 
 function appLanguage(): string {
-	const get = (obsidian as unknown as { getLanguage?: () => string }).getLanguage;
-	if (typeof get === 'function') return get();
-	return obsidian.moment.locale() || 'en';
+	return getLanguage();
 }
 
 export default class OutlinePartsPlugin extends Plugin {
