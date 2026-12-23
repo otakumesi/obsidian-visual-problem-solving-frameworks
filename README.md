@@ -84,7 +84,7 @@ Requires Obsidian 1.13 or later, on desktop and mobile. From version 0.1.3 the s
 	- Delete
 ```
 
-Nesting is optional in a concept map. A line under a concept may leave out where its link starts, and the link then starts at that concept: `- (contains) -> Oxygen` or `-> Oxygen` under `- Water`, or just `- Oxygen` for an unnamed link. Arrows may also be written `→ ← ↔ —`; the diagram writes `-` and `->`, which are easy to type on any keyboard.
+Nesting is optional in a concept map. A line under a concept may leave out where its link starts, and the link then starts at that concept: `- (contains) -> Oxygen` or `-> Oxygen` under `- Water`, or just `- Oxygen` for an unnamed link. Arrows may also be written `→ ← ↔ —`, and brackets as full-width `（ ）`; the diagram writes `-`, `->` and `( )`, which are easy to type on any keyboard.
 
 The insert menu also has a 5 Whys template (an issue tree that goes one level deeper per "why?"), a causal loop template, a blank 2×2 matrix (four unnamed quadrants) and presets: Eisenhower matrix, impact–effort matrix and SWOT analysis.
 
@@ -133,7 +133,7 @@ The [Outliner](https://github.com/vslinko/obsidian-outliner) plugin pairs well w
 
 ### Reasons and objections (argument map)
 
-In an issue tree, start an item with `(+)` for a reason or `(-)` for an objection. Reasons get a blue mark and objections a red one. An objection to the main claim with no `(-)` under it (no rebuttal yet) gets a dashed border, and a bar above the diagram lists these unanswered objections. A `(-)` under an objection is a rebuttal: it argues for the main claim, so it is never listed itself. Renaming an item in the diagram keeps its mark. The insert menu has an "Argument map" template.
+In an issue tree, start an item with `(+)` for a reason or `(-)` for an objection (full-width `（＋）` and `（－）` also work). Reasons get a blue mark and objections a red one. An objection to the main claim with no `(-)` under it (no rebuttal yet) gets a dashed border, and a bar above the diagram lists these unanswered objections. A `(-)` under an objection is a rebuttal: it argues for the main claim, so it is never listed itself. Renaming an item in the diagram keeps its mark. The insert menu has an "Argument map" template.
 
 ```
 - We should move to a four-day week #diagram/issue-tree

@@ -216,7 +216,7 @@ export interface EdgeLine {
 const LEFT_ARROW = /^(?:<-|←)$/;
 const RIGHT_ARROW = /^(?:->|→|-->)$/;
 
-const LABELED_RE = /^(?:(.*?)\s*(<-|←|-|—)\s+)?\(([^()]*)\)\s*(->|→|-->|-|—)\s+(.*)$/;
+const LABELED_RE = /^(?:(.*?)\s*(<-|←|-|—)\s+)?[(（]([^()（）]*)[)）]\s*(->|→|-->|-|—)\s+(.*)$/;
 
 const PLAIN_RE = /^(.*?)\s*(<->|↔|-->|->|→|<-|←)\s*(.*)$|^(.*?)\s+(--|—)\s+(.*)$|^(--|—)\s+(.*)$/;
 
@@ -317,7 +317,7 @@ export function isContainerRoot(tool: Tool): boolean {
 }
 
 function looksLikeBrokenLabel(content: string): boolean {
-	return /\([^()]*\)/.test(content) && /(^|\s)(<-|←|-|—|->|→)(\s|$)|\)\s*(->|→|-)|(-|<-)\s*\(/.test(content);
+	return /[(（][^()（）]*[)）]/.test(content) && /(^|\s)(<-|←|-|—|->|→)(\s|$)|[)）]\s*(->|→|-)|(-|<-)\s*[(（]/.test(content);
 }
 
 export function buildConceptGraph(tool: Tool): ConceptGraph {
@@ -390,7 +390,7 @@ export interface Stance {
 	text: string;
 }
 
-const STANCE_RE = /^\(\s*([+＋\-−－–])\s*\)\s*/;
+const STANCE_RE = /^[(（]\s*([+＋\-−－–])\s*[)）]\s*/;
 
 export function splitStance(content: string): Stance {
 	const m = STANCE_RE.exec(content);

@@ -210,6 +210,11 @@ test('concept map: reads every link syntax', () => {
 		['-> B', ['', '', 'B', 'forward']],
 		['A - (+) -> B', ['A', '+', 'B', 'forward']],
 		['A - (-) -> B', ['A', '-', 'B', 'forward']],
+		['人口 - （＋） -> 出生', ['人口', '＋', '出生', 'forward']],
+		['A <- （作る） - B', ['A', '作る', 'B', 'back']],
+		['東京（本社）', null],
+		['東京（本社） - (拠点) -> 大阪', ['東京（本社）', '拠点', '大阪', 'forward']],
+		['東京（本社） -> 大阪', ['東京（本社）', '', '大阪', 'forward']],
 		['A - B', null],
 		['Foo (bar)', null],
 	];
@@ -307,7 +312,9 @@ test('fishbone is a tree kind, and 5 Whys is an issue tree template one level de
 
 test('argument map: reads (+) and (-) and lists objections to the claim without a rebuttal, never the rebuttals', () => {
 	assert.deepEqual(splitStance('(+) 生産性が上がる'), { stance: '+', prefix: '(+) ', text: '生産性が上がる' });
-	assert.deepEqual(splitStance('（+）全角は印にしない').stance, null);
+	assert.deepEqual(splitStance('（-）全角の括弧も読む'), { stance: '-', prefix: '（-）', text: '全角の括弧も読む' });
+	assert.equal(splitStance('（＋） 全角の符号').stance, '+');
+	assert.equal(splitStance('（注）印ではない').stance, null);
 	assert.equal(splitStance('(−)マイナス記号').stance, '-');
 	const { tools } = findTools([
 		'- 週4日勤務にすべき #diagram/issue-tree',
