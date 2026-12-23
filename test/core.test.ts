@@ -303,7 +303,7 @@ test('Fishbone は木の1つ。5 Whys は Issue tree のひな形で、1段ず�
 	assert.equal(five.kind, 'issue-tree');
 	assert.deepEqual(templateLines(five, '').map((l) => l.match(/^\t*/)![0].length), [0, 1, 2, 3, 4, 5]);
 	assert.deepEqual(parts().map((p) => p.id),
-		['issue-tree', 'concept-map', 'fishbone', 'funnel', 'circles', 'cycle', 'matrix', 'five-whys', 'argument-map', 'causal-loop', 'eisenhower', 'impact-effort', 'swot']);
+		['issue-tree', 'five-whys', 'argument-map', 'concept-map', 'causal-loop', 'fishbone', 'funnel', 'circles', 'cycle', 'matrix', 'eisenhower', 'impact-effort', 'swot']);
 });
 
 test('Argument map: (+) と (-) を読み、反論への反論がない反論を、答えていない反論として挙げる', () => {
@@ -337,4 +337,14 @@ test('設定で外したパーツは、メニューに出さない', async () =>
 	assert.equal(allParts().length - parts().length, 2);
 	setHiddenParts([]);
 	assert.equal(parts().length, allParts().length);
+});
+
+test('パーツの並びを設定で変えられる。設定にない（新しく足した）パーツは後ろに既定の順で', async () => {
+	const { allParts, setPartOrder, defaultPartIds } = await import('../src/parts.ts');
+	setPartOrder(['swot', 'issue-tree']);
+	const ids = allParts().map((p) => p.id);
+	assert.deepEqual(ids.slice(0, 3), ['swot', 'issue-tree', 'five-whys']);
+	assert.equal(ids.length, defaultPartIds().length);
+	setPartOrder([]);
+	assert.deepEqual(allParts().map((p) => p.id), defaultPartIds());
 });

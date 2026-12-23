@@ -86,7 +86,7 @@ Inserting with `+` or a command shows the part as a diagram right away, ready fo
 ## Settings
 
 - **Items to keep out of diagrams**: items starting with one of these words are not drawn, nor the lines under them. One per line
-- **Parts in menus**: turn parts on or off in the `+` menu, the `/` commands and `#tool/` completion. Diagrams you have already written are still drawn
+- **Parts in menus**: turn parts on or off in the `+` menu, the `/` commands and `#tool/` completion, and change their order with the arrows ("Reset order" brings back the default: each kind followed by its templates). Diagrams you have already written are still drawn
 - **Tag prefix**: the tag that marks a part. `tool` (the default) means `#tool/issue-tree`
 - **Language**: Auto (follows Obsidian's display language), English or 日本語. This changes the words in diagrams, buttons and notices (open diagrams change when they are redrawn). Command names stay in English
 

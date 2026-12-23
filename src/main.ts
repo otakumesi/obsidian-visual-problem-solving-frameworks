@@ -5,7 +5,7 @@ import { PartsView, VIEW_TYPE } from './view.ts';
 import { disposeDiagrams } from './diagram.ts';
 import { processInline } from './inline.ts';
 import { insertPart, liveExtension, showPartsMenu, toggleAtCursor } from './live.ts';
-import { COMMAND_NAMES, allParts, isPartShown, setHiddenParts } from './parts.ts';
+import { COMMAND_NAMES, allParts, isPartShown, setHiddenParts, setPartOrder } from './parts.ts';
 import { setHiddenPrefixes, setTagBase, TAG_BASE_RE } from './core/outline.ts';
 import { ToolTagSuggest } from './suggest.ts';
 import { resolveLang, setLang, t, type LangSetting } from './i18n.ts';
@@ -18,8 +18,10 @@ interface Settings {
 	tagBase: string;
 	/** メニューに出さないパーツの id。新しく足したパーツは出るように、出さないほうを覚える */
 	hiddenParts: string[];
+	/** パーツの並び（id）。空なら既定の並び */
+	partOrder: string[];
 }
-const DEFAULTS: Settings = { language: 'auto', hiddenPrefixes: [], tagBase: 'tool', hiddenParts: [] };
+const DEFAULTS: Settings = { language: 'auto', hiddenPrefixes: [], tagBase: 'tool', hiddenParts: [], partOrder: [] };
 
 /** Obsidian の表示言語。getLanguage は 1.8.7 から。それより前は localStorage を見る */
 function appLanguage(): string {
@@ -74,6 +76,7 @@ export default class OutlinePartsPlugin extends Plugin {
 		setHiddenPrefixes(this.settings.hiddenPrefixes);
 		setTagBase(this.settings.tagBase);
 		setHiddenParts(this.settings.hiddenParts);
+		setPartOrder(this.settings.partOrder);
 	}
 
 	async saveSettings() {
@@ -181,11 +184,31 @@ class PartsSettingTab extends PluginSettingTab {
 					await this.plugin.saveSettings();
 					this.plugin.applyOutline();
 				}));
-		new Setting(containerEl).setName(t().settingParts).setDesc(t().settingPartsDesc).setHeading();
-		for (const part of allParts()) {
+		new Setting(containerEl).setName(t().settingParts).setDesc(t().settingPartsDesc).setHeading()
+			.addButton((b) => b.setButtonText(t().settingPartsReset).onClick(async () => {
+				this.plugin.settings.partOrder = [];
+				await this.plugin.saveSettings();
+				this.plugin.applyOutline();
+				this.display();
+			}));
+		const ordered = allParts();
+		const move = async (i: number, d: number) => {
+			const ids = ordered.map((p) => p.id);
+			const j = i + d;
+			if (j < 0 || j >= ids.length) return;
+			[ids[i], ids[j]] = [ids[j], ids[i]];
+			this.plugin.settings.partOrder = ids;
+			await this.plugin.saveSettings();
+			this.plugin.applyOutline();
+			this.display();
+		};
+		ordered.forEach((part, i) => {
 			new Setting(containerEl)
 				.setName(part.name)
 				.setDesc(part.desc)
+				.addExtraButton((b) => b.setIcon('arrow-up').setTooltip(t().moveUp).setDisabled(i === 0).onClick(() => void move(i, -1)))
+				.addExtraButton((b) => b.setIcon('arrow-down').setTooltip(t().moveDown)
+					.setDisabled(i === ordered.length - 1).onClick(() => void move(i, 1)))
 				.addToggle((tg) => tg
 					.setValue(!this.plugin.settings.hiddenParts.includes(part.id))
 					.onChange(async (on) => {
@@ -196,6 +219,6 @@ class PartsSettingTab extends PluginSettingTab {
 						await this.plugin.saveSettings();
 						this.plugin.applyOutline();
 					}));
-		}
+		});
 	}
 }
