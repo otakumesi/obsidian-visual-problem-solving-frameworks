@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	findTools, flatten, displayText, buildConceptGraph, findLoops, parseEdgeLine, formatEdgeLine, renameInLine, nodeAtLine,
-	rootEditable, rootContent, parseLine, setHiddenPrefixes, setTagBase,
+	rootEditable, rootContent, parseLine, setHiddenPrefixes, setTagBase, familyOf,
 } from '../src/core/outline.ts';
 import { matrixModel, axisText, quadrantOf } from '../src/core/matrix.ts';
 import {
@@ -292,4 +292,16 @@ test('ループを見つけ、強め合う（R）か釣り合う（B）かを決
 	assert.deepEqual(loopsOf(['A <-> B', 'B <-> C', 'C <-> A']), ['null:A>B>C']);
 	// 3つの輪が重なっていても、それぞれ数える
 	assert.deepEqual(loopsOf(['A -> B', 'B -> A', 'B -> C', 'C -> A']), ['null:A>B', 'null:A>B>C']);
+});
+
+test('Fishbone は木の1つ。5 Whys は Issue tree のひな形で、1段ずつ深くなる', async () => {
+	const { tools } = findTools(['- 売上が落ちた #tool/fishbone', '\t- 人', '\t\t- 新人が多い', '\t- 方法']);
+	assert.equal(tools[0].kind, 'fishbone');
+	assert.equal(familyOf(tools[0].kind), 'tree');
+	const { parts, templateLines } = await import('../src/parts.ts');
+	const five = parts().find((p) => p.id === 'five-whys')!;
+	assert.equal(five.kind, 'issue-tree');
+	assert.deepEqual(templateLines(five, '').map((l) => l.match(/^\t*/)![0].length), [0, 1, 2, 3, 4, 5]);
+	assert.deepEqual(parts().map((p) => p.id),
+		['issue-tree', 'concept-map', 'fishbone', 'matrix', 'five-whys', 'causal-loop', 'eisenhower', 'impact-effort', 'swot']);
 });

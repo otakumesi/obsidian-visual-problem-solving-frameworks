@@ -2,7 +2,7 @@
 
 English | [日本語](README.ja.md)
 
-Draws bullets tagged `#tool/issue-tree`, `#tool/concept-map` or `#tool/matrix` as diagrams. The bullets stay the source of truth: every edit you make in a diagram is written back as an edit to the bullets.
+Draws bullets tagged `#tool/issue-tree`, `#tool/fishbone`, `#tool/concept-map` or `#tool/matrix` as diagrams. The bullets stay the source of truth: every edit you make in a diagram is written back as an edit to the bullets.
 
 ## Syntax
 
@@ -11,6 +11,13 @@ Draws bullets tagged `#tool/issue-tree`, `#tool/concept-map` or `#tool/matrix` a
 	- Fewer customers
 		- Fewer new customers
 	- Lower spend per customer
+
+- Sales dropped #tool/fishbone  ← a fishbone (Ishikawa) diagram: the root is the head
+	- People                     ← children are the bones, alternating above and below
+		- Many new staff         ← grandchildren are causes along the bone
+			- Training once a year  ← deeper items hang under their cause
+	- Methods
+	- Tools
 
 - #tool/concept-map              ← one link per line
 	- Photosynthesis - (makes) -> Oxygen
@@ -38,7 +45,7 @@ Draws bullets tagged `#tool/issue-tree`, `#tool/concept-map` or `#tool/matrix` a
 
 Nesting is optional in a concept map. A line under a concept may leave out where its link starts, and the link then starts at that concept: `- (contains) -> Oxygen` or `-> Oxygen` under `- Water`, or just `- Oxygen` for an unnamed link. Arrows may also be written `→ ← ↔ —`; the diagram writes `-` and `->`, which are easy to type on any keyboard.
 
-The insert menu also has a causal loop template, a blank 2×2 matrix (four unnamed quadrants) and presets: Eisenhower matrix, impact–effort matrix and SWOT analysis.
+The insert menu also has a 5 Whys template (an issue tree that goes one level deeper per "why?"), a causal loop template, a blank 2×2 matrix (four unnamed quadrants) and presets: Eisenhower matrix, impact–effort matrix and SWOT analysis.
 
 - Items starting with a word you list in the settings (for example `💬` for comments) are not drawn. They stay in the bullets and move together with their item
 - Block IDs at the end of a line (`^abc123`) are kept through edits

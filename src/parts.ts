@@ -22,9 +22,13 @@ export function parts(): Part[] {
 			root: s.issueTreeRoot, children: s.issueTreeChildren },
 		{ id: 'concept-map', kind: 'concept-map', name: 'Concept map', desc: s.conceptMapDesc, icon: 'share-2',
 			root: '', children: s.conceptMapChildren },
+		{ id: 'fishbone', kind: 'fishbone', name: 'Fishbone', desc: s.fishboneDesc, icon: 'fish',
+			root: s.fishboneRoot, children: s.fishboneChildren },
 		{ id: 'matrix', kind: 'matrix', name: s.blankMatrixName, desc: s.matrixDesc, icon: 'layout-grid',
 			root: s.matrixRoot, children: s.matrixChildren },
 		// ここから下は、ひな形の入った型
+		{ id: 'five-whys', kind: 'issue-tree', name: '5 Whys', desc: s.fiveWhysDesc, icon: 'git-commit-vertical',
+			root: s.fiveWhysRoot, children: s.fiveWhysChildren },
 		{ id: 'causal-loop', kind: 'concept-map', name: 'Causal loop', desc: s.causalLoopDesc, icon: 'repeat',
 			root: '', children: s.causalLoopChildren },
 		{ id: 'eisenhower', kind: 'matrix', name: s.eisenhowerName, desc: s.eisenhowerDesc, icon: 'layout-grid',
@@ -50,7 +54,9 @@ export function templateLines(part: Part, ind: string): string[] {
 export const COMMAND_NAMES: Record<string, string> = {
 	'issue-tree': 'Insert issue tree',
 	'concept-map': 'Insert concept map',
+	'fishbone': 'Insert fishbone diagram',
 	'matrix': 'Insert blank 2×2 matrix',
+	'five-whys': 'Insert 5 whys',
 	'causal-loop': 'Insert causal loop diagram',
 	'eisenhower': 'Insert Eisenhower matrix',
 	'impact-effort': 'Insert impact–effort matrix',

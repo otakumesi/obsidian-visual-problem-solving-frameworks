@@ -97,6 +97,12 @@
 .op-edge-label.is-plus { color: var(--color-blue); }
 .op-edge-label.is-minus { color: var(--color-red); }
 
+/* Fishbone */
+.op-edge.op-fish-spine { stroke: var(--text-muted); stroke-width: 3; }
+.op-edge.op-fish-line { stroke: var(--text-muted); stroke-width: 2; }
+.op-node.op-fish-cause { background: transparent; border-color: transparent; padding-left: 2px; padding-right: 2px; }
+.op-node.op-fish-cause:hover { border-color: var(--background-modifier-border); }
+
 /* ループの印 */
 .op-loop {
 	position: absolute;

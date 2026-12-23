@@ -212,7 +212,8 @@ export class Diagram {
 		this.canvas.appendChild(this.svg);
 
 		const fam = familyOf(tool.kind);
-		if (fam === 'tree') this.buildTree(tool);
+		if (tool.kind === 'fishbone') this.buildFishbone(tool);
+		else if (fam === 'tree') this.buildTree(tool);
 		else if (fam === 'graph') this.buildConcept(tool);
 		else this.buildMatrix(tool);
 		this.applyScale();
@@ -265,6 +266,109 @@ export class Diagram {
 		els.forEach((e) => e.remove());
 		m.remove();
 		return sizes;
+	}
+
+	/**
+	 * Fishbone（特性要因図）。根が右端の頭、子が大きな骨（上と下に交互に、左から右へ）、
+	 * 孫より下が骨に付く原因。原因は、骨の斜めの線の左に、上から順に並べる
+	 */
+	private buildFishbone(tool: Tool) {
+		const PAD = 16, SLOPE = 0.45, ITEM_GAP = 4, BOX_GAP = 8, SPINE_GAP = 12, COL_GAP = 28, INDENT = 16, TICK = 8;
+		const nodes = flatten(tool.root);
+		const els = nodes.map((n) => {
+			const el = this.makeNodeEl(displayText(n.content), n === tool.root);
+			if (n.depth >= 2) el.addClass('op-fish-cause');
+			if (n.depth === 1) el.addClass('op-fish-bone');
+			return el;
+		});
+		const sizes = this.measure(els);
+		const byNode = new Map<OutlineNode, Item>();
+		nodes.forEach((n, i) => {
+			const it: Item = {
+				key: String(n.line), el: els[i], lines: [n.line], isRoot: n === tool.root, node: n,
+				x: 0, y: 0, w: sizes[i].w, h: sizes[i].h,
+			};
+			byNode.set(n, it);
+			this.items.set(it.key, it);
+		});
+		const head = byNode.get(tool.root)!;
+		const bones = tool.root.children;
+
+		// 骨ごとに、縦の高さ（箱＋原因＋背骨までのすき間）を出す
+		const descendants = (n: OutlineNode) => flatten(n).filter((d) => d !== n);
+		const heightOf = (b: OutlineNode) => {
+			const box = byNode.get(b)!;
+			return box.h + BOX_GAP + descendants(b).reduce((a, d) => a + byNode.get(d)!.h + ITEM_GAP, 0) + SPINE_GAP;
+		};
+		const topH = Math.max(head.h / 2, ...bones.filter((_, i) => i % 2 === 0).map(heightOf));
+		const spineY = PAD + topH;
+
+		// 骨を、背骨と交わる点 sx を 0 として置き、左にはみ出す幅を返す
+		const layBone = (b: OutlineNode, top: boolean): { minX: number; place: (sx: number) => void } => {
+			const box = byNode.get(b)!;
+			const H = heightOf(b);
+			const xAt = (y: number) => -Math.abs(spineY - y) * SLOPE;
+			const rel: { it: Item; x: number; y: number; depth: number; parent: Item | null }[] = [];
+			const boxCy = top ? spineY - H + box.h / 2 : spineY + H - box.h / 2;
+			rel.push({ it: box, x: xAt(boxCy) - box.w / 2, y: boxCy - box.h / 2, depth: 1, parent: null });
+			let y = top ? spineY - H + box.h + BOX_GAP : spineY + SPINE_GAP;
+			const rightOf = new Map<OutlineNode, number>();
+			for (const d of descendants(b)) {
+				const it = byNode.get(d)!;
+				let right = xAt(y + it.h / 2) - TICK;
+				// さらに下の原因は、親の原因の右端より内側に（折れ線が文字に重ならないように）
+				if (d.depth > 2) right = Math.min(right, rightOf.get(d.parent!)! - INDENT);
+				rightOf.set(d, right);
+				rel.push({ it, x: right - it.w, y, depth: d.depth, parent: d.depth > 2 ? byNode.get(d.parent!)! : null });
+				y += it.h + ITEM_GAP;
+			}
+			const minX = Math.min(...rel.map((r) => r.x));
+			return {
+				minX,
+				place: (sx: number) => {
+					for (const r of rel) {
+						r.it.x = sx + r.x;
+						r.it.y = r.y;
+					}
+					// 骨：箱から背骨へ斜めに
+					this.path(`M ${sx + xAt(boxCy)} ${top ? box.y + box.h : box.y} L ${sx} ${spineY}`, false).classList.add('op-fish-line');
+					for (const r of rel.slice(1)) {
+						const cy = r.y + r.it.h / 2;
+						if (!r.parent) {
+							// 原因から骨へ、横の短い線
+							this.path(`M ${r.it.x + r.it.w} ${cy} L ${sx + xAt(cy)} ${cy}`, false);
+						} else {
+							// さらに下の原因は、親の原因の下から折れ線で
+							const px = r.parent.x + r.parent.w - INDENT / 2;
+							this.path(`M ${px} ${r.parent.y + r.parent.h} L ${px} ${cy} L ${r.it.x + r.it.w} ${cy}`, false);
+						}
+					}
+				},
+			};
+		};
+
+		// 左から右へ、上と下の骨を1組ずつ並べる
+		let x = PAD;
+		let lastSx = PAD;
+		for (let i = 0; i < bones.length; i += 2) {
+			const pair = [layBone(bones[i], true), ...(bones[i + 1] ? [layBone(bones[i + 1], false)] : [])];
+			const sx = x - Math.min(...pair.map((p) => p.minX));
+			pair.forEach((p) => p.place(sx));
+			lastSx = sx;
+			x = sx + COL_GAP;
+		}
+		// 背骨と頭
+		head.x = (bones.length ? lastSx : PAD) + COL_GAP;
+		head.y = spineY - head.h / 2;
+		this.path(`M ${PAD} ${spineY} L ${head.x} ${spineY}`, false).classList.add('op-fish-spine');
+
+		let maxX = 0, maxY = 0;
+		for (const it of this.items.values()) {
+			this.placeEl(it);
+			maxX = Math.max(maxX, it.x + it.w);
+			maxY = Math.max(maxY, it.y + it.h);
+		}
+		this.setSize(maxX + PAD, maxY + PAD);
 	}
 
 	private buildTree(tool: Tool) {

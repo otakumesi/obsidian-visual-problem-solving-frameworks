@@ -3,10 +3,11 @@
 
 /**
  * パーツの種類。family は描き方と図での操作の型：
- * tree は木（字下げがそのまま枝）、graph は概念の網（「関係 → 概念」）、matrix は 2×2 の表（子4つが枠）
+ * tree は木（字下げがそのまま枝。fishbone は同じ木を魚の骨の形に描く）、graph は概念の網（「関係 → 概念」）、matrix は 2×2 の表（子4つが枠）
  */
 export const KINDS = {
 	'issue-tree': { family: 'tree', name: 'Issue tree' },
+	'fishbone': { family: 'tree', name: 'Fishbone' },
 	'concept-map': { family: 'graph', name: 'Concept map' },
 	'matrix': { family: 'matrix', name: '2×2 matrix' },
 } as const;
