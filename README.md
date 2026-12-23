@@ -30,58 +30,58 @@ Requires Obsidian 1.13 or later, on desktop and mobile. From version 0.1.3 the s
 
 ```
 - Why did sales drop? #diagram/issue-tree
-	- Fewer customers
-		- Fewer new customers
-	- Lower spend per customer
+  - Fewer customers
+    - Fewer new customers
+  - Lower spend per customer
 
 - Sales dropped #diagram/fishbone  ← a fishbone (Ishikawa) diagram: the root is the head
-	- People                     ← children are the bones, alternating above and below
-		- Many new staff         ← grandchildren are causes along the bone
-			- Training once a year  ← deeper items hang under their cause
-	- Methods
-	- Tools
+  - People                     ← children are the bones, alternating above and below
+    - Many new staff         ← grandchildren are causes along the bone
+      - Training once a year  ← deeper items hang under their cause
+  - Methods
+  - Tools
 
 - Literature screening #diagram/funnel  ← a funnel: children are stages, top to bottom
-	- Found by search 1000            ← a number in a stage shows the share kept (↓ 12%)
-		- Database: Scopus           ← grandchildren are listed beside the stage
-	- Kept after abstracts 120
-	- Kept after full text 25
+  - Found by search 1000            ← a number in a stage shows the share kept (↓ 12%)
+    - Database: Scopus           ← grandchildren are listed beside the stage
+  - Kept after abstracts 120
+  - Kept after full text 25
 
 - Circles of control #diagram/circles  ← concentric circles: children are rings, inside out
-	- Control
-		- My actions                 ← grandchildren are placed inside the ring
-	- Influence
-	- Concern
+  - Control
+    - My actions                 ← grandchildren are placed inside the ring
+  - Influence
+  - Concern
 
 - PDCA #diagram/cycle               ← a cycle: the root sits in the middle
-	- Plan                       ← children go clockwise from the top, the last leads back to the first
-		- Set a goal             ← grandchildren are notes outside the step
-	- Do
-	- Check
-	- Act
+  - Plan                       ← children go clockwise from the top, the last leads back to the first
+    - Set a goal             ← grandchildren are notes outside the step
+  - Do
+  - Check
+  - Act
 
 - #diagram/concept-map              ← one link per line
-	- Photosynthesis - (makes) -> Oxygen
-	- Respiration - (uses) -> Oxygen    ← same name, same concept: Oxygen has two parents
-	- Plant -> Sunlight             ← no relation name
-	- Predator <- (eats) - Prey     ← points back (Prey → Predator)
-	- Cat <- (likes) -> Dog         ← both ways. Also: A <-> B
-	- Sea - (borders) - Land        ← no direction. Also: A -- B
-	- Plant                         ← a concept with no link yet
+  - Photosynthesis - (makes) -> Oxygen
+  - Respiration - (uses) -> Oxygen    ← same name, same concept: Oxygen has two parents
+  - Plant -> Sunlight             ← no relation name
+  - Predator <- (eats) - Prey     ← points back (Prey → Predator)
+  - Cat <- (likes) -> Dog         ← both ways. Also: A <-> B
+  - Sea - (borders) - Land        ← no direction. Also: A -- B
+  - Plant                         ← a concept with no link yet
 
 - #diagram/concept-map              ← a causal loop: a relation of + or - is drawn as a sign
-	- Population - (+) -> Births
-	- Births - (+) -> Population
-	- Deaths - (-) -> Population
+  - Population - (+) -> Births
+  - Births - (+) -> Population
+  - Deaths - (-) -> Population
 
 - Tasks #diagram/matrix
-	- x: Urgent → Not urgent ← axis names (optional)
-	- y: Important → Not important
-	- Do                     ← the first four other children are the quadrants:
-		- Finish the poster  ←   top left, top right, bottom left, bottom right
-	- Schedule
-	- Delegate
-	- Delete
+  - x: Urgent → Not urgent ← axis names (optional)
+  - y: Important → Not important
+  - Do                     ← the first four other children are the quadrants:
+    - Finish the poster  ←   top left, top right, bottom left, bottom right
+  - Schedule
+  - Delegate
+  - Delete
 ```
 
 Nesting is optional in a concept map. A line under a concept may leave out where its link starts, and the link then starts at that concept: `- (contains) -> Oxygen` or `-> Oxygen` under `- Water`, or just `- Oxygen` for an unnamed link. Arrows may also be written `→ ← ↔ —`, and brackets as full-width `（ ）`; the diagram writes `-`, `->` and `( )`, which are easy to type on any keyboard.
@@ -137,10 +137,10 @@ In an issue tree, start an item with `(+)` for a reason or `(-)` for an objectio
 
 ```
 - We should move to a four-day week #diagram/issue-tree
-	- (+) Productivity went up in trials
-		- (-) Only in some industries   ← unanswered
-	- (-) Customer support gets thinner
-		- (-) Shifts can cover it       ← a rebuttal, so this objection is answered
+  - (+) Productivity went up in trials
+    - (-) Only in some industries   ← unanswered
+  - (-) Customer support gets thinner
+    - (-) Shifts can cover it       ← a rebuttal, so this objection is answered
 ```
 
 ### Loops
@@ -165,11 +165,22 @@ The diagram draws what it can, and a bar above it lists the lines to fix, with t
 
 When the note is open in an editor, edits go through the editor, so Cmd+Z undoes them (also while focus is in an in-editor diagram).
 
+## For AI agents
+
+This repository includes an agent skill, [`skills/visual-problem-solving-frameworks/`](skills/visual-problem-solving-frameworks/SKILL.md). It teaches AI agents that read `SKILL.md` skills (Claude Code, Codex, Gemini CLI, Cursor, GitHub Copilot and others) to use these diagrams while writing your notes: to add a small one where a structure helps, when you ask for one, and to read and fix the ones you have. It comes with a checker that reads a note with this plugin's own parser and prints each diagram's structure and the lines to fix. The checker needs only Node.js 18 or later:
+
+```
+node skills/visual-problem-solving-frameworks/scripts/check.mjs path/to/note.md
+```
+
+To install the skill, copy the folder `skills/visual-problem-solving-frameworks` into your agent's skills folder: for example `~/.claude/skills/` for Claude Code, or `.agents/skills/` in a project for agents that read that shared folder. Agents differ in where they look, so check your agent's documentation. For an agent without skills, point it at `SKILL.md`, for example from your `AGENTS.md`.
+
 ## Build and test
 
 ```
 npm run dev        # build into dist/ with a source map, and rebuild on changes
 npm run build      # release build (minified) of main.js, manifest.json and styles.css into dist/
+npm run build:skill  # rebuild the skill's checker (skills/…/scripts/check.mjs) from tools/check.ts; npm run build does this too
 npm test           # tests for the edit functions
 npm run typecheck
 ```

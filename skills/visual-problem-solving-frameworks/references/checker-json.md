@@ -1,0 +1,15 @@
+# Checker JSON output
+
+With `--json` the checker prints an array with one object per file. Line numbers count from 1. Hidden items are left out of the items, as they are from the picture.
+
+- `file`, and `settings`: `tagBase`, `hiddenPrefixes`, and `from` (the settings file it read, or `null`).
+- `findings`: lines outside any one diagram, such as a misspelled kind or a tag on a heading. Each finding is `{ line, level, message }`, with `level` either `"problem"` or `"warning"`.
+- `diagrams`: one object per diagram, with `line` (the root's line), `kind` (such as `"issue-tree"`), `name`, `title` (the root's text without the tag), `outline` (the text report's lines), `findings`, and `data`, which depends on the kind:
+
+| Kind | `data` |
+|---|---|
+| issue-tree, fishbone, funnel, circles, cycle | `items`: the root's children as `{ line, text, children }`, nested |
+| issue-tree | also `unansweredObjections`: `{ line, text }` |
+| funnel | also `stages`: `{ line, text, keptFromPrevious }`, where `keptFromPrevious` is a fraction such as `0.21`, or `null` when there is no number to compare |
+| concept-map | `concepts`: `{ text, lines, isRoot }`; `links`: `{ from, to, label, dir, sign, line }`, where `dir` is `"forward"`, `"both"` or `"none"` (a `<-` link is turned around to point forward) and `sign` is `"+"`, `"-"` or `null`; `loops`: `{ name, polarity, concepts }`, where `polarity` is `"R"`, `"B"` or `null` |
+| matrix | `x` and `y`: the axis text or `null`; `quadrants`: four entries in the order top left, top right, bottom left, bottom right, each `{ position, line, text, children }`, or `null` when that quadrant is missing |

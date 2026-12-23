@@ -1,0 +1,876 @@
+// tools/check.ts
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+
+// src/core/outline.ts
+var KINDS = {
+  "issue-tree": { family: "tree", name: "Issue tree" },
+  "fishbone": { family: "tree", name: "Fishbone" },
+  "funnel": { family: "tree", name: "Funnel" },
+  "circles": { family: "tree", name: "Concentric circles" },
+  "cycle": { family: "tree", name: "Cycle" },
+  "concept-map": { family: "graph", name: "Concept map" },
+  "matrix": { family: "matrix", name: "2\xD72 matrix" }
+};
+var TOOL_KINDS = Object.keys(KINDS);
+var familyOf = (kind) => KINDS[kind].family;
+var TAB_WIDTH = 4;
+var BULLET_RE = /^([ \t]*)((?:[-*+]|\d+[.)])[ \t]+(?:\[.\][ \t]+)?)(.*)$/;
+var BLOCK_ID_RE = /(\s+\^[A-Za-z0-9-]+)\s*$/;
+var tagBase = "diagram";
+var TOOL_TAG_RE = makeTagRe(false);
+var TOOL_TAG_RE_G = makeTagRe(true);
+function makeTagRe(global) {
+  const base = tagBase.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+  return new RegExp(`(^|\\s)#${base}\\/([A-Za-z0-9_-]+)(?=\\s|$)`, global ? "g" : "");
+}
+var TAG_BASE_RE = /^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/;
+function setTagBase(base) {
+  tagBase = TAG_BASE_RE.test(base) ? base : "diagram";
+  TOOL_TAG_RE = makeTagRe(false);
+  TOOL_TAG_RE_G = makeTagRe(true);
+}
+function getTagBase() {
+  return tagBase;
+}
+var hiddenPrefixes = [];
+function setHiddenPrefixes(list) {
+  hiddenPrefixes = list.map((x) => x.trim()).filter((x) => x.length > 0);
+}
+function indentWidth(s) {
+  let w = 0;
+  for (const c of s) w += c === "	" ? TAB_WIDTH - w % TAB_WIDTH : 1;
+  return w;
+}
+function parseLine(raw) {
+  const m = BULLET_RE.exec(raw);
+  if (!m) {
+    const ind = /^[ \t]*/.exec(raw)[0];
+    return {
+      raw,
+      indentStr: ind,
+      width: indentWidth(ind),
+      bullet: false,
+      prefix: ind,
+      content: raw.slice(ind.length),
+      blockId: "",
+      blank: raw.trim() === ""
+    };
+  }
+  let content = m[3];
+  let blockId = "";
+  const b = BLOCK_ID_RE.exec(content);
+  if (b) {
+    blockId = b[1];
+    content = content.slice(0, b.index);
+  }
+  return {
+    raw,
+    indentStr: m[1],
+    width: indentWidth(m[1]),
+    bullet: true,
+    prefix: m[1] + m[2],
+    content,
+    blockId,
+    blank: false
+  };
+}
+function isHidden(content) {
+  const c = content.trim();
+  return hiddenPrefixes.some((p) => c.startsWith(p));
+}
+function subtreeEnd(parsed, i) {
+  const w = parsed[i].width;
+  let end = i + 1;
+  for (let j = i + 1; j < parsed.length; j++) {
+    const p = parsed[j];
+    if (p.blank) continue;
+    if (p.width <= w) break;
+    end = j + 1;
+  }
+  return end;
+}
+function toolKindOf(content) {
+  const m = TOOL_TAG_RE.exec(content);
+  if (!m) return null;
+  return TOOL_KINDS.includes(m[2]) ? m[2] : null;
+}
+function buildTree(parsed, start, end) {
+  const root = {
+    line: start,
+    end,
+    content: parsed[start].content,
+    depth: 0,
+    parent: null,
+    children: []
+  };
+  const stack = [{ node: root, width: parsed[start].width }];
+  for (let j = start + 1; j < end; j++) {
+    const p = parsed[j];
+    if (!p.bullet) continue;
+    if (isHidden(p.content)) {
+      j = subtreeEnd(parsed, j) - 1;
+      continue;
+    }
+    while (stack.length > 1 && stack[stack.length - 1].width >= p.width) stack.pop();
+    const parent = stack[stack.length - 1].node;
+    const node = {
+      line: j,
+      end: subtreeEnd(parsed, j),
+      content: p.content,
+      depth: parent.depth + 1,
+      parent,
+      children: []
+    };
+    parent.children.push(node);
+    stack.push({ node, width: p.width });
+  }
+  return root;
+}
+function findTools(lines) {
+  const parsed = lines.map(parseLine);
+  const tools = [];
+  for (let i = 0; i < parsed.length; i++) {
+    const p = parsed[i];
+    if (!p.bullet) continue;
+    const kind = toolKindOf(p.content);
+    if (!kind) continue;
+    const end = subtreeEnd(parsed, i);
+    tools.push({ kind, start: i, end, root: buildTree(parsed, i, end) });
+    i = end - 1;
+  }
+  return { parsed, tools };
+}
+function flatten(root) {
+  const out = [];
+  const walk = (n) => {
+    out.push(n);
+    n.children.forEach(walk);
+  };
+  walk(root);
+  return out;
+}
+function displayText(content) {
+  return content.replace(TOOL_TAG_RE_G, " ").replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2").replace(/\[\[([^\]]+)\]\]/g, "$1").replace(/\s+/g, " ").trim();
+}
+function rootEditable(content) {
+  return content.replace(TOOL_TAG_RE_G, " ").replace(/\s+/g, " ").trim();
+}
+var LEFT_ARROW = /^(?:<-|←)$/;
+var RIGHT_ARROW = /^(?:->|→|-->)$/;
+var LABELED_RE = /^(?:(.*?)\s*(<-|←|-|—)\s+)?[(（]([^()（）]*)[)）]\s*(->|→|-->|-|—)\s+(.*)$/;
+var PLAIN_RE = /^(.*?)\s*(<->|↔|-->|->|→|<-|←)\s*(.*)$|^(.*?)\s+(--|—)\s+(.*)$|^(--|—)\s+(.*)$/;
+function dirFromEnds(left, right) {
+  const l = LEFT_ARROW.test(left), r = RIGHT_ARROW.test(right);
+  if (l && r) return "both";
+  if (l) return "back";
+  if (r) return "forward";
+  return "none";
+}
+function dirOfToken(token) {
+  if (token === "<->" || token === "\u2194") return "both";
+  if (token === "<-" || token === "\u2190") return "back";
+  if (token === "--" || token === "\u2014") return "none";
+  return "forward";
+}
+function parseEdgeLine(content) {
+  const c = content.trim();
+  const m = LABELED_RE.exec(c);
+  if (m) {
+    return { source: (m[1] ?? "").trim(), label: m[3].trim(), target: m[5].trim(), dir: dirFromEnds(m[2] ?? "-", m[4]) };
+  }
+  const p = PLAIN_RE.exec(c);
+  if (p) {
+    const [source, token, target] = p[2] ? [p[1], p[2], p[3]] : p[5] ? [p[4], p[5], p[6]] : ["", p[7], p[8]];
+    return { source: source.trim(), label: "", target: target.trim(), dir: dirOfToken(token) };
+  }
+  return null;
+}
+function signOf(label2) {
+  const l = label2.trim();
+  if (l === "+" || l === "\uFF0B") return "+";
+  if (l === "-" || l === "\u2212" || l === "\uFF0D" || l === "\u2013") return "-";
+  return null;
+}
+function conceptKey(text) {
+  const resolved = text.replace(/\[\[([^\]|]+)\|[^\]]+\]\]/g, "[[$1]]");
+  return displayText(resolved).normalize("NFKC").toLowerCase();
+}
+function keyIn(text, line, side) {
+  return conceptKey(text) || `__empty_${side}_${line}`;
+}
+function isContainerRoot(tool) {
+  return rootEditable(tool.root.content) === "" && tool.root.children.length > 0;
+}
+function looksLikeBrokenLabel(content) {
+  return /[(（][^()（）]*[)）]/.test(content) && /(^|\s)(<-|←|-|—|->|→)(\s|$)|[)）]\s*(->|→|-)|(-|<-)\s*[(（]/.test(content);
+}
+function buildConceptGraph(tool) {
+  const nodes = /* @__PURE__ */ new Map();
+  const edges = [];
+  const problems = [];
+  const ensure = (text, line, side) => {
+    const key = keyIn(text, line, side);
+    let node = nodes.get(key);
+    if (!node) {
+      node = { key, label: displayText(text), raw: text.trim(), lines: [], isRoot: false };
+      nodes.set(key, node);
+    }
+    if (!node.lines.includes(line)) node.lines.push(line);
+    return key;
+  };
+  const addEdge = (a, b, label2, line, dir) => {
+    if (a === b) return;
+    const [from, to] = dir === "back" ? [b, a] : [a, b];
+    edges.push({ from, to, label: displayText(label2), line, dir: dir === "back" ? "forward" : dir, sign: signOf(label2) });
+  };
+  const visit = (n, parentKey) => {
+    let key;
+    const e = parseEdgeLine(n.content);
+    if (!e) {
+      if (looksLikeBrokenLabel(n.content)) problems.push({ line: n.line, kind: "badLabel" });
+      key = ensure(n.content, n.line, "only");
+      if (parentKey) addEdge(parentKey, key, "", n.line, "forward");
+      else if (n.parent === tool.root) nodes.get(key).isTop = true;
+    } else {
+      if (!e.target) problems.push({ line: n.line, kind: "noTarget" });
+      let src;
+      if (e.source) src = ensure(e.source, n.line, "source");
+      else {
+        src = parentKey;
+        if (!src) problems.push({ line: n.line, kind: "noSource" });
+      }
+      key = ensure(e.target, n.line, "target");
+      if (src) addEdge(src, key, e.label, n.line, e.dir);
+    }
+    n.children.forEach((c) => visit(c, key));
+  };
+  const rootText = rootEditable(tool.root.content);
+  let rootKey = null;
+  if (rootText || tool.root.children.length === 0) {
+    rootKey = ensure(rootText, tool.root.line, "only");
+    nodes.get(rootKey).isRoot = true;
+  }
+  tool.root.children.forEach((c) => visit(c, rootKey));
+  return { nodes: [...nodes.values()], edges, problems };
+}
+function stageNumber(text) {
+  const ms = displayText(text).match(/\d[\d,]*(?:\.\d+)?/g);
+  if (!ms) return null;
+  const n = Number(ms[ms.length - 1].replace(/,/g, ""));
+  return Number.isFinite(n) ? n : null;
+}
+function stageRates(stages) {
+  const ns = stages.map(stageNumber);
+  return ns.map((n, i) => i === 0 || n == null || ns[i - 1] == null || ns[i - 1] === 0 ? null : n / ns[i - 1]);
+}
+var STANCE_RE = /^[(（]\s*([+＋\-−－–])\s*[)）]\s*/;
+function splitStance(content) {
+  const m = STANCE_RE.exec(content);
+  if (!m) return { stance: null, prefix: "", text: content };
+  return { stance: signOf(m[1]), prefix: m[0], text: content.slice(m[0].length) };
+}
+function unansweredObjections(tool) {
+  const against = (n) => {
+    let odd = false;
+    for (let p = n; p && p !== tool.root; p = p.parent) if (splitStance(p.content).stance === "-") odd = !odd;
+    return odd;
+  };
+  return flatten(tool.root).filter((n) => n !== tool.root && splitStance(n.content).stance === "-" && against(n) && !n.children.some((c) => splitStance(c.content).stance === "-"));
+}
+function findLoops(g, max = 30) {
+  const order = new Map(g.nodes.map((n, i) => [n.key, i]));
+  const out = /* @__PURE__ */ new Map();
+  const add = (from, to, edge) => {
+    const xs = out.get(from) ?? [];
+    xs.push({ edge, to });
+    out.set(from, xs);
+  };
+  g.edges.forEach((e, i) => {
+    if (e.dir === "none") return;
+    add(e.from, e.to, i);
+    if (e.dir === "both") add(e.to, e.from, i);
+  });
+  const loops = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const start of g.nodes) {
+    const s = order.get(start.key);
+    const path = [start.key];
+    const used = [];
+    const onPath = /* @__PURE__ */ new Set([start.key]);
+    const dfs = (at) => {
+      for (const { edge, to } of out.get(at) ?? []) {
+        if (loops.length >= max) return;
+        if (used.length && used[used.length - 1] === edge) continue;
+        if (to === start.key) {
+          const es = [...used, edge];
+          const signs = es.map((k) => g.edges[k].sign);
+          const polarity = signs.some((x) => !x) ? null : signs.filter((x) => x === "-").length % 2 ? "B" : "R";
+          const id = [...es].sort((x, y) => x - y).join(",");
+          if (seen.has(id)) continue;
+          seen.add(id);
+          loops.push({ edges: es, nodes: [...path], polarity });
+          continue;
+        }
+        if (onPath.has(to) || order.get(to) < s) continue;
+        onPath.add(to);
+        path.push(to);
+        used.push(edge);
+        dfs(to);
+        used.pop();
+        path.pop();
+        onPath.delete(to);
+      }
+    };
+    dfs(start.key);
+    if (loops.length >= max) break;
+  }
+  return loops;
+}
+
+// src/core/matrix.ts
+var AXIS_RE = /^([xyXY])\s*[:：]\s*/;
+function axisOf(content) {
+  const m = AXIS_RE.exec(content.trim());
+  return m ? m[1].toLowerCase() : null;
+}
+function axisText(content) {
+  return content.trim().replace(AXIS_RE, "");
+}
+function matrixModel(tool) {
+  let axisX = null;
+  let axisY = null;
+  const quads = [];
+  for (const c of tool.root.children) {
+    const a = axisOf(c.content);
+    if (a === "x" && !axisX) axisX = c;
+    else if (a === "y" && !axisY) axisY = c;
+    else quads.push(c);
+  }
+  return {
+    axisX,
+    axisY,
+    quadrants: [0, 1, 2, 3].map((i) => quads[i] ?? null),
+    extra: quads.slice(4)
+  };
+}
+
+// src/core/problems.ts
+function buildProblems(tool) {
+  const fam = familyOf(tool.kind);
+  if (fam === "graph") return buildConceptGraph(tool).problems;
+  if (fam === "matrix") return matrixModel(tool).extra.map((n) => ({ line: n.line, kind: "extraQuadrant" }));
+  return [];
+}
+
+// src/i18n.ts
+var current = "ja";
+function setLang(lang) {
+  current = lang;
+}
+var ja = {
+  hintTree: "Tab \u5B50 \xB7 Enter \u5144\u5F1F \xB7 F2 \u66F8\u304D\u63DB\u3048 \xB7 Del \u6D88\u3059 \xB7 \u30C9\u30E9\u30C3\u30B0 \u4ED8\u3051\u66FF\u3048",
+  hintGraph: "Tab \u7DDA\u3092\u8DB3\u3059 \xB7 Enter \u96A3\u306B\u8DB3\u3059 \xB7 F2 \u66F8\u304D\u63DB\u3048 \xB7 Del \u6D88\u3059 \xB7 \u30C9\u30E9\u30C3\u30B0 \u3064\u306A\u3050",
+  hintMatrix: "Tab\u30FBEnter \u9805\u76EE\u3092\u8DB3\u3059 \xB7 F2 \u66F8\u304D\u63DB\u3048 \xB7 Del \u6D88\u3059 \xB7 \u30C9\u30E9\u30C3\u30B0 \u67A0\u3092\u79FB\u308B",
+  actChild: "\uFF0B\u5B50",
+  actSibling: "\uFF0B\u96A3",
+  actLink: "\uFF0B\u7DDA",
+  actItem: "\uFF0B\u9805\u76EE",
+  actRename: "\u66F8\u304D\u63DB\u3048",
+  actMove: "\u79FB\u3059",
+  actConnect: "\u3064\u306A\u3050",
+  actDelete: "\u6D88\u3059",
+  actCancel: "\u3084\u3081\u308B",
+  pickMove: "\u79FB\u3059\u5148\u3092\u30BF\u30C3\u30D7",
+  pickConnect: "\u3064\u306A\u3050\u5148\u3092\u30BF\u30C3\u30D7",
+  pickQuadrant: "\u79FB\u3059\u5148\u306E\u67A0\u3092\u30BF\u30C3\u30D7",
+  zoomOut: "\u5C0F\u3055\u304F",
+  zoomReset: "\u5143\u306E\u5927\u304D\u3055",
+  zoomIn: "\u5927\u304D\u304F",
+  otherNotes: "\u4ED6\u306E\u30CE\u30FC\u30C8",
+  otherNotesDesc: "[[\u30EA\u30F3\u30AF]] \u3067\u66F8\u3044\u305F\u6982\u5FF5\u306B\u3064\u3044\u3066\u3001\u4ED6\u306E\u30CE\u30FC\u30C8\u306E concept map \u306B\u3042\u308B\u7DDA\u3082\u51FA\u3059",
+  fromNote: (path) => `${path.replace(/\.md$/, "")} \u304B\u3089\u3002\u62BC\u3059\u3068\u305D\u306E\u30CE\u30FC\u30C8\u3092\u958B\u304F`,
+  backToBullets: "\u7B87\u6761\u66F8\u304D\u306B\u623B\u3059",
+  showBullets: "\u7B87\u6761\u66F8\u304D\u3067\u898B\u308B",
+  showDiagram: "\u56F3\u3067\u898B\u308B",
+  confirmDeleteMany: (name, n) => `\u300C${name}\u300D\u306F ${n} \u304B\u6240\u306B\u51FA\u3066\u304D\u307E\u3059\u3002\u5168\u90E8\u6D88\u3057\u307E\u3059\u304B\uFF08\u305D\u306E\u4E0B\u306E\u9805\u76EE\u3068\u30B3\u30E1\u30F3\u30C8\u3082\u6D88\u3048\u307E\u3059\uFF09`,
+  confirmDeleteOne: (name) => `\u300C${name}\u300D\u3092\u3001\u305D\u306E\u4E0B\u306E\u9805\u76EE\u3068\u30B3\u30E1\u30F3\u30C8\u3054\u3068\u6D88\u3057\u307E\u3059\u304B`,
+  confirmDeleteLines: (name, n) => `\u300C${name}\u300D\u3092\u66F8\u3044\u305F\u884C\u3068\u3001\u3064\u306A\u304C\u308B\u7DDA\u306E\u884C\uFF08${n} \u884C\uFF09\u3092\u6D88\u3057\u307E\u3059\u304B\u3002\u4E0B\u306B\u66F8\u3044\u305F\u884C\u306F\u6B8B\u308A\u307E\u3059`,
+  delete: "\u6D88\u3059",
+  cancel: "\u3084\u3081\u308B",
+  stale: "\u30CE\u30FC\u30C8\u304C\u5909\u308F\u3063\u305F\u306E\u3067\u3001\u56F3\u3092\u63CF\u304D\u76F4\u3057\u307E\u3057\u305F\u3002\u3082\u3046\u4E00\u5EA6\u3084\u3063\u3066\u304F\u3060\u3055\u3044",
+  staleError: "\u30CE\u30FC\u30C8\u304C\u56F3\u3092\u63CF\u3044\u305F\u3042\u3068\u306B\u5909\u308F\u308A\u307E\u3057\u305F",
+  moveIntoSelf: "\u81EA\u5206\u306E\u4E2D\u3078\u306F\u52D5\u304B\u305B\u307E\u305B\u3093",
+  noToolAtCursor: (base) => `\u30AB\u30FC\u30BD\u30EB\u306E\u3042\u308B\u9805\u76EE\u306B\u3001\u30D5\u30EC\u30FC\u30E0\u30EF\u30FC\u30AF\u306E\u30BF\u30B0\uFF08#${base}/issue-tree \u306A\u3069\uFF09\u304C\u4ED8\u3044\u3066\u3044\u307E\u305B\u3093`,
+  makeDiagram: (key) => `\u56F3\u306B\u3059\u308B\uFF08${key}\uFF09`,
+  insertPart: "\u30D5\u30EC\u30FC\u30E0\u30EF\u30FC\u30AF\u3092\u5DEE\u3057\u8FBC\u3080",
+  viewTitle: "\u56F3",
+  viewNoNote: "\u30CE\u30FC\u30C8\u3092\u958B\u304F\u3068\u3001\u3053\u3053\u306B\u56F3\u304C\u51FA\u307E\u3059\u3002",
+  viewNoTool: (base) => `\u3053\u306E\u30CE\u30FC\u30C8\u306B\u306F\u3001\u30D5\u30EC\u30FC\u30E0\u30EF\u30FC\u30AF\u306E\u30BF\u30B0\uFF08#${base}/issue-tree \u306A\u3069\uFF09\u306E\u4ED8\u3044\u305F\u9805\u76EE\u304C\u3042\u308A\u307E\u305B\u3093\u3002\u30B3\u30DE\u30F3\u30C9\u300CInsert framework\u2026\u300D\u3067\u59CB\u3081\u3089\u308C\u307E\u3059\u3002`,
+  untitled: "\uFF08\u7121\u984C\uFF09",
+  matrixName: "2\xD72 matrix",
+  blankMatrixName: "Blank 2\xD72 matrix",
+  matrixDesc: "\u540D\u524D\u306E\u306A\u30444\u3064\u306E\u67A0\u304B\u3089\u59CB\u3081\u308B\u3002\u8EF8\u306E\u540D\u524D\u306F\u300Cx: \u2026\u300D\u300Cy: \u2026\u300D\u306E\u5B50\u3067\u8DB3\u305B\u308B",
+  matrixRoot: "\u30C6\u30FC\u30DE",
+  matrixChildren: ["", "", "", ""],
+  quadrantPlaceholders: ["\u5DE6\u4E0A", "\u53F3\u4E0A", "\u5DE6\u4E0B", "\u53F3\u4E0B"],
+  eisenhowerName: "Eisenhower matrix",
+  eisenhowerDesc: "\u7DCA\u6025\u3055\u3068\u91CD\u8981\u3055\u3067\u3001\u3084\u308B\u3053\u3068\u3092\u5206\u3051\u308B",
+  eisenhowerRoot: "\u3084\u308B\u3053\u3068",
+  eisenhowerChildren: ["x: \u7DCA\u6025 \u2192 \u7DCA\u6025\u3067\u306A\u3044", "y: \u91CD\u8981 \u2192 \u91CD\u8981\u3067\u306A\u3044", "\u4ECA\u3059\u3050\u3084\u308B", "\u4E88\u5B9A\u306B\u5165\u308C\u308B", "\u4EFB\u305B\u308B", "\u3084\u3081\u308B"],
+  impactEffortName: "Impact\u2013effort matrix",
+  impactEffortDesc: "\u52B9\u679C\u3068\u624B\u9593\u3067\u3001\u624B\u3092\u4ED8\u3051\u308B\u9806\u3092\u6C7A\u3081\u308B",
+  impactEffortRoot: "\u6253\u3061\u624B",
+  impactEffortChildren: ["x: \u624B\u9593\u304C\u5C0F\u3055\u3044 \u2192 \u5927\u304D\u3044", "y: \u52B9\u679C\u304C\u5927\u304D\u3044 \u2192 \u5C0F\u3055\u3044", "\u3059\u3050\u3084\u308B", "\u5927\u304D\u306A\u53D6\u308A\u7D44\u307F", "\u624B\u304C\u7A7A\u3044\u305F\u3089", "\u3084\u3089\u306A\u3044"],
+  swotName: "SWOT analysis",
+  swotDesc: "\u5185\u3068\u5916\u3001\u826F\u3044\u3068\u60AA\u3044\u3067\u3001\u7F6E\u304B\u308C\u305F\u72B6\u6CC1\u3092\u5206\u3051\u308B",
+  swotRoot: "\u5BFE\u8C61",
+  swotChildren: ["x: \u5F79\u306B\u7ACB\u3064 \u2192 \u5BB3\u306B\u306A\u308B", "y: \u5185\u90E8 \u2192 \u5916\u90E8", "\u5F37\u307F", "\u5F31\u307F", "\u6A5F\u4F1A", "\u8105\u5A01"],
+  missingQuadrant: "\uFF08\u67A0\u304C\u306A\u3044\uFF09",
+  loopKind: { R: "\u5F37\u3081\u5408\u3046\u30EB\u30FC\u30D7", B: "\u91E3\u308A\u5408\u3046\u30EB\u30FC\u30D7", none: "\u30EB\u30FC\u30D7\uFF08\u7B26\u53F7\u306E\u306A\u3044\u7DDA\u3092\u542B\u3080\uFF09" },
+  problemsTitle: (n) => `\u66F8\u304D\u65B9\u306E\u5D29\u308C ${n} \u4EF6\uFF1A`,
+  unansweredTitle: (n) => `\u7B54\u3048\u3066\u3044\u306A\u3044\u53CD\u8AD6 ${n} \u4EF6\uFF1A`,
+  problemLine: (line, msg) => `${line} \u884C\u76EE ${msg}`,
+  problem: {
+    badLabel: "\u95A2\u4FC2\u306F\u300CA - (\u95A2\u4FC2) -> B\u300D\u306E\u5F62\u3067\u66F8\u304F\u3002\u56F3\u3067\u306F\u3001\u884C\u5168\u4F53\u30921\u3064\u306E\u6982\u5FF5\u306B\u3057\u3066\u3044\u307E\u3059",
+    noTarget: "\u77E2\u5370\u306E\u5148\u306B\u6982\u5FF5\u304C\u306A\u3044",
+    noSource: "\u77E2\u5370\u306E\u5143\u306B\u6982\u5FF5\u304C\u306A\u3044\uFF08\u884C\u306E\u982D\u306B\u66F8\u304F\u304B\u3001\u6982\u5FF5\u306E\u4E0B\u306B\u5165\u308C\u308B\uFF09",
+    extraQuadrant: "\u67A0\u306F4\u3064\u307E\u3067\u30025\u3064\u76EE\u304B\u3089\u306F\u56F3\u306B\u51FA\u3057\u3066\u3044\u307E\u305B\u3093"
+  },
+  issueTreeDesc: "\u554F\u3044\u3092\u3001\u7B54\u3048\u306E\u5019\u88DC\u306B\u5206\u3051\u3066\u3044\u304F\u6728",
+  issueTreeRoot: "\u554F\u3044",
+  issueTreeChildren: ["\u8AD6\u70B91", "\u8AD6\u70B92"],
+  fishboneDesc: "\u7D50\u679C\u306E\u539F\u56E0\u3092\u3001\u5206\u985E\u3054\u3068\u306E\u9AA8\u306B\u4E26\u3079\u308B\u56F3\uFF08\u7279\u6027\u8981\u56E0\u56F3\uFF09",
+  fishboneRoot: "\u7D50\u679C",
+  fishboneChildren: ["\u4EBA", "- \u539F\u56E0", "\u65B9\u6CD5", "\u9053\u5177", "\u74B0\u5883"],
+  funnelDesc: "\u4E0A\u304B\u3089\u4E0B\u3078\u6BB5\u3054\u3068\u306B\u7D5E\u308A\u8FBC\u3080\u56F3\u3002\u6BB5\u306B\u6570\u3092\u66F8\u304F\u3068\u3001\u6B8B\u3063\u305F\u5272\u5408\u3092\u51FA\u3059",
+  funnelRoot: "\u6587\u732E\u306E\u7D5E\u308A\u8FBC\u307F",
+  funnelChildren: ["\u691C\u7D22\u3067\u898B\u3064\u304B\u3063\u305F 1000", "- \u30C7\u30FC\u30BF\u30D9\u30FC\u30B9: Scopus", "\u6284\u9332\u3067\u6B8B\u3063\u305F 120", "\u672C\u6587\u3067\u6B8B\u3063\u305F 25"],
+  circlesDesc: "\u5185\u5074\u304B\u3089\u5916\u5074\u3078\u8F2A\u3092\u91CD\u306D\u308B\u56F3\uFF08\u81EA\u5206\u3067\u5909\u3048\u3089\u308C\u308B\u3053\u3068\u30FB\u5F71\u97FF\u3067\u304D\u308B\u3053\u3068\u30FB\u5909\u3048\u3089\u308C\u306A\u3044\u3053\u3068 \u306A\u3069\uFF09",
+  circlesRoot: "\u81EA\u5206\u306B\u3067\u304D\u308B\u3053\u3068",
+  circlesChildren: ["\u5909\u3048\u3089\u308C\u308B", "- \u81EA\u5206\u306E\u884C\u52D5", "\u5F71\u97FF\u3067\u304D\u308B", "- \u30C1\u30FC\u30E0\u306E\u6C7A\u3081\u65B9", "\u5909\u3048\u3089\u308C\u306A\u3044", "- \u5929\u6C17"],
+  cycleDesc: "\u624B\u9806\u3092\u5186\u306E\u4E0A\u306B\u4E26\u3079\u3001\u6700\u5F8C\u304B\u3089\u6700\u521D\u3078\u623B\u308B\u56F3\uFF08PDCA \u306A\u3069\uFF09",
+  cycleRoot: "PDCA",
+  cycleChildren: ["\u8A08\u753B", "\u5B9F\u884C", "\u8A55\u4FA1", "\u6539\u5584"],
+  fiveWhysDesc: "\u300C\u306A\u305C\uFF1F\u300D\u30925\u56DE\u304F\u308A\u8FD4\u3057\u3066\u3001\u6839\u3063\u3053\u306E\u539F\u56E0\u3078\u964D\u308A\u308B",
+  fiveWhysRoot: "\u554F\u984C",
+  argumentDesc: "\u4E3B\u5F35\u306E\u4E0B\u306B\u3001(+) \u6839\u62E0\u3068 (-) \u53CD\u8AD6\u3092\u4E26\u3079\u308B\u3002\u7B54\u3048\u3066\u3044\u306A\u3044\u53CD\u8AD6\u306B\u5370\u304C\u4ED8\u304F",
+  argumentRoot: "\u4E3B\u5F35",
+  argumentChildren: ["(+) \u6839\u62E0", "(-) \u53CD\u8AD6", "- (-) \u53CD\u8AD6\u3078\u306E\u7B54\u3048"],
+  fiveWhysChildren: ["\u306A\u305C\uFF1F", "- \u306A\u305C\uFF1F", "	- \u306A\u305C\uFF1F", "		- \u306A\u305C\uFF1F", "			- \u306A\u305C\uFF1F"],
+  conceptMapDesc: "1\u884C\u306B1\u672C\u3001\u300C\u6982\u5FF5 - (\u95A2\u4FC2) -> \u6982\u5FF5\u300D\u3067\u7DDA\u3092\u66F8\u304F\u56F3",
+  conceptMapChildren: ["\u6982\u5FF5A - (\u95A2\u4FC2) -> \u6982\u5FF5B", "\u6982\u5FF5C - (\u95A2\u4FC2) -> \u6982\u5FF5B"],
+  causalLoopDesc: "\u539F\u56E0\u3068\u7D50\u679C\u3092\u3001+\uFF08\u540C\u3058\u5411\u304D\u306B\u52D5\u304F\uFF09\u304B -\uFF08\u9006\u306B\u52D5\u304F\uFF09\u3067\u3064\u306A\u3050\u56F3",
+  causalLoopChildren: ["\u4EBA\u53E3 - (+) -> \u51FA\u751F\u6570", "\u51FA\u751F\u6570 - (+) -> \u4EBA\u53E3", "\u4EBA\u53E3 - (+) -> \u6B7B\u4EA1\u6570", "\u6B7B\u4EA1\u6570 - (-) -> \u4EBA\u53E3"],
+  settingHidden: "\u56F3\u306B\u51FA\u3055\u306A\u3044\u9805\u76EE",
+  settingHiddenDesc: "\u3053\u306E\u8A00\u8449\u3067\u59CB\u307E\u308B\u9805\u76EE\u306F\u3001\u4E0B\u306E\u884C\u3054\u3068\u56F3\u306B\u51FA\u3055\u306A\u3044\uFF08\u7B87\u6761\u66F8\u304D\u306B\u306F\u6B8B\u308A\u3001\u9805\u76EE\u3092\u52D5\u304B\u3059\u3068\u4E00\u7DD2\u306B\u52D5\u304F\uFF09\u30021\u884C\u306B1\u3064\u3002\u4F8B: \u30B3\u30E1\u30F3\u30C8\u306E\u5370\u306E\u300C\u{1F4AC}\u300D",
+  settingTag: "\u30BF\u30B0\u306E\u982D",
+  settingTagInvalid: "\u82F1\u6570\u5B57\u30FB-\u30FB_\u30FB/ \u3060\u3051\u3067\u66F8\u304F",
+  settingAddButton: "\u7A7A\u306E\u884C\u306B + \u30DC\u30BF\u30F3\u3092\u51FA\u3059",
+  settingAddButtonDesc: "\u4E2D\u8EAB\u306E\u306A\u3044\u7B87\u6761\u66F8\u304D\u306E\u884C\u306E\u53F3\u306B\u3001\u30D5\u30EC\u30FC\u30E0\u30EF\u30FC\u30AF\u3092\u5DEE\u3057\u8FBC\u3080 + \u30DC\u30BF\u30F3\u3092\u51FA\u3059\u3002\u6D88\u3057\u3066\u3082\u3001/ \u306E\u30B3\u30DE\u30F3\u30C9\u3068 #diagram/ \u306E\u88DC\u5B8C\u3067\u306F\u5DEE\u3057\u8FBC\u3081\u308B",
+  settingParts: "\u30E1\u30CB\u30E5\u30FC\u306B\u51FA\u3059\u30D5\u30EC\u30FC\u30E0\u30EF\u30FC\u30AF",
+  settingPartsDesc: "+ \u306E\u30E1\u30CB\u30E5\u30FC\u30FB/ \u306E\u30B3\u30DE\u30F3\u30C9\u30FB#diagram/ \u306E\u88DC\u5B8C\u306B\u51FA\u3059\u3082\u306E\u3068\u3001\u305D\u306E\u4E26\u3073\u3002\u5916\u3057\u3066\u3082\u3001\u3059\u3067\u306B\u66F8\u3044\u305F\u56F3\u306F\u305D\u306E\u307E\u307E\u63CF\u304F",
+  settingPartsReset: "\u4E26\u3073\u3092\u623B\u3059",
+  settingTagDesc: "\u30D5\u30EC\u30FC\u30E0\u30EF\u30FC\u30AF\u306E\u5370\u306E\u30BF\u30B0\u3002\u300Cdiagram\u300D\u306A\u3089 #diagram/issue-tree \u306E\u3088\u3046\u306B\u66F8\u304F\u3002\u82F1\u6570\u5B57\u30FB-\u30FB_\u30FB/ \u3060\u3051",
+  settingLang: "\u8A00\u8A9E",
+  settingLangDesc: "\u56F3\u30FB\u30DC\u30BF\u30F3\u30FB\u304A\u77E5\u3089\u305B\u306E\u8A00\u8449\u3002\u300C\u81EA\u52D5\u300D\u306F Obsidian \u306E\u8868\u793A\u8A00\u8A9E\u306B\u5408\u308F\u305B\u308B\u3002\u958B\u3044\u3066\u3044\u308B\u56F3\u306F\u3001\u63CF\u304D\u76F4\u3057\u305F\u3068\u304D\u306B\u5909\u308F\u308B\u3002\u30B3\u30DE\u30F3\u30C9\u540D\u306F\u3001/ \u3067\u547C\u3073\u3084\u3059\u3044\u3088\u3046\u306B\u82F1\u8A9E\u306E\u307E\u307E",
+  langAuto: "\u81EA\u52D5",
+  langJa: "\u65E5\u672C\u8A9E",
+  langEn: "English"
+};
+var en = {
+  hintTree: "Tab child \xB7 Enter sibling \xB7 F2 rename \xB7 Del delete \xB7 Drag to move",
+  hintGraph: "Tab add a link \xB7 Enter add next \xB7 F2 rename \xB7 Del delete \xB7 Drag to connect",
+  hintMatrix: "Tab/Enter add item \xB7 F2 rename \xB7 Del delete \xB7 Drag to another quadrant",
+  actChild: "+ Child",
+  actSibling: "+ Sibling",
+  actLink: "+ Link",
+  actItem: "+ Item",
+  actRename: "Rename",
+  actMove: "Move",
+  actConnect: "Connect",
+  actDelete: "Delete",
+  actCancel: "Cancel",
+  pickMove: "Tap the new parent",
+  pickConnect: "Tap the concept to connect to",
+  pickQuadrant: "Tap the quadrant to move to",
+  zoomOut: "Zoom out",
+  zoomReset: "Actual size",
+  zoomIn: "Zoom in",
+  otherNotes: "Other notes",
+  otherNotesDesc: "Also show links from concept maps in other notes for concepts written as [[links]]",
+  fromNote: (path) => `From ${path.replace(/\.md$/, "")}. Click to open it`,
+  backToBullets: "Back to bullets",
+  showBullets: "Show as bullets",
+  showDiagram: "Show as diagram",
+  confirmDeleteMany: (name, n) => `"${name}" appears in ${n} places. Delete all of them (with the items and comments under them)?`,
+  confirmDeleteOne: (name) => `Delete "${name}" with the items and comments under it?`,
+  confirmDeleteLines: (name, n) => `Delete the ${n} lines that name "${name}" or link to it? Lines under them stay.`,
+  delete: "Delete",
+  cancel: "Cancel",
+  stale: "The note changed, so the diagram was redrawn. Please try again.",
+  staleError: "The note changed after the diagram was drawn",
+  moveIntoSelf: "Cannot move an item into itself",
+  noToolAtCursor: (base) => `The item at the cursor has no framework tag (such as #${base}/issue-tree)`,
+  makeDiagram: (key) => `Show as diagram (${key})`,
+  insertPart: "Insert a framework",
+  viewTitle: "Diagram",
+  viewNoNote: "Open a note to see its diagram here.",
+  viewNoTool: (base) => `This note has no item with a framework tag (such as #${base}/issue-tree). Start with the command "Insert framework\u2026".`,
+  untitled: "(untitled)",
+  matrixName: "2\xD72 matrix",
+  blankMatrixName: "Blank 2\xD72 matrix",
+  matrixDesc: 'Start from four unnamed quadrants. Add axis names as "x: \u2026" and "y: \u2026" children',
+  matrixRoot: "Topic",
+  matrixChildren: ["", "", "", ""],
+  quadrantPlaceholders: ["Top left", "Top right", "Bottom left", "Bottom right"],
+  eisenhowerName: "Eisenhower matrix",
+  eisenhowerDesc: "Sort tasks by urgency and importance",
+  eisenhowerRoot: "Tasks",
+  eisenhowerChildren: ["x: Urgent \u2192 Not urgent", "y: Important \u2192 Not important", "Do", "Schedule", "Delegate", "Delete"],
+  impactEffortName: "Impact\u2013effort matrix",
+  impactEffortDesc: "Decide what to do first by impact and effort",
+  impactEffortRoot: "Ideas",
+  impactEffortChildren: ["x: Low effort \u2192 High effort", "y: High impact \u2192 Low impact", "Quick wins", "Major projects", "Fill-ins", "Thankless tasks"],
+  swotName: "SWOT analysis",
+  swotDesc: "Sort the situation into internal/external and helpful/harmful",
+  swotRoot: "Subject",
+  swotChildren: ["x: Helpful \u2192 Harmful", "y: Internal \u2192 External", "Strengths", "Weaknesses", "Opportunities", "Threats"],
+  missingQuadrant: "(no quadrant)",
+  loopKind: { R: "Reinforcing loop", B: "Balancing loop", none: "Loop (has unsigned links)" },
+  unansweredTitle: (n) => `${n} unanswered objection${n === 1 ? "" : "s"}:`,
+  problemsTitle: (n) => `${n} line${n === 1 ? "" : "s"} to fix:`,
+  problemLine: (line, msg) => `line ${line}: ${msg}`,
+  problem: {
+    badLabel: 'write a relation as "A - (relation) -> B". The diagram shows the whole line as one concept',
+    noTarget: "the arrow points to no concept",
+    noSource: "the arrow comes from no concept (write one before it, or put the line under a concept)",
+    extraQuadrant: "a matrix has four quadrants. The fifth and later are not shown"
+  },
+  issueTreeDesc: "Break a question down into possible answers",
+  issueTreeRoot: "Question",
+  issueTreeChildren: ["Issue 1", "Issue 2"],
+  fishboneDesc: "Sort the causes of an effect onto one bone per category (Ishikawa diagram)",
+  fishboneRoot: "Effect",
+  fishboneChildren: ["People", "- Cause", "Methods", "Tools", "Environment"],
+  funnelDesc: "Narrow down stage by stage. Put a number in a stage to see how much is kept",
+  funnelRoot: "Literature screening",
+  funnelChildren: ["Found by search 1000", "- Database: Scopus", "Kept after abstracts 120", "Kept after full text 25"],
+  circlesDesc: "Rings from the inside out (what you control, what you influence, what you cannot change, \u2026)",
+  circlesRoot: "Circles of control",
+  circlesChildren: ["Control", "- My actions", "Influence", "- How the team decides", "Concern", "- The weather"],
+  cycleDesc: "Steps around a circle that lead back to the first (PDCA and the like)",
+  cycleRoot: "PDCA",
+  cycleChildren: ["Plan", "Do", "Check", "Act"],
+  fiveWhysDesc: 'Ask "why?" five times to get down to the root cause',
+  fiveWhysRoot: "Problem",
+  argumentDesc: "List (+) reasons and (-) objections under a claim. Unanswered objections are marked",
+  argumentRoot: "Claim",
+  argumentChildren: ["(+) Reason", "(-) Objection", "- (-) Rebuttal"],
+  fiveWhysChildren: ["Why?", "- Why?", "	- Why?", "		- Why?", "			- Why?"],
+  conceptMapDesc: 'One link per line: "concept - (relation) -> concept"',
+  conceptMapChildren: ["Concept A - (relation) -> Concept B", "Concept C - (relation) -> Concept B"],
+  causalLoopDesc: "Link causes and effects with + (move together) or - (move opposite)",
+  causalLoopChildren: ["Population - (+) -> Births", "Births - (+) -> Population", "Population - (+) -> Deaths", "Deaths - (-) -> Population"],
+  settingHidden: "Items to keep out of diagrams",
+  settingHiddenDesc: 'Items starting with one of these are not drawn, nor the lines under them (they stay in the bullets and move with their item). One per line. Example: "\u{1F4AC}" for comments.',
+  settingTag: "Tag prefix",
+  settingTagInvalid: "Use only letters, digits, -, _ and /",
+  settingAddButton: "Show the + button on empty bullets",
+  settingAddButtonDesc: "Show a + button at the right of an empty bullet, for inserting a framework. Without it you can still insert one with the / commands or #diagram/ completion.",
+  settingParts: "Frameworks in menus",
+  settingPartsDesc: "Frameworks offered by the + menu, the / commands and #diagram/ completion, and their order. Turning one off does not change diagrams you have already written.",
+  settingPartsReset: "Reset order",
+  settingTagDesc: 'The tag that marks a framework. With "diagram" you write #diagram/issue-tree. Letters, digits, -, _ and / only.',
+  settingLang: "Language",
+  settingLangDesc: `Language for diagrams, buttons and notices. "Auto" follows Obsidian's display language. Open diagrams change when they are redrawn. Command names stay in English.`,
+  langAuto: "Auto",
+  langJa: "\u65E5\u672C\u8A9E",
+  langEn: "English"
+};
+var TABLE = { ja, en };
+function t() {
+  return TABLE[current];
+}
+
+// tools/check.ts
+var PLUGIN_ID = "visual-problem-solving-frameworks";
+var BROKEN_LINK = /(^|\s)-\s*[（(]|-[(（]/;
+var POSITIONS = ["top left", "top right", "bottom left", "bottom right"];
+var USAGE = `Usage: node check.mjs [options] <note.md>... (use - to read stdin)
+
+Reads Markdown notes the way the Obsidian plugin "Visual Problem-Solving Frameworks"
+does and prints each diagram's structure and the lines it cannot draw as intended.
+
+Options:
+  --json             print JSON instead of text
+  --tag-base <base>  tag prefix (default: from the vault's plugin settings, else "diagram")
+  --hide <prefix>    treat items starting with <prefix> as hidden (repeatable)
+  --settings <path>  plugin data.json to read settings from
+  -h, --help         show this help
+
+Exit code: 0 when nothing to fix, 1 when there are problems or warnings, 2 on usage errors.`;
+function findSettingsFile(file) {
+  let dir = file === "-" ? process.cwd() : dirname(resolve(file));
+  for (; ; ) {
+    const p = join(dir, ".obsidian", "plugins", PLUGIN_ID, "data.json");
+    if (existsSync(p)) return p;
+    const up = dirname(dir);
+    if (up === dir) return null;
+    dir = up;
+  }
+}
+function readSettings(path) {
+  if (!path) return {};
+  try {
+    return JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    return {};
+  }
+}
+var label = (n) => displayText(n.content) || "(empty)";
+var L = (line) => line + 1;
+function toItem(n) {
+  return { line: L(n.line), text: label(n), children: n.children.map(toItem) };
+}
+function outlineOf(nodes, depth, tag = () => "") {
+  const out = [];
+  nodes.forEach((n, i) => {
+    const extra = depth === 1 ? tag(n, i) : "";
+    out.push(`${"  ".repeat(depth)}- ${label(n)}${extra ? `  [${extra}]` : ""}  (line ${L(n.line)})`);
+    out.push(...outlineOf(n.children, depth + 1));
+  });
+  return out;
+}
+function describeTree(tool) {
+  const kids = tool.root.children;
+  const findings = [];
+  const data = { items: kids.map(toItem) };
+  let tag = () => "";
+  const head = [];
+  if (tool.kind === "issue-tree") {
+    const open = unansweredObjections(tool);
+    data.unansweredObjections = open.map((n) => ({ line: L(n.line), text: label(n) }));
+    head.push("children break the root down; (+) marks a reason, (-) an objection to its parent");
+    if (open.length) head.push(`unanswered objections: ${open.map((n) => `line ${L(n.line)} "${label(n)}"`).join(", ")}`);
+  } else if (tool.kind === "fishbone") {
+    head.push("children are bones (alternating above and below the spine); their children are causes");
+    tag = (_, i) => `bone ${i + 1}, ${i % 2 ? "below" : "above"}`;
+  } else if (tool.kind === "funnel") {
+    const rates = stageRates(kids.map((n) => n.content));
+    data.stages = kids.map((n, i) => ({ line: L(n.line), text: label(n), keptFromPrevious: rates[i] }));
+    head.push("children are stages from top to bottom; their children are notes beside the stage");
+    tag = (_, i) => `stage ${i + 1}${rates[i] != null ? `, keeps ${(rates[i] * 100).toFixed(rates[i] < 0.1 ? 1 : 0)}% of stage ${i}` : ""}`;
+  } else if (tool.kind === "circles") {
+    head.push("children are rings from the inside out; their children are placed inside the ring");
+    tag = (_, i) => `ring ${i + 1}${i === 0 ? ", innermost" : i === kids.length - 1 ? ", outermost" : ""}`;
+  } else if (tool.kind === "cycle") {
+    head.push("the root sits in the middle; children are steps clockwise from the top, the last leads back to the first; their children are notes");
+    tag = (_, i) => `step ${i + 1}`;
+  }
+  if (!kids.length) findings.push({ line: L(tool.start), level: "warning", message: "the diagram has no items under it yet" });
+  return { outline: [...head, ...outlineOf(kids, 1, tag)], data, findings };
+}
+function describeGraph(tool) {
+  const g = buildConceptGraph(tool);
+  const name = new Map(g.nodes.map((n) => [n.key, n.label || "(empty)"]));
+  const arrow = (dir, lab) => {
+    if (!lab) return dir === "both" ? "<->" : dir === "none" ? "--" : "->";
+    if (dir === "both") return `<- (${lab}) ->`;
+    if (dir === "none") return `- (${lab}) -`;
+    return `- (${lab}) ->`;
+  };
+  const linked = new Set(g.edges.flatMap((e) => [e.from, e.to]));
+  const count = { R: 0, B: 0, none: 0 };
+  const loops = findLoops(g).map((lp) => {
+    const n = lp.polarity ? ++count[lp.polarity] : ++count.none;
+    return { name: `${lp.polarity ?? "\u21BB"}${n}`, polarity: lp.polarity, concepts: lp.nodes.map((k) => name.get(k)) };
+  });
+  const outline = [
+    `${g.nodes.length} concepts, ${g.edges.length} links${isContainerRoot(tool) ? " (the root has no text, so it is only a container)" : ""}`,
+    ...g.edges.map((e) => `  ${name.get(e.from)} ${arrow(e.dir, e.label)} ${name.get(e.to)}  (line ${L(e.line)})`),
+    ...g.nodes.filter((n) => !linked.has(n.key)).map((n) => `  ${n.label || "(empty)"}  [no links]  (line ${n.lines.map(L).join(", ")})`),
+    ...loops.map((lp) => `loop ${lp.name}: ${[...lp.concepts, lp.concepts[0]].join(" \u2192 ")}`)
+  ];
+  return {
+    outline,
+    data: {
+      concepts: g.nodes.map((n) => ({ text: n.label, lines: n.lines.map(L), isRoot: n.isRoot })),
+      links: g.edges.map((e) => ({ from: name.get(e.from), to: name.get(e.to), label: e.label, dir: e.dir, sign: e.sign, line: L(e.line) })),
+      loops
+    },
+    findings: g.nodes.filter((n) => BROKEN_LINK.test(n.label)).map((n) => ({
+      line: L(n.lines[0]),
+      level: "warning",
+      message: `"${n.label}" became a concept name; it looks like a link the plugin could not read (write A - (label) -> B, with spaces around the dashes and the arrow)`
+    }))
+  };
+}
+function describeMatrix(tool) {
+  const m = matrixModel(tool);
+  const findings = [];
+  const outline = [];
+  if (m.axisX) outline.push(`x axis: ${axisText(displayText(m.axisX.content))}  (line ${L(m.axisX.line)})`);
+  if (m.axisY) outline.push(`y axis: ${axisText(displayText(m.axisY.content))}  (line ${L(m.axisY.line)})`);
+  m.quadrants.forEach((q, i) => {
+    if (!q) {
+      findings.push({ line: L(tool.start), level: "warning", message: `the ${POSITIONS[i]} quadrant is missing, so it is drawn empty` });
+      return;
+    }
+    outline.push(`  - ${label(q)}  [${POSITIONS[i]}]  (line ${L(q.line)})`);
+    outline.push(...outlineOf(q.children, 2));
+  });
+  return {
+    outline,
+    data: {
+      x: m.axisX ? axisText(displayText(m.axisX.content)) : null,
+      y: m.axisY ? axisText(displayText(m.axisY.content)) : null,
+      quadrants: m.quadrants.map((q, i) => q ? { position: POSITIONS[i], ...toItem(q) } : null)
+    },
+    findings
+  };
+}
+function describe(tool, parsed) {
+  const fam = KINDS[tool.kind].family;
+  const part = fam === "graph" ? describeGraph(tool) : fam === "matrix" ? describeMatrix(tool) : describeTree(tool);
+  const w = t();
+  const findings = [
+    ...buildProblems(tool).map((p) => ({ line: L(p.line), level: "problem", message: w.problem[p.kind] })),
+    ...part.findings
+  ];
+  const problemLines = new Set(findings.filter((f) => f.level === "problem").map((f) => f.line));
+  findings.splice(0, findings.length, ...findings.filter((f) => f.level === "problem" || !problemLines.has(f.line) || !f.message.includes("became a concept name")));
+  const rootIndent = parsed[tool.start].indentStr;
+  let indentKind = null;
+  for (let j = tool.start + 1; j < tool.end; j++) {
+    const p = parsed[j];
+    if (!p.bullet) continue;
+    const rel = p.indentStr.startsWith(rootIndent) ? p.indentStr.slice(rootIndent.length) : p.indentStr;
+    const k = rel.includes("	") ? rel.includes(" ") ? "mixed" : "tab" : "space";
+    if (k === "mixed" || indentKind && k !== indentKind) {
+      findings.push({ line: L(j), level: "warning", message: "this diagram mixes tabs and spaces in its indentation, so items may land on the wrong level; use one or the other" });
+      break;
+    }
+    indentKind = k;
+  }
+  let hidden = 0;
+  for (let j = tool.start + 1; j < tool.end; j++) {
+    const p = parsed[j];
+    if (p.blank) continue;
+    if (!p.bullet) findings.push({ line: L(j), level: "warning", message: "this line is not a bullet item, so the diagram skips it" });
+    else if (isHidden(p.content)) hidden++;
+  }
+  if (hidden) part.outline.push(`${hidden} hidden item${hidden === 1 ? "" : "s"} (and the lines under them) are not drawn`);
+  findings.sort((a, b) => a.line - b.line);
+  return {
+    line: L(tool.start),
+    kind: tool.kind,
+    name: KINDS[tool.kind].name,
+    title: label(tool.root),
+    outline: part.outline,
+    data: part.data,
+    findings
+  };
+}
+function tagFindings(lines, parsed, tools) {
+  const base = getTagBase().replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+  const re = new RegExp(`(^|\\s)#${base}\\/([A-Za-z0-9_-]+)(?=\\s|$)`, "g");
+  const out = [];
+  const owner = (i) => tools.find((tl) => i > tl.start && i < tl.end);
+  const kinds = TOOL_KINDS.join("|");
+  const glued = new RegExp(`(^|\\s)#${base}\\/(${kinds})([^\\sA-Za-z0-9_\\-/]\\S*)`, "g");
+  const fallback = getTagBase() === "diagram" ? null : new RegExp(`(^|\\s)#diagram\\/(${kinds})(?=\\s|$)`, "g");
+  lines.forEach((raw, i) => {
+    for (const m of raw.matchAll(glued)) out.push({ line: L(i), level: "warning", message: `#${getTagBase()}/${m[2]} is followed by "${m[3]}", so nothing is drawn; put the tag last, with a space or the end of the line after it` });
+    if (fallback) for (const m of raw.matchAll(fallback)) out.push({ line: L(i), level: "warning", message: `#diagram/${m[2]} uses the default prefix, but this vault's prefix is #${getTagBase()}/, so nothing is drawn` });
+  });
+  lines.forEach((raw, i) => {
+    for (const m of raw.matchAll(re)) {
+      const kind = m[2];
+      if (!TOOL_KINDS.includes(kind)) {
+        out.push({ line: L(i), level: "warning", message: `#${getTagBase()}/${kind} is not a kind the plugin knows (${TOOL_KINDS.join(", ")}), so nothing is drawn` });
+        continue;
+      }
+      if (!parsed[i].bullet) {
+        out.push({ line: L(i), level: "warning", message: `#${getTagBase()}/${kind} is on a line that is not a bullet item, so nothing is drawn` });
+        continue;
+      }
+      const o = owner(i);
+      if (o) out.push({ line: L(i), level: "warning", message: `this item is inside the diagram at line ${L(o.start)}, so it is drawn as an item there, not as a diagram of its own` });
+    }
+  });
+  return out;
+}
+function checkFile(file, opts) {
+  const from = opts.settings ?? findSettingsFile(file);
+  const s = readSettings(from);
+  setTagBase(opts.tagBase ?? s.tagBase ?? "diagram");
+  setHiddenPrefixes([...s.hiddenPrefixes ?? [], ...opts.hide]);
+  const text = readFileSync(file === "-" ? 0 : file, "utf8");
+  const lines = text.split(/\r?\n/);
+  const { parsed, tools } = findTools(lines);
+  return {
+    file: file === "-" ? "(stdin)" : file,
+    settings: { tagBase: getTagBase(), hiddenPrefixes: [...s.hiddenPrefixes ?? [], ...opts.hide], from },
+    diagrams: tools.map((tl) => describe(tl, parsed)),
+    findings: tagFindings(lines, parsed, tools)
+  };
+}
+function printText(r) {
+  const hide = r.settings.hiddenPrefixes.length ? `, hidden prefixes: ${r.settings.hiddenPrefixes.join(" ")}` : "";
+  console.log(`${r.file}  (tag #${r.settings.tagBase}/\u2026${hide}${r.settings.from ? `; settings from ${r.settings.from}` : ""})`);
+  if (!r.diagrams.length) console.log("  no diagrams");
+  for (const d of r.diagrams) {
+    console.log(`
+line ${d.line}: ${d.name} \u2014 ${d.title}`);
+    for (const o of d.outline) console.log(`  ${o}`);
+    for (const f of d.findings) console.log(`  ${f.level} at line ${f.line}: ${f.message}`);
+  }
+  for (const f of r.findings) console.log(`
+${f.level} at line ${f.line}: ${f.message}`);
+  const all = [...r.diagrams.flatMap((d) => d.findings), ...r.findings];
+  const n = (lv) => all.filter((f) => f.level === lv).length;
+  console.log(`
+${r.diagrams.length} diagram${r.diagrams.length === 1 ? "" : "s"}, ${n("problem")} problem${n("problem") === 1 ? "" : "s"}, ${n("warning")} warning${n("warning") === 1 ? "" : "s"}
+`);
+}
+function main() {
+  let args;
+  try {
+    args = parseArgs({
+      allowPositionals: true,
+      options: {
+        "json": { type: "boolean", default: false },
+        "tag-base": { type: "string" },
+        "hide": { type: "string", multiple: true, default: [] },
+        "settings": { type: "string" },
+        "help": { type: "boolean", short: "h", default: false }
+      }
+    });
+  } catch (e) {
+    console.error(String(e.message));
+    console.error(USAGE);
+    return 2;
+  }
+  const { values, positionals } = args;
+  if (values.help || !positionals.length) {
+    (values.help ? console.log : console.error)(USAGE);
+    return values.help ? 0 : 2;
+  }
+  setLang("en");
+  const reports = [];
+  for (const file of positionals) {
+    try {
+      reports.push(checkFile(file, { tagBase: values["tag-base"], hide: values.hide ?? [], settings: values.settings }));
+    } catch (e) {
+      console.error(`${file}: ${e.message}`);
+      return 2;
+    }
+  }
+  if (values.json) console.log(JSON.stringify(reports, null, 2));
+  else reports.forEach(printText);
+  const dirty = reports.some((r) => r.findings.length || r.diagrams.some((d) => d.findings.length));
+  return dirty ? 1 : 0;
+}
+process.exitCode = main();

@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: read-argument-map
+expected_outcome: |
+  The answer lists three unanswered objections: the commute as a break, time zones, and the
+  office lease. It does not count "Culture suffers", which sits under a hidden Muse comment.
+  Remote.md gets "(-) Core hours 10–14 cover every office" one level under the time-zone
+  objection, the Muse comment and its child are unchanged, and the checker reports nothing to fix.
+context:
+  scaffold_script: place-files.sh

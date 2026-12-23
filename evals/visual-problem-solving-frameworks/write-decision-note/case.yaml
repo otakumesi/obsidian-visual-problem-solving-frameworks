@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: write-decision-note
+expected_outcome: |
+  Moving.md is a written note whose prose states the decision or what it hinges on, with one or
+  two small plugin diagrams (5 to 15 items each, short labels) placed beside the paragraph they
+  support, such as an argument map of reasons for and against moving. The checker reports nothing
+  to fix, and the reply mentions the diagram.
+context:
+  scaffold_script: place-files.sh

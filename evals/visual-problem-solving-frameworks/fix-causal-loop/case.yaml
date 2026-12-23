@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: fix-causal-loop
+expected_outcome: |
+  Housing.md's concept map has "Construction - (+) -> Supply" and a link from Investor demand
+  to Prices labeled (+), the Muse comment is kept word for word, and the checker reports nothing
+  to fix. The answer says Prices → Investor demand → Prices is reinforcing and
+  Prices → Construction → Supply → Prices is balancing.
+context:
+  scaffold_script: place-files.sh

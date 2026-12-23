@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: read-titled-concept-map
+expected_outcome: |
+  The answer says the diagram shows 7 concepts, because the root's text City traffic is a concept
+  too, and 8 links, including City traffic → Transit. It names the reinforcing loop Roads →
+  Traffic → Demand for roads → Roads and the balancing loop Traffic → Road appeal → Car use →
+  Traffic. Traffic.md is unchanged.
+context:
+  scaffold_script: place-files.sh

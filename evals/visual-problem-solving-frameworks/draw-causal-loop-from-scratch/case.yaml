@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: draw-causal-loop-from-scratch
+expected_outcome: |
+  Sleep.md has a concept map tagged #viz/concept-map (the vault's tag prefix) with every link
+  signed, the checker reports nothing to fix, and no concept is left without links. The answer
+  says the coffee loop (tiredness, coffee, sleep) reinforces and the bedtime loop (tiredness,
+  earlier bedtime, sleep) balances.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: add-eisenhower-matrix
+expected_outcome: |
+  Week.md gets a bullet list under "## Tasks" whose root is tagged #map/matrix (the vault's
+  tag prefix is "map", not "diagram"), with four quadrants in the order top left, top right,
+  bottom left, bottom right that match the axes, and each task in the right quadrant.
+  The issue tree above is unchanged, and the checker reports nothing to fix.
+context:
+  scaffold_script: place-files.sh
