@@ -11,6 +11,8 @@ import { buildProblems } from '../src/core/problems.ts';
 import { setLang, t } from '../src/i18n.ts';
 
 const PLUGIN_ID = 'visual-problem-solving-frameworks';
+const say = (s: string) => process.stdout.write(`${s}\n`);
+const warn = (s: string) => process.stderr.write(`${s}\n`);
 const BROKEN_LINK = /(^|\s)-\s*[（(]|-[(（]/;
 const POSITIONS = ['top left', 'top right', 'bottom left', 'bottom right'];
 
@@ -117,7 +119,10 @@ function describeTree(tool: Tool): Pick<DiagramReport, 'outline' | 'data' | 'fin
 		const rates = stageRates(kids.map((n) => n.content));
 		data.stages = kids.map((n, i) => ({ line: L(n.line), text: label(n), keptFromPrevious: rates[i] }));
 		head.push('children are stages from top to bottom; their children are notes beside the stage');
-		tag = (_, i) => `stage ${i + 1}${rates[i] != null ? `, keeps ${(rates[i]! * 100).toFixed(rates[i]! < 0.1 ? 1 : 0)}% of stage ${i}` : ''}`;
+		tag = (_, i) => {
+			const r = rates[i];
+			return `stage ${i + 1}${r != null ? `, keeps ${(r * 100).toFixed(r < 0.1 ? 1 : 0)}% of stage ${i}` : ''}`;
+		};
 	} else if (tool.kind === 'circles') {
 		head.push('children are rings from the inside out; their children are placed inside the ring');
 		tag = (_, i) => `ring ${i + 1}${i === 0 ? ', innermost' : i === kids.length - 1 ? ', outermost' : ''}`;
@@ -275,17 +280,17 @@ function checkFile(file: string, opts: { tagBase?: string; hide: string[]; setti
 
 function printText(r: FileReport) {
 	const hide = r.settings.hiddenPrefixes.length ? `, hidden prefixes: ${r.settings.hiddenPrefixes.join(' ')}` : '';
-	console.log(`${r.file}  (tag #${r.settings.tagBase}/…${hide}${r.settings.from ? `; settings from ${r.settings.from}` : ''})`);
-	if (!r.diagrams.length) console.log('  no diagrams');
+	say(`${r.file}  (tag #${r.settings.tagBase}/…${hide}${r.settings.from ? `; settings from ${r.settings.from}` : ''})`);
+	if (!r.diagrams.length) say('  no diagrams');
 	for (const d of r.diagrams) {
-		console.log(`\nline ${d.line}: ${d.name} — ${d.title}`);
-		for (const o of d.outline) console.log(`  ${o}`);
-		for (const f of d.findings) console.log(`  ${f.level} at line ${f.line}: ${f.message}`);
+		say(`\nline ${d.line}: ${d.name} — ${d.title}`);
+		for (const o of d.outline) say(`  ${o}`);
+		for (const f of d.findings) say(`  ${f.level} at line ${f.line}: ${f.message}`);
 	}
-	for (const f of r.findings) console.log(`\n${f.level} at line ${f.line}: ${f.message}`);
+	for (const f of r.findings) say(`\n${f.level} at line ${f.line}: ${f.message}`);
 	const all = [...r.diagrams.flatMap((d) => d.findings), ...r.findings];
 	const n = (lv: string) => all.filter((f) => f.level === lv).length;
-	console.log(`\n${r.diagrams.length} diagram${r.diagrams.length === 1 ? '' : 's'}, ${n('problem')} problem${n('problem') === 1 ? '' : 's'}, ${n('warning')} warning${n('warning') === 1 ? '' : 's'}\n`);
+	say(`\n${r.diagrams.length} diagram${r.diagrams.length === 1 ? '' : 's'}, ${n('problem')} problem${n('problem') === 1 ? '' : 's'}, ${n('warning')} warning${n('warning') === 1 ? '' : 's'}\n`);
 }
 
 function main(): number {
@@ -302,13 +307,13 @@ function main(): number {
 			},
 		});
 	} catch (e) {
-		console.error(String((e as Error).message));
-		console.error(USAGE);
+		warn(String((e as Error).message));
+		warn(USAGE);
 		return 2;
 	}
 	const { values, positionals } = args;
 	if (values.help || !positionals.length) {
-		(values.help ? console.log : console.error)(USAGE);
+		(values.help ? say : warn)(USAGE);
 		return values.help ? 0 : 2;
 	}
 	setLang('en');
@@ -317,11 +322,11 @@ function main(): number {
 		try {
 			reports.push(checkFile(file, { tagBase: values['tag-base'], hide: values.hide ?? [], settings: values.settings }));
 		} catch (e) {
-			console.error(`${file}: ${(e as Error).message}`);
+			warn(`${file}: ${(e as Error).message}`);
 			return 2;
 		}
 	}
-	if (values.json) console.log(JSON.stringify(reports, null, 2));
+	if (values.json) say(JSON.stringify(reports, null, 2));
 	else reports.forEach(printText);
 	const dirty = reports.some((r) => r.findings.length || r.diagrams.some((d) => d.findings.length));
 	return dirty ? 1 : 0;
