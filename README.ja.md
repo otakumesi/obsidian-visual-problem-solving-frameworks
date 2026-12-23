@@ -6,23 +6,23 @@
 
 **Issue tree**：根拠 `(+)` と反論 `(-)` の印つき。答えていない反論を図の上に出す
 
-![Issue tree](docs/images/issue-tree.png)
+![Issue tree](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/issue-tree.png)
 
 **Concept map**：因果ループ図として。R は強め合うループ、B は釣り合うループ
 
-![Concept map](docs/images/concept-map.png)
+![Concept map](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/concept-map.png)
 
 **Fishbone**
 
-![Fishbone](docs/images/fishbone.png)
+![Fishbone](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/fishbone.png)
 
 **Funnel**：段ごとに、前の段から残った割合を出す
 
-![Funnel](docs/images/funnel.png)
+![Funnel](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/funnel.png)
 
 **2×2 matrix**（Eisenhower）
 
-![2×2 matrix](docs/images/matrix.png)
+![2×2 matrix](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/matrix.png)
 
 画像は英語の設定で撮ったもの。
 

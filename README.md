@@ -6,23 +6,23 @@ Turns bullet lists into problem-solving frameworks, drawn as diagrams. It draws 
 
 **Issue tree** with reasons `(+)` and objections `(-)`; the unanswered objection is listed above the diagram
 
-![Issue tree](docs/images/issue-tree.png)
+![Issue tree](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/issue-tree.png)
 
 **Concept map** as a causal loop diagram: R marks a reinforcing loop, B a balancing loop
 
-![Concept map](docs/images/concept-map.png)
+![Concept map](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/concept-map.png)
 
 **Fishbone**
 
-![Fishbone](docs/images/fishbone.png)
+![Fishbone](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/fishbone.png)
 
 **Funnel** with the share kept from each stage to the next
 
-![Funnel](docs/images/funnel.png)
+![Funnel](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/funnel.png)
 
 **2×2 matrix** (Eisenhower)
 
-![2×2 matrix](docs/images/matrix.png)
+![2×2 matrix](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/matrix.png)
 
 ## Syntax
 
