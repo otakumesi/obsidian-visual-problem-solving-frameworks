@@ -2,7 +2,7 @@
 
 English | [日本語](README.ja.md)
 
-Draws bullets tagged `#tool/issue-tree`, `#tool/fishbone`, `#tool/concept-map` or `#tool/matrix` as diagrams. The bullets stay the source of truth: every edit you make in a diagram is written back as an edit to the bullets.
+Draws bullets tagged `#tool/issue-tree`, `#tool/fishbone`, `#tool/funnel`, `#tool/circles`, `#tool/concept-map` or `#tool/matrix` as diagrams. The bullets stay the source of truth: every edit you make in a diagram is written back as an edit to the bullets.
 
 ## Syntax
 
@@ -18,6 +18,18 @@ Draws bullets tagged `#tool/issue-tree`, `#tool/fishbone`, `#tool/concept-map` o
 			- Training once a year  ← deeper items hang under their cause
 	- Methods
 	- Tools
+
+- Literature screening #tool/funnel  ← a funnel: children are stages, top to bottom
+	- Found by search 1000            ← a number in a stage shows the share kept (↓ 12%)
+		- Database: Scopus           ← grandchildren are listed beside the stage
+	- Kept after abstracts 120
+	- Kept after full text 25
+
+- Circles of control #tool/circles  ← concentric circles: children are rings, inside out
+	- Control
+		- My actions                 ← grandchildren are placed inside the ring
+	- Influence
+	- Concern
 
 - #tool/concept-map              ← one link per line
 	- Photosynthesis - (makes) -> Oxygen
@@ -67,6 +79,7 @@ Inserting with `+` or a command shows the part as a diagram right away, ready fo
 ## Settings
 
 - **Items to keep out of diagrams**: items starting with one of these words are not drawn, nor the lines under them. One per line
+- **Parts in menus**: turn parts on or off in the `+` menu, the `/` commands and `#tool/` completion. Diagrams you have already written are still drawn
 - **Tag prefix**: the tag that marks a part. `tool` (the default) means `#tool/issue-tree`
 - **Language**: Auto (follows Obsidian's display language), English or 日本語. This changes the words in diagrams, buttons and notices (open diagrams change when they are redrawn). Command names stay in English
 

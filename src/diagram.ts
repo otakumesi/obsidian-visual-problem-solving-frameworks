@@ -1,7 +1,7 @@
 // 図を描き、図の上での操作を箇条書きの書き換えにして host に渡す。
 import { Graph, layout } from '@dagrejs/dagre';
 import {
-	type Tool, type OutlineNode, type Family, flatten, displayText, rootEditable, rootContent, parseEdgeLine, formatEdgeLine, renameInLine, conceptTextIn, keyIn, conceptKey, findLoops, splitStance, unansweredObjections, type Problem,
+	type Tool, type OutlineNode, type Family, flatten, displayText, rootEditable, rootContent, parseEdgeLine, formatEdgeLine, renameInLine, conceptTextIn, keyIn, conceptKey, findLoops, stageRates, splitStance, unansweredObjections, type Problem,
 	buildConceptGraph, nodeAtLine, parseLine, familyOf, KINDS,
 } from './core/outline.ts';
 import { matrixModel, axisOf, axisText, quadrantOf } from './core/matrix.ts';
@@ -216,6 +216,8 @@ export class Diagram {
 
 		const fam = familyOf(tool.kind);
 		if (tool.kind === 'fishbone') this.buildFishbone(tool);
+		else if (tool.kind === 'funnel') this.buildFunnel(tool);
+		else if (tool.kind === 'circles') this.buildCircles(tool);
 		else if (fam === 'tree') this.buildTree(tool);
 		else if (fam === 'graph') this.buildConcept(tool);
 		else this.buildMatrix(tool);
@@ -275,6 +277,177 @@ export class Diagram {
 	 * Fishbone（特性要因図）。根が右端の頭、子が大きな骨（上と下に交互に、左から右へ）、
 	 * 孫より下が骨に付く原因。原因は、骨の斜めの線の左に、上から順に並べる
 	 */
+	/** 木の項目を作って測る。cls で、深さごとの見た目の印を付ける */
+	private treeItems(tool: Tool, cls: (n: OutlineNode) => string | null): Map<OutlineNode, Item> {
+		const nodes = flatten(tool.root);
+		const els = nodes.map((n) => {
+			const el = this.makeNodeEl(displayText(n.content), n === tool.root);
+			const c = cls(n);
+			if (c) el.addClass(c);
+			return el;
+		});
+		const sizes = this.measure(els);
+		const byNode = new Map<OutlineNode, Item>();
+		nodes.forEach((n, i) => {
+			const it: Item = {
+				key: String(n.line), el: els[i], lines: [n.line], isRoot: n === tool.root, node: n,
+				x: 0, y: 0, w: sizes[i].w, h: sizes[i].h,
+			};
+			byNode.set(n, it);
+			this.items.set(it.key, it);
+		});
+		return byNode;
+	}
+
+	private placeAll(pad: number) {
+		let maxX = 0, maxY = 0;
+		for (const it of this.items.values()) {
+			this.placeEl(it);
+			maxX = Math.max(maxX, it.x + it.w);
+			maxY = Math.max(maxY, it.y + it.h);
+		}
+		return { maxX: maxX + pad, maxY: maxY + pad };
+	}
+
+	/** SVG の図形を足す（線より先に描くように、先頭のほうへ） */
+	private shape(tag: 'polygon' | 'circle', attrs: Record<string, string | number>, cls: string): SVGElement {
+		const el = document.createElementNS(SVG_NS, tag);
+		for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+		el.classList.add(cls);
+		this.svg.appendChild(el);
+		return el;
+	}
+
+	/**
+	 * 漏斗。根が題名、子が上から下への段（下ほど細い）、孫より下が段の中身（漏斗の右に並べる）。
+	 * 段の文字に数があれば、前の段から残った割合を、段の境目の左に出す
+	 */
+	private buildFunnel(tool: Tool) {
+		const PAD = 16, BAND_PAD = 10, ITEM_GAP = 4, SIDE_GAP = 28, INDENT = 14, RATE_W = 64;
+		const byNode = this.treeItems(tool, (n) => (n.depth === 1 ? 'op-funnel-stage' : n.depth >= 2 ? 'op-side-item' : null));
+		const head = byNode.get(tool.root)!;
+		const stages = tool.root.children;
+		const W = Math.max(260, ...stages.map((s) => byNode.get(s)!.w + 80));
+		const Wmin = W * 0.38;
+		const cx = PAD + RATE_W + W / 2;
+		head.x = cx - head.w / 2;
+		head.y = PAD;
+		let y = PAD + head.h + 12;
+		const rates = stageRates(stages.map((s) => s.content));
+		const n = Math.max(stages.length, 1);
+		const widthAt = (i: number) => W - (W - Wmin) * (i / n);
+		const sideX = cx + W / 2 + SIDE_GAP;
+		stages.forEach((s, i) => {
+			const it = byNode.get(s)!;
+			const subs = flatten(s).filter((d) => d !== s);
+			const subH = subs.reduce((a, d) => a + byNode.get(d)!.h + ITEM_GAP, 0);
+			const h = Math.max(it.h, subH) + BAND_PAD * 2;
+			const w1 = widthAt(i), w2 = widthAt(i + 1);
+			this.shape('polygon', {
+				points: `${cx - w1 / 2},${y} ${cx + w1 / 2},${y} ${cx + w2 / 2},${y + h} ${cx - w2 / 2},${y + h}`,
+			}, 'op-funnel-band').style.setProperty('--op-band', String(0.12 + 0.5 * (i / n)));
+			it.x = cx - it.w / 2;
+			it.y = y + h / 2 - it.h / 2;
+			// 中身：漏斗の右に、上から並べ、段の右の縁から細い線で結ぶ
+			let sy = y + h / 2 - subH / 2;
+			for (const d of subs) {
+				const di = byNode.get(d)!;
+				di.x = sideX + (d.depth - 2) * INDENT;
+				di.y = sy;
+				const ey = sy + di.h / 2;
+				const edgeX = cx + (w1 + (w2 - w1) * ((ey - y) / h)) / 2;
+				if (d.depth === 2) this.path(`M ${edgeX + 4} ${ey} L ${di.x - 4} ${ey}`, false).classList.add('op-side-line');
+				sy += di.h + ITEM_GAP;
+			}
+			// 前の段から残った割合
+			const r = rates[i];
+			if (r != null) {
+				const el = createDiv({ cls: 'op-funnel-rate' });
+				el.setText(`↓ ${r >= 0.1 ? Math.round(r * 100) : (r * 100).toFixed(1)}%`);
+				el.style.left = `${cx - w1 / 2 - 8}px`;
+				el.style.top = `${y}px`;
+				this.canvas.appendChild(el);
+			}
+			y += h + 2;
+		});
+		const { maxX, maxY } = this.placeAll(PAD);
+		this.setSize(Math.max(maxX, cx + W / 2 + PAD), Math.max(maxY, y + PAD));
+	}
+
+	/**
+	 * 同心円。根が題名、子が内側から外側への輪、孫より下が輪の中身。
+	 * いちばん内側の円には中身を真ん中に積み、外側の輪では中身を左右に分けて、輪の帯の中に置く。
+	 * 中身が多いと、その輪は太くなる
+	 */
+	private buildCircles(tool: Tool) {
+		const PAD = 16, IPAD = 10, ITEM_GAP = 4, INDENT = 12, TITLE_GAP = 6;
+		const byNode = this.treeItems(tool, (n) => (n.depth === 1 ? 'op-ring-title' : n.depth >= 2 ? 'op-ring-item' : null));
+		const head = byNode.get(tool.root)!;
+		const rings = tool.root.children;
+		const subsOf = (r: OutlineNode) => flatten(r).filter((d) => d !== r);
+		const stackH = (xs: OutlineNode[]) => xs.reduce((a, d) => a + byNode.get(d)!.h + ITEM_GAP, 0) - (xs.length ? ITEM_GAP : 0);
+		const widthOf = (d: OutlineNode) => byNode.get(d)!.w + (d.depth - 2) * INDENT;
+
+		// 半径を内側から決める。中心からの位置（dx, dy）で置いておき、最後に中心を決めて動かす
+		const rel: { it: Item; dx: number; dy: number }[] = [];
+		const radii: number[] = [];
+		let r = 0;
+		rings.forEach((ring, k) => {
+			const title = byNode.get(ring)!;
+			const subs = subsOf(ring);
+			if (k === 0) {
+				// いちばん内側：題名と中身を、真ん中に縦に積む
+				const h = title.h + (subs.length ? TITLE_GAP + stackH(subs) : 0);
+				const w = Math.max(title.w, ...subs.map(widthOf));
+				let y = -h / 2;
+				rel.push({ it: title, dx: -title.w / 2, dy: y });
+				y += title.h + TITLE_GAP;
+				for (const d of subs) {
+					const it = byNode.get(d)!;
+					rel.push({ it, dx: -w / 2 + (d.depth - 2) * INDENT, dy: y });
+					y += it.h + ITEM_GAP;
+				}
+				r = Math.hypot(w / 2, h / 2) + IPAD;
+			} else {
+				// 外側の輪：中身の前半を左、後半を右に、輪の内側の縁のすぐ外から並べる
+				const half = Math.ceil(subs.length / 2);
+				const sides = [subs.slice(0, half), subs.slice(half)];
+				let outer = r + IPAD + title.h + IPAD;
+				sides.forEach((side, si) => {
+					let y = -stackH(side) / 2;
+					for (const d of side) {
+						const it = byNode.get(d)!;
+						const ind = (d.depth - 2) * INDENT;
+						const x0 = r + IPAD + ind, x1 = x0 + it.w;
+						rel.push({ it, dx: si === 0 ? -x1 : x0, dy: y });
+						// 箱の外側の角が、輪の外の縁に収まるように
+						outer = Math.max(outer, Math.hypot(x1, Math.max(Math.abs(y), Math.abs(y + it.h))) + IPAD);
+						y += it.h + ITEM_GAP;
+					}
+				});
+				rel.push({ it: title, dx: -title.w / 2, dy: -(r + outer) / 2 - title.h / 2 });
+				r = outer;
+			}
+			radii.push(r);
+		});
+		const R = radii.length ? radii[radii.length - 1] : 40;
+		const cx = PAD + Math.max(R, head.w / 2);
+		const cy = PAD + head.h + 12 + R;
+		head.x = cx - head.w / 2;
+		head.y = PAD;
+		// 外側から描く（内側が上に重なる）
+		[...radii].reverse().forEach((rad, i) => {
+			const k = radii.length - 1 - i;
+			this.shape('circle', { cx, cy, r: rad }, 'op-ring').style.setProperty('--op-band', String(0.08 + 0.4 * ((radii.length - 1 - k) / Math.max(radii.length, 1))));
+		});
+		for (const p of rel) {
+			p.it.x = cx + p.dx;
+			p.it.y = cy + p.dy;
+		}
+		const { maxX, maxY } = this.placeAll(PAD);
+		this.setSize(Math.max(maxX, cx + R + PAD), Math.max(maxY, cy + R + PAD));
+	}
+
 	private buildFishbone(tool: Tool) {
 		const PAD = 16, SLOPE = 0.45, ITEM_GAP = 4, BOX_GAP = 8, SPINE_GAP = 12, COL_GAP = 28, INDENT = 16, TICK = 8;
 		const nodes = flatten(tool.root);

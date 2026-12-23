@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	findTools, flatten, displayText, buildConceptGraph, findLoops, splitStance, unansweredObjections, parseEdgeLine, formatEdgeLine, renameInLine, nodeAtLine,
+	findTools, flatten, displayText, buildConceptGraph, findLoops, stageNumber, stageRates, splitStance, unansweredObjections, parseEdgeLine, formatEdgeLine, renameInLine, nodeAtLine,
 	rootEditable, rootContent, parseLine, setHiddenPrefixes, setTagBase, familyOf,
 } from '../src/core/outline.ts';
 import { matrixModel, axisText, quadrantOf } from '../src/core/matrix.ts';
@@ -303,7 +303,7 @@ test('Fishbone は木の1つ。5 Whys は Issue tree のひな形で、1段ず�
 	assert.equal(five.kind, 'issue-tree');
 	assert.deepEqual(templateLines(five, '').map((l) => l.match(/^\t*/)![0].length), [0, 1, 2, 3, 4, 5]);
 	assert.deepEqual(parts().map((p) => p.id),
-		['issue-tree', 'concept-map', 'fishbone', 'matrix', 'five-whys', 'argument-map', 'causal-loop', 'eisenhower', 'impact-effort', 'swot']);
+		['issue-tree', 'concept-map', 'fishbone', 'funnel', 'circles', 'matrix', 'five-whys', 'argument-map', 'causal-loop', 'eisenhower', 'impact-effort', 'swot']);
 });
 
 test('Argument map: (+) と (-) を読み、反論への反論がない反論を、答えていない反論として挙げる', () => {
@@ -321,4 +321,20 @@ test('Argument map: (+) と (-) を読み、反論への反論がない反論を
 		'\t\t- 💬 コメント',
 	]);
 	assert.deepEqual(unansweredObjections(tools[0]).map((n) => n.line), [3, 4, 6]);
+});
+
+test('漏斗: 段の最後の数を読み、前の段から残った割合を出す', () => {
+	assert.equal(stageNumber('検索で見つかった 1,000 件'), 1000);
+	assert.equal(stageNumber('2025年の論文 120'), 120);
+	assert.equal(stageNumber('数のない段'), null);
+	assert.deepEqual(stageRates(['見つかった 1000', '抄録 120', '数なし', '本文 25']), [null, 0.12, null, null]);
+});
+
+test('設定で外したパーツは、メニューに出さない', async () => {
+	const { parts, allParts, setHiddenParts } = await import('../src/parts.ts');
+	setHiddenParts(['swot', 'funnel']);
+	assert.ok(!parts().some((p) => p.id === 'swot' || p.id === 'funnel'));
+	assert.equal(allParts().length - parts().length, 2);
+	setHiddenParts([]);
+	assert.equal(parts().length, allParts().length);
 });

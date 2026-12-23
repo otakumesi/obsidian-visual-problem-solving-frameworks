@@ -104,6 +104,28 @@
 .op-problems.is-note { background: rgba(var(--color-red-rgb), 0.06); }
 .op-problems.is-note .op-problems-title { color: var(--color-red); }
 
+/* 漏斗と同心円 */
+.op-funnel-band, .op-ring {
+	fill: var(--interactive-accent);
+	fill-opacity: var(--op-band, 0.2);
+	stroke: var(--interactive-accent);
+	stroke-opacity: 0.5;
+}
+.op-node.op-funnel-stage, .op-node.op-ring-title {
+	background: transparent;
+	border-color: transparent;
+	font-weight: var(--font-semibold);
+}
+.op-node.op-side-item, .op-node.op-ring-item { background: var(--background-primary); }
+.op-edge.op-side-line { stroke: var(--background-modifier-border); }
+.op-funnel-rate {
+	position: absolute;
+	transform: translate(-100%, -50%);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	white-space: nowrap;
+}
+
 /* Fishbone */
 .op-edge.op-fish-spine { stroke: var(--text-muted); stroke-width: 3; }
 .op-edge.op-fish-line { stroke: var(--text-muted); stroke-width: 2; }

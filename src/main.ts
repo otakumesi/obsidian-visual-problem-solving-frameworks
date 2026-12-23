@@ -5,7 +5,7 @@ import { PartsView, VIEW_TYPE } from './view.ts';
 import { disposeDiagrams } from './diagram.ts';
 import { processInline } from './inline.ts';
 import { insertPart, liveExtension, showPartsMenu, toggleAtCursor } from './live.ts';
-import { COMMAND_NAMES, parts } from './parts.ts';
+import { COMMAND_NAMES, allParts, isPartShown, setHiddenParts } from './parts.ts';
 import { setHiddenPrefixes, setTagBase, TAG_BASE_RE } from './core/outline.ts';
 import { ToolTagSuggest } from './suggest.ts';
 import { resolveLang, setLang, t, type LangSetting } from './i18n.ts';
@@ -16,8 +16,10 @@ interface Settings {
 	hiddenPrefixes: string[];
 	/** パーツの印のタグの頭（#tool/issue-tree の「tool」） */
 	tagBase: string;
+	/** メニューに出さないパーツの id。新しく足したパーツは出るように、出さないほうを覚える */
+	hiddenParts: string[];
 }
-const DEFAULTS: Settings = { language: 'auto', hiddenPrefixes: [], tagBase: 'tool' };
+const DEFAULTS: Settings = { language: 'auto', hiddenPrefixes: [], tagBase: 'tool', hiddenParts: [] };
 
 /** Obsidian の表示言語。getLanguage は 1.8.7 から。それより前は localStorage を見る */
 function appLanguage(): string {
@@ -71,6 +73,7 @@ export default class OutlinePartsPlugin extends Plugin {
 	applyOutline() {
 		setHiddenPrefixes(this.settings.hiddenPrefixes);
 		setTagBase(this.settings.tagBase);
+		setHiddenParts(this.settings.hiddenParts);
 	}
 
 	async saveSettings() {
@@ -99,12 +102,19 @@ export default class OutlinePartsPlugin extends Plugin {
 				showPartsMenu(cm, c ? { x: c.left, y: c.bottom } : { x: 200, y: 200 });
 			},
 		});
-		for (const part of parts()) {
+		// 全部のパーツを登録し、設定で出さないことにしたものは、コマンドの一覧に出さない
+		for (const part of allParts()) {
 			this.addCommand({
 				id: `insert-${part.id}`, name: COMMAND_NAMES[part.id] ?? `Insert ${part.name}`,
-				editorCallback: (ed) => {
-					const cm = cmOf(ed);
-					if (cm) insertPart(cm, part);
+				editorCheckCallback: (checking, ed) => {
+					if (!isPartShown(part.id)) return false;
+					if (!checking) {
+						const cm = cmOf(ed);
+						// 言語を切り替えたあとでも、いまの言語のひな形を入れる
+						const now = allParts().find((p) => p.id === part.id) ?? part;
+						if (cm) insertPart(cm, now);
+					}
+					return true;
 				},
 			});
 		}
@@ -171,5 +181,21 @@ class PartsSettingTab extends PluginSettingTab {
 					await this.plugin.saveSettings();
 					this.plugin.applyOutline();
 				}));
+		new Setting(containerEl).setName(t().settingParts).setDesc(t().settingPartsDesc).setHeading();
+		for (const part of allParts()) {
+			new Setting(containerEl)
+				.setName(part.name)
+				.setDesc(part.desc)
+				.addToggle((tg) => tg
+					.setValue(!this.plugin.settings.hiddenParts.includes(part.id))
+					.onChange(async (on) => {
+						const hidden = new Set(this.plugin.settings.hiddenParts);
+						if (on) hidden.delete(part.id);
+						else hidden.add(part.id);
+						this.plugin.settings.hiddenParts = [...hidden];
+						await this.plugin.saveSettings();
+						this.plugin.applyOutline();
+					}));
+		}
 	}
 }

@@ -3,11 +3,13 @@
 
 /**
  * パーツの種類。family は描き方と図での操作の型：
- * tree は木（字下げがそのまま枝。fishbone は同じ木を魚の骨の形に描く）、graph は概念の網（「関係 → 概念」）、matrix は 2×2 の表（子4つが枠）
+ * tree は木（字下げがそのまま枝。fishbone・funnel・circles は同じ木を、魚の骨・漏斗・同心円の形に描く）、graph は概念の網（「関係 → 概念」）、matrix は 2×2 の表（子4つが枠）
  */
 export const KINDS = {
 	'issue-tree': { family: 'tree', name: 'Issue tree' },
 	'fishbone': { family: 'tree', name: 'Fishbone' },
+	'funnel': { family: 'tree', name: 'Funnel' },
+	'circles': { family: 'tree', name: 'Concentric circles' },
 	'concept-map': { family: 'graph', name: 'Concept map' },
 	'matrix': { family: 'matrix', name: '2×2 matrix' },
 } as const;
@@ -402,6 +404,22 @@ export function buildConceptGraph(tool: Tool): ConceptGraph {
 	}
 	tool.root.children.forEach((c) => visit(c, rootKey));
 	return { nodes: [...nodes.values()], edges, problems };
+}
+
+// ── 漏斗 ───────────────────────────────────
+
+/** 段の文字の中の、最後の数（1,000 や 12.5 も読む）。なければ null */
+export function stageNumber(text: string): number | null {
+	const ms = displayText(text).match(/\d[\d,]*(?:\.\d+)?/g);
+	if (!ms) return null;
+	const n = Number(ms[ms.length - 1].replace(/,/g, ''));
+	return Number.isFinite(n) ? n : null;
+}
+
+/** 前の段から残った割合（0〜1 とは限らない）。どちらかの段に数がなければ null */
+export function stageRates(stages: string[]): (number | null)[] {
+	const ns = stages.map(stageNumber);
+	return ns.map((n, i) => (i === 0 || n == null || ns[i - 1] == null || ns[i - 1] === 0 ? null : n / ns[i - 1]!));
 }
 
 // ── 根拠と反論（Issue tree の Argument map の使い方） ─────────

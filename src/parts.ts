@@ -15,7 +15,22 @@ export interface Part {
 	children: string[];
 }
 
+/** メニューに出さないパーツの id（設定で選ぶ）。消しても、すでに書いた図はそのまま描く */
+let hiddenParts = new Set<string>();
+export function setHiddenParts(ids: string[]) {
+	hiddenParts = new Set(ids);
+}
+export function isPartShown(id: string): boolean {
+	return !hiddenParts.has(id);
+}
+
+/** メニュー・コマンド・補完に出すパーツ */
 export function parts(): Part[] {
+	return allParts().filter((p) => isPartShown(p.id));
+}
+
+/** 全部のパーツ（設定の画面と、コマンドの登録で使う） */
+export function allParts(): Part[] {
 	const s = t();
 	return [
 		{ id: 'issue-tree', kind: 'issue-tree', name: 'Issue tree', desc: s.issueTreeDesc, icon: 'git-fork',
@@ -24,6 +39,10 @@ export function parts(): Part[] {
 			root: '', children: s.conceptMapChildren },
 		{ id: 'fishbone', kind: 'fishbone', name: 'Fishbone', desc: s.fishboneDesc, icon: 'fish',
 			root: s.fishboneRoot, children: s.fishboneChildren },
+		{ id: 'funnel', kind: 'funnel', name: 'Funnel', desc: s.funnelDesc, icon: 'filter',
+			root: s.funnelRoot, children: s.funnelChildren },
+		{ id: 'circles', kind: 'circles', name: 'Concentric circles', desc: s.circlesDesc, icon: 'target',
+			root: s.circlesRoot, children: s.circlesChildren },
 		{ id: 'matrix', kind: 'matrix', name: s.blankMatrixName, desc: s.matrixDesc, icon: 'layout-grid',
 			root: s.matrixRoot, children: s.matrixChildren },
 		// ここから下は、ひな形の入った型
@@ -57,6 +76,8 @@ export const COMMAND_NAMES: Record<string, string> = {
 	'issue-tree': 'Insert issue tree',
 	'concept-map': 'Insert concept map',
 	'fishbone': 'Insert fishbone diagram',
+	'funnel': 'Insert funnel',
+	'circles': 'Insert concentric circles',
 	'matrix': 'Insert blank 2×2 matrix',
 	'five-whys': 'Insert 5 whys',
 	'argument-map': 'Insert argument map',
