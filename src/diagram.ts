@@ -1,6 +1,6 @@
 import { Graph, layout } from '@dagrejs/dagre';
 import {
-	type Tool, type OutlineNode, type Family, flatten, displayText, rootEditable, rootContent, parseEdgeLine, formatEdgeLine, renameInLine, conceptTextIn, keyIn, conceptKey, findLoops, stageRates, splitStance, unansweredObjections, type Problem,
+	type Tool, type OutlineNode, type Family, flatten, displayText, rootEditable, rootContent, parseEdgeLine, formatEdgeLine, renameInLine, conceptTextIn, keyIn, conceptKey, findLoops, mergeExternal, type ExternalMap, type ExternalRef, stageRates, splitStance, unansweredObjections, type Problem,
 	buildConceptGraph, nodeAtLine, parseLine, familyOf, KINDS,
 } from './core/outline.ts';
 import { matrixModel, axisOf, axisText, quadrantOf } from './core/matrix.ts';
@@ -10,8 +10,20 @@ import {
 import { t } from './i18n.ts';
 import { buildProblems } from './core/problems.ts';
 
+function edgeName(e: { line: number; external?: ExternalRef }): string {
+	return e.external ? `${e.external.path}:${e.line}` : String(e.line);
+}
+
+export interface ExternalSource {
+	path: string;
+	maps: ExternalMap[];
+	resolve(target: string, from: string): string;
+}
+
 export interface DiagramHost {
 	apply(fn: (lines: string[]) => EditResult): void;
+	externals?(start: number): Promise<ExternalSource>;
+	openAt?(path: string, line: number): void;
 
 	onSelectLine?(line: number): void;
 	confirm(message: string): Promise<boolean>;
@@ -28,6 +40,7 @@ export interface RenderState {
 interface Item {
 	key: string;
 	el: HTMLElement;
+	external?: ExternalRef;
 
 	lines: number[];
 	isRoot: boolean;
@@ -142,7 +155,36 @@ export class Diagram {
 		btn('－', t().zoomOut, () => this.setScale(this.scale / 1.2));
 		btn('100%', t().zoomReset, () => this.setScale(1));
 		btn('＋', t().zoomIn, () => this.setScale(this.scale * 1.2));
+		if (this.host.externals) {
+			this.externalBtn = this.toolbar.createEl('button', {
+				text: t().otherNotes, cls: 'op-external-toggle', attr: { 'aria-label': t().otherNotesDesc },
+			});
+			this.externalBtn.addEventListener('click', () => {
+				this.showExternal = !this.showExternal;
+				this.externalBtn!.toggleClass('is-active', this.showExternal);
+				if (this.showExternal) void this.loadExternal(true);
+				else this.relayout();
+			});
+		}
 		extra?.(this.toolbar);
+	}
+
+	private externalBtn: HTMLButtonElement | null = null;
+	private showExternal = false;
+	private external: ExternalSource | null = null;
+	private externalAt = 0;
+	private externalSig = '';
+
+	private async loadExternal(force: boolean) {
+		if (!this.host.externals || !this.tool || this.tool.kind !== 'concept-map') return;
+		if (!force && Date.now() - this.externalAt < 5000) return;
+		this.externalAt = Date.now();
+		const src = await this.host.externals(this.tool.start);
+		const sig = JSON.stringify(src.maps.map((m) => [m.path, m.line, m.graph.edges.length, m.graph.nodes.map((n) => n.raw)]));
+		const changed = sig !== this.externalSig;
+		this.external = src;
+		this.externalSig = sig;
+		if (changed || force) this.relayout();
 	}
 
 	private setScale(s: number) {
@@ -201,6 +243,7 @@ export class Diagram {
 		this.showNotes('', []);
 		this.el.dataset.kind = tool.kind;
 		this.el.dataset.family = familyOf(tool.kind);
+		this.externalBtn?.toggle(tool.kind === 'concept-map');
 		this.svg = document.createElementNS(SVG_NS, 'svg');
 		this.svg.classList.add('op-svg');
 		this.canvas.appendChild(this.svg);
@@ -644,8 +687,19 @@ export class Diagram {
 	}
 
 	private buildConcept(tool: Tool) {
-		const g = buildConceptGraph(tool);
-		const nodeEls = g.nodes.map((n) => this.makeNodeEl(n.label, n.isRoot || !!n.isTop));
+		let g = buildConceptGraph(tool);
+		if (this.showExternal && this.external) {
+			g = mergeExternal(g, this.external.path, this.external.maps, this.external.resolve);
+			void this.loadExternal(false);
+		}
+		const nodeEls = g.nodes.map((n) => {
+			const el = this.makeNodeEl(n.label, n.isRoot || !!n.isTop);
+			if (n.external) {
+				el.addClass('is-external');
+				el.setAttribute('aria-label', t().fromNote(n.external.path));
+			}
+			return el;
+		});
 		const edgeEls = g.edges.map((e) => {
 			const el = createDiv({ cls: 'op-edge-label' + (e.label ? '' : ' is-empty') + (e.sign ? (e.sign === '+' ? ' is-plus' : ' is-minus') : '') });
 			el.setText(e.sign === '-' ? '−' : e.label);
@@ -662,14 +716,14 @@ export class Diagram {
 		g.edges.forEach((e, i) => {
 			graph.setEdge(e.from, e.to, {
 				width: e.label ? edgeSizes[i].w : 0, height: e.label ? edgeSizes[i].h : 0, labelpos: 'c',
-			}, String(e.line));
+			}, edgeName(e));
 		});
 		layout(graph);
 
 		g.nodes.forEach((n, i) => {
 			const p = graph.node(n.key) as { x: number; y: number };
 			const it: Item = {
-				key: n.key, el: nodeEls[i], lines: n.lines, isRoot: n.isRoot,
+				key: n.key, el: nodeEls[i], lines: n.lines, isRoot: n.isRoot, external: n.external,
 				x: p.x - nodeSizes[i].w / 2, y: p.y - nodeSizes[i].h / 2, w: nodeSizes[i].w, h: nodeSizes[i].h,
 			};
 			this.items.set(n.key, it);
@@ -677,7 +731,7 @@ export class Diagram {
 		});
 		const pathEls: SVGPathElement[] = [];
 		g.edges.forEach((e, i) => {
-			const ed = graph.edge({ v: e.from, w: e.to, name: String(e.line) }) as {
+			const ed = graph.edge({ v: e.from, w: e.to, name: edgeName(e) }) as {
 				points: { x: number; y: number }[]; x?: number; y?: number;
 			};
 			const pts = ed.points;
@@ -691,6 +745,7 @@ export class Diagram {
 			const p = this.path(d, e.dir !== 'none');
 			if (e.dir === 'both') p.setAttribute('marker-start', `url(#${this.markerId})`);
 			if (e.sign) p.classList.add(e.sign === '+' ? 'is-plus' : 'is-minus');
+			if (e.external) p.classList.add('is-external');
 			pathEls.push(p);
 			const mid = pts[Math.floor(pts.length / 2)];
 			const lx = ed.x ?? mid.x, ly = ed.y ?? mid.y;
@@ -699,6 +754,16 @@ export class Diagram {
 			el.style.top = `${ly}px`;
 			el.dataset.line = String(e.line);
 			this.canvas.appendChild(el);
+			if (e.external) {
+				const ref = e.external;
+				el.addClass('is-external');
+				el.setAttribute('aria-label', t().fromNote(ref.path));
+				el.addEventListener('click', (ev) => {
+					ev.stopPropagation();
+					this.host.openAt?.(ref.path, ref.line);
+				});
+				return;
+			}
 			const item: EdgeItem = { line: e.line, el, label: e.label };
 			this.edges.push(item);
 			el.addEventListener('pointerdown', (ev) => {
@@ -931,6 +996,15 @@ export class Diagram {
 		it.el.style.height = `${it.h}px`;
 		it.el.dataset.key = it.key;
 		this.canvas.appendChild(it.el);
+		if (it.external) {
+			const ref = it.external;
+			it.el.addEventListener('pointerdown', (e) => e.stopPropagation());
+			it.el.addEventListener('click', (e) => {
+				e.stopPropagation();
+				this.host.openAt?.(ref.path, ref.line);
+			});
+			return;
+		}
 		it.el.addEventListener('pointerdown', (e) => this.onNodePointerDown(e, it));
 		it.el.addEventListener('dblclick', (e) => {
 			e.stopPropagation();
@@ -1299,7 +1373,7 @@ export class Diagram {
 			ghost!.setAttribute('y1', String(it.y + it.h / 2));
 			ghost!.setAttribute('x2', String(p.x));
 			ghost!.setAttribute('y2', String(p.y));
-			const hit = (document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null)?.closest('.op-node, .op-quad') as HTMLElement | null;
+			const hit = (document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null)?.closest('.op-node:not(.is-external), .op-quad') as HTMLElement | null;
 			const t = hit && this.canvas.contains(hit) ? this.items.get(hit.dataset.key ?? '') ?? null : null;
 			if (t !== target) {
 				target?.el.removeClass('is-drop-target');

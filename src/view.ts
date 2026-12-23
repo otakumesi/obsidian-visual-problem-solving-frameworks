@@ -1,7 +1,7 @@
 import { ItemView, MarkdownView, TFile, type WorkspaceLeaf, type Editor } from 'obsidian';
 import { findTools, displayText, rootEditable, getTagBase, type Tool } from './core/outline.ts';
 import { Diagram } from './diagram.ts';
-import { applyEdit, confirmModal, pending } from './host.ts';
+import { applyEdit, collectExternals, confirmModal, openAt, pending } from './host.ts';
 import type OutlinePartsPlugin from './main.ts';
 import { t as words } from './i18n.ts';
 
@@ -43,6 +43,10 @@ export class PartsView extends ItemView {
 			},
 			onSelectLine: (line) => this.revealLine(line),
 			confirm: (msg) => confirmModal(this.app, msg),
+			externals: (start) => this.file
+				? collectExternals(this.app, this.file, start)
+				: Promise.resolve({ path: '', maps: [], resolve: (x: string) => x.toLowerCase() }),
+			openAt: (path, line) => openAt(this.app, path, line),
 		}, (bar) => {
 			this.picker = bar.createEl('select', { cls: 'op-picker dropdown' });
 			this.picker.addEventListener('change', () => {

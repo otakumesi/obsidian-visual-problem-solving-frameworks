@@ -1,4 +1,6 @@
-import { App, MarkdownView, Modal, Notice, TFile, type Editor } from 'obsidian';
+import { App, MarkdownView, Modal, Notice, TFile, getAllTags, type Editor } from 'obsidian';
+import { findTools, buildConceptGraph, getTagBase, type ExternalMap } from './core/outline.ts';
+import type { ExternalSource } from './diagram.ts';
 import { type EditResult, StaleError, computeChange, toTextChange } from './core/edits.ts';
 import { t } from './i18n.ts';
 
@@ -71,4 +73,30 @@ export function confirmModal(app: App, message: string): Promise<boolean> {
 		m.open();
 		cancel.focus();
 	});
+}
+
+export async function collectExternals(app: App, file: TFile, start: number): Promise<ExternalSource> {
+	const tag = `#${getTagBase()}/concept-map`.toLowerCase();
+	const maps: ExternalMap[] = [];
+	for (const f of app.vault.getMarkdownFiles()) {
+		const cache = app.metadataCache.getFileCache(f);
+		if (!cache || !(getAllTags(cache) ?? []).some((x) => x.toLowerCase() === tag)) continue;
+		const lines = (await app.vault.cachedRead(f)).split('\n');
+		for (const tool of findTools(lines).tools) {
+			if (tool.kind !== 'concept-map') continue;
+			if (f.path === file.path && tool.start === start) continue;
+			maps.push({ path: f.path, line: tool.start, graph: buildConceptGraph(tool) });
+		}
+	}
+	return {
+		path: file.path,
+		maps,
+		resolve: (target, from) => app.metadataCache.getFirstLinkpathDest(target, from)?.path ?? target.toLowerCase(),
+	};
+}
+
+export function openAt(app: App, path: string, line: number) {
+	const f = app.vault.getAbstractFileByPath(path);
+	if (!(f instanceof TFile)) return;
+	void app.workspace.getLeaf(false).openFile(f, { eState: { line } });
 }

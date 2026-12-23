@@ -275,3 +275,28 @@
 	max-height: var(--op-node-max);
 	max-width: none;
 }
+
+.op-external-toggle.is-active {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.op-node.is-external {
+	border-style: dashed;
+	opacity: 0.75;
+	cursor: pointer;
+}
+
+.op-node.is-external:hover {
+	opacity: 1;
+}
+
+.op-svg path.is-external {
+	stroke-dasharray: 5 4;
+	opacity: 0.6;
+}
+
+.op-edge-label.is-external {
+	opacity: 0.75;
+	cursor: pointer;
+}

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	findTools, flatten, displayText, buildConceptGraph, findLoops, stageNumber, stageRates, splitStance, unansweredObjections, parseEdgeLine, formatEdgeLine, renameInLine, nodeAtLine,
+	findTools, flatten, displayText, buildConceptGraph, findLoops, mergeExternal, linkTarget, stageNumber, stageRates, splitStance, unansweredObjections, parseEdgeLine, formatEdgeLine, renameInLine, nodeAtLine,
 	rootEditable, rootContent, parseLine, setHiddenPrefixes, setTagBase, familyOf,
 } from '../src/core/outline.ts';
 import { matrixModel, axisText, quadrantOf } from '../src/core/matrix.ts';
@@ -346,4 +346,22 @@ test('part order can be set, and parts missing from it follow in default order',
 	assert.equal(ids.length, defaultPartIds().length);
 	setPartOrder([]);
 	assert.deepEqual(allParts().map((p) => p.id), defaultPartIds());
+});
+
+test('concept map: links from other notes join on concepts written as whole links', () => {
+	const graphOf = (lines: string[]) => buildConceptGraph(findTools(lines).tools[0]);
+	assert.equal(linkTarget('[[Oxygen|O2]]'), 'Oxygen');
+	assert.equal(linkTarget('[[Notes/Oxygen#Uses]]'), 'Notes/Oxygen');
+	assert.equal(linkTarget('about [[Oxygen]]'), null);
+	const local = graphOf(['- #diagram/concept-map', '\t- Plant - (makes) -> [[Oxygen]]', '\t- Water']);
+	const a = graphOf(['- #diagram/concept-map', '\t- [[Oxygen|O2]] - (feeds) -> Fire', '\t- Fire -> Smoke', '\t- Water -> Ice']);
+	const b = graphOf(['- #diagram/concept-map', '\t- Animal - (breathes) -> [[Notes/Oxygen]]', '\t- Animal -> [[Food]]']);
+	const resolve = (target: string) => target.split('/').pop()!.toLowerCase();
+	const g = mergeExternal(local, 'Here.md', [{ path: 'A.md', line: 0, graph: a }, { path: 'B.md', line: 0, graph: b }], resolve);
+	const label = (k: string) => g.nodes.find((n) => n.key === k)!.label;
+	assert.deepEqual(g.edges.filter((e) => e.external).map((e) => `${label(e.from)}>${label(e.to)}@${e.external!.path}`),
+		['Oxygen>Fire@A.md', 'Animal>Oxygen@B.md']);
+	assert.deepEqual(g.nodes.filter((n) => n.external).map((n) => n.label), ['Fire', 'Animal']);
+	assert.equal(g.nodes.filter((n) => n.label === 'Water').length, 1);
+	assert.equal(mergeExternal(graphOf(['- #diagram/concept-map', '\t- A -> B']), 'Here.md', [{ path: 'A.md', line: 0, graph: a }], resolve).edges.length, 1);
 });

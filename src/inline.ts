@@ -1,7 +1,7 @@
 import { TFile, type App, type MarkdownPostProcessorContext } from 'obsidian';
 import { findTools, displayText, rootEditable, getTagBase, TOOL_KINDS, type Tool } from './core/outline.ts';
 import { Diagram } from './diagram.ts';
-import { applyEdit, confirmModal, pending } from './host.ts';
+import { applyEdit, collectExternals, confirmModal, openAt, pending } from './host.ts';
 import { t } from './i18n.ts';
 
 const mode = new Map<string, 'diagram' | 'bullets'>();
@@ -49,6 +49,8 @@ function mount(app: App, file: TFile, li: HTMLLIElement, tool: Tool, lines: stri
 	const diagram = new Diagram(wrap, {
 		apply: (fn) => void applyEdit(app, file, fn),
 		confirm: (msg) => confirmModal(app, msg),
+		externals: (start) => collectExternals(app, file, start),
+		openAt: (path, line) => openAt(app, path, line),
 	}, (bar) => {
 		toggle = bar.createEl('button', { cls: 'op-toggle' });
 	});

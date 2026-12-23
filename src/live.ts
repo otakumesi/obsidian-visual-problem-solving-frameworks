@@ -5,7 +5,7 @@ import { findTools, parseLine, rootEditable, subtreeEnd, getTagBase, type Tool }
 import { parts, templateLines, type Part } from './parts.ts';
 import { StaleError, computeChange, toTextChange, type EditResult } from './core/edits.ts';
 import { Diagram, type RenderState } from './diagram.ts';
-import { confirmModal } from './host.ts';
+import { collectExternals, confirmModal, openAt } from './host.ts';
 import { t } from './i18n.ts';
 
 const toggleEffect = StateEffect.define<number>();
@@ -113,6 +113,12 @@ class PartWidget extends WidgetType {
 		const diagram = new Diagram(dom, {
 			apply: (fn) => this.applyTo(view, dom, fn),
 			confirm: (msg) => confirmModal(this.app, msg),
+			externals: (start) => {
+				const file = view.state.field(editorInfoField, false)?.file;
+				if (!file) return Promise.resolve({ path: '', maps: [], resolve: (x: string) => x.toLowerCase() });
+				return collectExternals(this.app, file, start);
+			},
+			openAt: (path, line) => openAt(this.app, path, line),
 		}, (bar) => {
 			const b = bar.createEl('button', { text: t().backToBullets, cls: 'op-toggle' });
 			b.addEventListener('click', () => {

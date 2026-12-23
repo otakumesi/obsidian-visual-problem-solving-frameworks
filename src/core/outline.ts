@@ -279,21 +279,26 @@ export function keyIn(text: string, line: number, side: 'source' | 'target' | 'o
 export interface ConceptNode {
 	key: string;
 	label: string;
-
+	raw: string;
 	lines: number[];
 	isRoot: boolean;
-
 	isTop?: boolean;
+	external?: ExternalRef;
+}
+
+export interface ExternalRef {
+	path: string;
+	line: number;
 }
 
 export interface ConceptEdge {
 	from: string;
 	to: string;
 	label: string;
-
 	line: number;
 	dir: 'forward' | 'both' | 'none';
 	sign: '+' | '-' | null;
+	external?: ExternalRef;
 }
 
 export interface Problem {
@@ -323,7 +328,7 @@ export function buildConceptGraph(tool: Tool): ConceptGraph {
 		const key = keyIn(text, line, side);
 		let node = nodes.get(key);
 		if (!node) {
-			node = { key, label: displayText(text), lines: [], isRoot: false };
+			node = { key, label: displayText(text), raw: text.trim(), lines: [], isRoot: false };
 			nodes.set(key, node);
 		}
 		if (!node.lines.includes(line)) node.lines.push(line);
@@ -473,4 +478,69 @@ export function conceptTextIn(content: string, line: number, key: string): strin
 	if (!e) return content.trim();
 	if (keyIn(e.source, line, 'source') === key) return e.source;
 	return e.target;
+}
+
+const WHOLE_LINK_RE = /^\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]$/;
+
+export function linkTarget(raw: string): string | null {
+	const m = WHOLE_LINK_RE.exec(raw.trim());
+	return m ? m[1].trim() : null;
+}
+
+export interface ExternalMap {
+	path: string;
+	line: number;
+	graph: ConceptGraph;
+}
+
+export function mergeExternal(
+	local: ConceptGraph, path: string, externals: ExternalMap[], resolve: (target: string, from: string) => string,
+): ConceptGraph {
+	const idOf = (n: ConceptNode, from: string) => {
+		const target = linkTarget(n.raw);
+		return target ? resolve(target, from) : null;
+	};
+	const localById = new Map<string, string>();
+	for (const n of local.nodes) {
+		const id = idOf(n, path);
+		if (id && !localById.has(id)) localById.set(id, n.key);
+	}
+	if (!localById.size) return local;
+	const nodes = [...local.nodes];
+	const edges = [...local.edges];
+	const added = new Map<string, ConceptNode>();
+	for (const ext of externals) {
+		const keyOf = new Map<string, string>();
+		const shared = new Set<string>();
+		for (const n of ext.graph.nodes) {
+			const id = idOf(n, ext.path);
+			if (id && localById.has(id)) {
+				keyOf.set(n.key, localById.get(id)!);
+				shared.add(n.key);
+			} else {
+				keyOf.set(n.key, id ? `link:${id}` : `ext:${ext.path}:${ext.line}:${n.key}`);
+			}
+		}
+		const byKey = new Map(ext.graph.nodes.map((n) => [n.key, n]));
+		for (const e of ext.graph.edges) {
+			if (!shared.has(e.from) && !shared.has(e.to)) continue;
+			for (const k of [e.from, e.to]) {
+				if (shared.has(k)) continue;
+				const key = keyOf.get(k)!;
+				if (added.has(key)) continue;
+				const n = byKey.get(k)!;
+				const node: ConceptNode = {
+					key, label: n.label, raw: n.raw, lines: [], isRoot: false,
+					external: { path: ext.path, line: n.lines[0] ?? ext.line },
+				};
+				added.set(key, node);
+				nodes.push(node);
+			}
+			edges.push({
+				...e, from: keyOf.get(e.from)!, to: keyOf.get(e.to)!,
+				external: { path: ext.path, line: e.line },
+			});
+		}
+	}
+	return { nodes, edges, problems: local.problems };
 }
