@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
@@ -64,11 +64,19 @@ Options:
 
 Exit code: 0 when nothing to fix, 1 when there are problems or warnings, 2 on usage errors.`;
 
+function configDirs(dir: string): string[] {
+	try {
+		return readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name.startsWith('.')).map((e) => e.name).sort();
+	} catch {
+		return [];
+	}
+}
+
 function findSettingsFile(file: string): string | null {
 	let dir = file === '-' ? process.cwd() : dirname(resolve(file));
 	for (;;) {
-		const p = join(dir, '.obsidian', 'plugins', PLUGIN_ID, 'data.json');
-		if (existsSync(p)) return p;
+		const p = configDirs(dir).map((d) => join(dir, d, 'plugins', PLUGIN_ID, 'data.json')).find((f) => existsSync(f));
+		if (p) return p;
 		const up = dirname(dir);
 		if (up === dir) return null;
 		dir = up;
