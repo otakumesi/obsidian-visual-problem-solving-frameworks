@@ -1,4 +1,3 @@
-// 図での操作を、箇条書きの行の書き換えにする。どれも新しい行の配列を返す純粋な関数。
 import { parseLine, subtreeEnd, indentWidth, isHidden, type ParsedLine } from './outline.ts';
 import { t as words } from '../i18n.ts';
 
@@ -10,13 +9,13 @@ export class StaleError extends Error {
 
 export interface EditResult {
 	lines: string[];
-	/** 次に選ぶ行 */
+
 	select?: number | null;
-	/** 選んだ項目をすぐ書き換え状態にするか */
+
 	edit?: boolean;
-	/** 書き換える部分。'label' は concept map の矢印のことば */
+
 	part?: 'node' | 'label';
-	/** いま足したばかりの項目か（空のまま確定したら消す） */
+
 	isNew?: boolean;
 }
 
@@ -24,7 +23,6 @@ function check(lines: string[], line: number, expected: string) {
 	if (line < 0 || line >= lines.length || lines[line] !== expected) throw new StaleError();
 }
 
-/** このノートの字下げの単位。タブが基本で、スペースで字下げしているノートならその幅 */
 export function indentUnit(parsed: ParsedLine[]): string {
 	for (const p of parsed) {
 		if (p.bullet && p.indentStr.length > 0) {
@@ -48,7 +46,6 @@ export function setContent(lines: string[], line: number, expected: string, cont
 	return out;
 }
 
-/** 最後の子として足す */
 export function addChild(lines: string[], line: number, expected: string, content: string): EditResult {
 	check(lines, line, expected);
 	const parsed = lines.map(parseLine);
@@ -58,7 +55,6 @@ export function addChild(lines: string[], line: number, expected: string, conten
 	return { lines: out, select: end, edit: true, isNew: true };
 }
 
-/** すぐ後ろの兄弟として足す */
 export function addSibling(lines: string[], line: number, expected: string, content: string): EditResult {
 	check(lines, line, expected);
 	const parsed = lines.map(parseLine);
@@ -68,10 +64,6 @@ export function addSibling(lines: string[], line: number, expected: string, cont
 	return { lines: out, select: end, edit: true, isNew: true };
 }
 
-/**
- * 1行だけ消す。下の行は1段浅くして残す（入れ子に意味のない concept map 用）。
- * すぐ下の、図に出さない項目（コメントなど）は、その行についたものなので一緒に消す
- */
 export function removeLine(lines: string[], line: number, expected: string): string[] {
 	check(lines, line, expected);
 	const parsed = lines.map(parseLine);
@@ -90,14 +82,12 @@ export function removeLine(lines: string[], line: number, expected: string): str
 	return [...lines.slice(0, line), ...kept, ...lines.slice(end)];
 }
 
-/** removeLine を何行かまとめて。下の行から消すので、行番号はずれない */
 export function removeLinesOnly(lines: string[], targets: { line: number; expected: string }[]): string[] {
 	let out = lines;
 	for (const tg of [...targets].sort((a, b) => b.line - a.line)) out = removeLine(out, tg.line, tg.expected);
 	return out;
 }
 
-/** 項目を、子ごと消す（その下のAIのコメントも一緒に消える） */
 export function removeNode(lines: string[], line: number, expected: string): string[] {
 	check(lines, line, expected);
 	const parsed = lines.map(parseLine);
@@ -107,7 +97,6 @@ export function removeNode(lines: string[], line: number, expected: string): str
 	return out;
 }
 
-/** いくつもの行を消す。下から消すので、行番号はずれない */
 export function removeNodes(lines: string[], targets: { line: number; expected: string }[]): string[] {
 	let out = lines;
 	const sorted = [...targets].sort((a, b) => b.line - a.line);
@@ -115,7 +104,6 @@ export function removeNodes(lines: string[], targets: { line: number; expected: 
 	return out;
 }
 
-/** 項目を子ごと、target の最後の子へ動かす */
 export function moveNode(
 	lines: string[], line: number, expected: string, target: number, targetExpected: string,
 ): EditResult {
@@ -142,15 +130,12 @@ export function moveNode(
 	return { lines: rest, select: insertAt };
 }
 
-// ── 書き戻しの形 ───────────────────────────────
-
 export interface LineChange {
 	from: number;
 	to: number;
 	lines: string[];
 }
 
-/** 変わった行の範囲を1つにまとめる。変わっていなければ null */
 export function computeChange(oldLines: string[], newLines: string[]): LineChange | null {
 	let p = 0;
 	while (p < oldLines.length && p < newLines.length && oldLines[p] === newLines[p]) p++;
@@ -166,7 +151,6 @@ export function computeChange(oldLines: string[], newLines: string[]): LineChang
 export interface Pos { line: number; ch: number }
 export interface TextChange { from: Pos; to: Pos; text: string }
 
-/** 行の置き換えを、エディタの「位置から位置まで」の置き換えにする */
 export function toTextChange(oldLines: string[], c: LineChange): TextChange {
 	const n = oldLines.length;
 	if (c.to < n) {
@@ -176,7 +160,7 @@ export function toTextChange(oldLines: string[], c: LineChange): TextChange {
 			text: c.lines.length ? c.lines.join('\n') + '\n' : '',
 		};
 	}
-	// 末尾まで置き換える
+
 	const last = { line: n - 1, ch: oldLines[n - 1].length };
 	if (c.from > 0) {
 		return {

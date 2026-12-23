@@ -1,4 +1,3 @@
-// 図を描き、図の上での操作を箇条書きの書き換えにして host に渡す。
 import { Graph, layout } from '@dagrejs/dagre';
 import {
 	type Tool, type OutlineNode, type Family, flatten, displayText, rootEditable, rootContent, parseEdgeLine, formatEdgeLine, renameInLine, conceptTextIn, keyIn, conceptKey, findLoops, stageRates, splitStance, unansweredObjections, type Problem,
@@ -12,9 +11,8 @@ import { t } from './i18n.ts';
 import { buildProblems } from './core/problems.ts';
 
 export interface DiagramHost {
-	/** 行の配列を受け取って書き換える関数を、最新のノートに当てる */
 	apply(fn: (lines: string[]) => EditResult): void;
-	/** 図で項目を選んだとき（エディタのカーソルを動かすのに使う） */
+
 	onSelectLine?(line: number): void;
 	confirm(message: string): Promise<boolean>;
 }
@@ -30,7 +28,7 @@ export interface RenderState {
 interface Item {
 	key: string;
 	el: HTMLElement;
-	/** この項目が出てくる行。先頭が、子を足すときの行 */
+
 	lines: number[];
 	isRoot: boolean;
 	node?: OutlineNode;
@@ -49,7 +47,6 @@ const HINT: Record<Family, () => string> = {
 };
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-// 隠れていた図が見えたときと、字体があとから読み込まれたときに測り直す。見張りは全部の図で1つずつ
 const diagramOf = new WeakMap<Element, Diagram>();
 let resizeObserver: ResizeObserver | null = null;
 let fontsListening = false;
@@ -65,7 +62,7 @@ function watch(d: Diagram) {
 		fontsListening = true;
 	}
 }
-/** プラグインを止めるときに、見張りを外す */
+
 export function disposeDiagrams() {
 	resizeObserver?.disconnect();
 	resizeObserver = null;
@@ -90,9 +87,9 @@ export class Diagram {
 	private scale = 1;
 	private size = { w: 0, h: 0 };
 	private markerId = `op-arrow-${++uid}`;
-	/** 見えていないところで測った（字体や幅が本番とずれうる）。見えたら測り直す */
+
 	private measuredHidden = false;
-	/** はみ出しを直すために描き直した回数。描き直しが続かないように */
+
 	private fixRuns = 0;
 	private lastCursor: number | null = null;
 
@@ -119,12 +116,10 @@ export class Diagram {
 	private problemsEl!: HTMLElement;
 	private notesEl!: HTMLElement;
 
-	/** 隠れていた図が見えるようになったら、本番の場所で測り直す */
 	onResize() {
 		if (this.measuredHidden && this.isVisible()) this.relayout();
 	}
 
-	/** 字体があとから読み込まれたら、測り直す */
 	onFontsLoaded() {
 		if (this.isVisible()) this.relayout();
 	}
@@ -173,13 +168,11 @@ export class Diagram {
 		return this.el.isConnected && this.el.getClientRects().length > 0;
 	}
 
-	/** 同じ中身で描き直す（選んでいるものとカーソルの印は保つ） */
 	private relayout() {
 		if (!this.tool || this.editing) return;
 		this.render(this.tool, this.lines, { cursorLine: this.lastCursor });
 	}
 
-	/** 描いたあと、箱から文字がはみ出していないか確かめ、はみ出していたら測り直す */
 	private checkOverflow() {
 		if (!this.isVisible()) return;
 		const over = Array.from(this.items.values()).some((it) =>
@@ -192,8 +185,6 @@ export class Diagram {
 		this.fixRuns++;
 		window.requestAnimationFrame(() => this.relayout());
 	}
-
-	// ── 描く ─────────────────────────────────
 
 	render(tool: Tool, lines: string[], state: RenderState = {}) {
 		const prevSel = this.selected;
@@ -224,7 +215,6 @@ export class Diagram {
 		else this.buildMatrix(tool);
 		this.applyScale();
 
-		// 選んでいたものを戻す
 		this.selected = null;
 		if (state.select != null) {
 			if (state.part === 'label') {
@@ -257,9 +247,7 @@ export class Diagram {
 		return el;
 	}
 
-	/** 画面の外で大きさを測る（描く場所がまだ DOM に入っていなくても測れるように） */
 	private measure(els: HTMLElement[]): { w: number; h: number }[] {
-		// 見えていれば、図そのものの中で測る（字体や文字の折り返しの決まりが本番と同じになる）
 		const visible = this.isVisible();
 		this.measuredHidden = !visible;
 		const m = (visible ? this.el : document.body).createDiv({ cls: 'op-diagram op-measure' });
@@ -274,11 +262,6 @@ export class Diagram {
 		return sizes;
 	}
 
-	/**
-	 * Fishbone（特性要因図）。根が右端の頭、子が大きな骨（上と下に交互に、左から右へ）、
-	 * 孫より下が骨に付く原因。原因は、骨の斜めの線の左に、上から順に並べる
-	 */
-	/** 木の項目を作って測る。cls で、深さごとの見た目の印を付ける */
 	private treeItems(tool: Tool, cls: (n: OutlineNode) => string | null): Map<OutlineNode, Item> {
 		const nodes = flatten(tool.root);
 		const els = nodes.map((n) => {
@@ -310,7 +293,6 @@ export class Diagram {
 		return { maxX: maxX + pad, maxY: maxY + pad };
 	}
 
-	/** SVG の図形を足す（線より先に描くように、先頭のほうへ） */
 	private shape(tag: 'polygon' | 'circle', attrs: Record<string, string | number>, cls: string): SVGElement {
 		const el = document.createElementNS(SVG_NS, tag);
 		for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
@@ -319,10 +301,6 @@ export class Diagram {
 		return el;
 	}
 
-	/**
-	 * 漏斗。根が題名、子が上から下への段（下ほど細い）、孫より下が段の中身（漏斗の右に並べる）。
-	 * 段の文字に数があれば、前の段から残った割合を、段の境目の左に出す
-	 */
 	private buildFunnel(tool: Tool) {
 		const PAD = 16, BAND_PAD = 10, ITEM_GAP = 4, SIDE_GAP = 28, INDENT = 14, RATE_W = 64;
 		const byNode = this.treeItems(tool, (n) => (n.depth === 1 ? 'op-funnel-stage' : n.depth >= 2 ? 'op-side-item' : null));
@@ -349,7 +327,7 @@ export class Diagram {
 			}, 'op-funnel-band').style.setProperty('--op-band', String(0.12 + 0.5 * (i / n)));
 			it.x = cx - it.w / 2;
 			it.y = y + h / 2 - it.h / 2;
-			// 中身：漏斗の右に、上から並べ、段の右の縁から細い線で結ぶ
+
 			let sy = y + h / 2 - subH / 2;
 			for (const d of subs) {
 				const di = byNode.get(d)!;
@@ -360,7 +338,7 @@ export class Diagram {
 				if (d.depth === 2) this.path(`M ${edgeX + 4} ${ey} L ${di.x - 4} ${ey}`, false).classList.add('op-side-line');
 				sy += di.h + ITEM_GAP;
 			}
-			// 前の段から残った割合
+
 			const r = rates[i];
 			if (r != null) {
 				const el = createDiv({ cls: 'op-funnel-rate' });
@@ -375,11 +353,6 @@ export class Diagram {
 		this.setSize(Math.max(maxX, cx + W / 2 + PAD), Math.max(maxY, y + PAD));
 	}
 
-	/**
-	 * 同心円。根が題名、子が内側から外側への輪、孫より下が輪の中身。
-	 * いちばん内側の円には中身を真ん中に積み、外側の輪では中身を左右に分けて、輪の帯の中に置く。
-	 * 中身が多いと、その輪は太くなる
-	 */
 	private buildCircles(tool: Tool) {
 		const PAD = 16, IPAD = 10, ITEM_GAP = 4, INDENT = 12, TITLE_GAP = 6;
 		const byNode = this.treeItems(tool, (n) => (n.depth === 1 ? 'op-ring-title' : n.depth >= 2 ? 'op-ring-item' : null));
@@ -389,7 +362,6 @@ export class Diagram {
 		const stackH = (xs: OutlineNode[]) => xs.reduce((a, d) => a + byNode.get(d)!.h + ITEM_GAP, 0) - (xs.length ? ITEM_GAP : 0);
 		const widthOf = (d: OutlineNode) => byNode.get(d)!.w + (d.depth - 2) * INDENT;
 
-		// 半径を内側から決める。中心からの位置（dx, dy）で置いておき、最後に中心を決めて動かす
 		const rel: { it: Item; dx: number; dy: number }[] = [];
 		const radii: number[] = [];
 		let r = 0;
@@ -397,7 +369,6 @@ export class Diagram {
 			const title = byNode.get(ring)!;
 			const subs = subsOf(ring);
 			if (k === 0) {
-				// いちばん内側：題名と中身を、真ん中に縦に積む
 				const h = title.h + (subs.length ? TITLE_GAP + stackH(subs) : 0);
 				const w = Math.max(title.w, ...subs.map(widthOf));
 				let y = -h / 2;
@@ -410,7 +381,6 @@ export class Diagram {
 				}
 				r = Math.hypot(w / 2, h / 2) + IPAD;
 			} else {
-				// 外側の輪：中身の前半を左、後半を右に、輪の内側の縁のすぐ外から並べる
 				const half = Math.ceil(subs.length / 2);
 				const sides = [subs.slice(0, half), subs.slice(half)];
 				let outer = r + IPAD + title.h + IPAD;
@@ -421,7 +391,7 @@ export class Diagram {
 						const ind = (d.depth - 2) * INDENT;
 						const x0 = r + IPAD + ind, x1 = x0 + it.w;
 						rel.push({ it, dx: si === 0 ? -x1 : x0, dy: y });
-						// 箱の外側の角が、輪の外の縁に収まるように
+
 						outer = Math.max(outer, Math.hypot(x1, Math.max(Math.abs(y), Math.abs(y + it.h))) + IPAD);
 						y += it.h + ITEM_GAP;
 					}
@@ -436,7 +406,7 @@ export class Diagram {
 		const cy = PAD + head.h + 12 + R;
 		head.x = cx - head.w / 2;
 		head.y = PAD;
-		// 外側から描く（内側が上に重なる）
+
 		[...radii].reverse().forEach((rad, i) => {
 			const k = radii.length - 1 - i;
 			this.shape('circle', { cx, cy, r: rad }, 'op-ring').style.setProperty('--op-band', String(0.08 + 0.4 * ((radii.length - 1 - k) / Math.max(radii.length, 1))));
@@ -449,10 +419,6 @@ export class Diagram {
 		this.setSize(Math.max(maxX, cx + R + PAD), Math.max(maxY, cy + R + PAD));
 	}
 
-	/**
-	 * 循環図。根が真ん中の題名、子が時計回りに円の上に並ぶ手順（12時から）、順に矢印で結び、最後から最初へ戻る。
-	 * 孫より下は、その手順の外側に添える
-	 */
 	private buildCycle(tool: Tool) {
 		const PAD = 16, GAP = 28, NOTE_GAP = 12, ITEM_GAP = 4, INDENT = 12;
 		const byNode = this.treeItems(tool, (n) => (n.depth >= 2 ? 'op-side-item' : null));
@@ -460,16 +426,15 @@ export class Diagram {
 		const steps = tool.root.children;
 		const n = steps.length;
 		const sizes = steps.map((s) => byNode.get(s)!);
-		// 半径：箱が円の上で重ならず、真ん中の題名にもかからない大きさ
+
 		const around = sizes.reduce((a, it) => a + Math.max(it.w, it.h) + GAP, 0);
 		const biggest = Math.max(0, ...sizes.map((it) => Math.hypot(it.w, it.h) / 2));
 		const r = Math.max(70, around / (2 * Math.PI), head.w / 2 + biggest + GAP, n === 2 ? biggest * 2 + GAP : 0);
 		const angle = (i: number) => -Math.PI / 2 + (2 * Math.PI * i) / Math.max(n, 1);
-		// 円の向きに沿った、箱の半分の長さ（矢印を箱の縁から出すため）
+
 		const extentAlong = (it: Item, th: number) => Math.abs((it.w / 2) * Math.sin(th)) + Math.abs((it.h / 2) * Math.cos(th));
 		const extentOut = (it: Item, th: number) => Math.abs((it.w / 2) * Math.cos(th)) + Math.abs((it.h / 2) * Math.sin(th));
 
-		// 中心を (0, 0) として置き、最後にずらす
 		head.x = -head.w / 2;
 		head.y = -head.h / 2;
 		steps.forEach((s, i) => {
@@ -477,7 +442,7 @@ export class Diagram {
 			const th = angle(i);
 			it.x = r * Math.cos(th) - it.w / 2;
 			it.y = r * Math.sin(th) - it.h / 2;
-			// 補足：手順の外側に、上から積む
+
 			const notes = flatten(s).filter((d) => d !== s);
 			if (!notes.length) return;
 			const ax = (r + extentOut(it, th) + NOTE_GAP) * Math.cos(th);
@@ -501,7 +466,7 @@ export class Diagram {
 			it.x += cx;
 			it.y += cy;
 		}
-		// 手順を結ぶ弧（時計回り）
+
 		if (n >= 2) {
 			steps.forEach((s, i) => {
 				const a = byNode.get(s)!, b = byNode.get(steps[(i + 1) % n])!;
@@ -538,7 +503,6 @@ export class Diagram {
 		const head = byNode.get(tool.root)!;
 		const bones = tool.root.children;
 
-		// 骨ごとに、縦の高さ（箱＋原因＋背骨までのすき間）を出す
 		const descendants = (n: OutlineNode) => flatten(n).filter((d) => d !== n);
 		const heightOf = (b: OutlineNode) => {
 			const box = byNode.get(b)!;
@@ -547,7 +511,6 @@ export class Diagram {
 		const topH = Math.max(head.h / 2, ...bones.filter((_, i) => i % 2 === 0).map(heightOf));
 		const spineY = PAD + topH;
 
-		// 骨を、背骨と交わる点 sx を 0 として置き、左にはみ出す幅を返す
 		const layBone = (b: OutlineNode, top: boolean): { minX: number; place: (sx: number) => void } => {
 			const box = byNode.get(b)!;
 			const H = heightOf(b);
@@ -560,7 +523,7 @@ export class Diagram {
 			for (const d of descendants(b)) {
 				const it = byNode.get(d)!;
 				let right = xAt(y + it.h / 2) - TICK;
-				// さらに下の原因は、親の原因の右端より内側に（折れ線が文字に重ならないように）
+
 				if (d.depth > 2) right = Math.min(right, rightOf.get(d.parent!)! - INDENT);
 				rightOf.set(d, right);
 				rel.push({ it, x: right - it.w, y, depth: d.depth, parent: d.depth > 2 ? byNode.get(d.parent!)! : null });
@@ -574,15 +537,13 @@ export class Diagram {
 						r.it.x = sx + r.x;
 						r.it.y = r.y;
 					}
-					// 骨：箱から背骨へ斜めに
+
 					this.path(`M ${sx + xAt(boxCy)} ${top ? box.y + box.h : box.y} L ${sx} ${spineY}`, false).classList.add('op-fish-line');
 					for (const r of rel.slice(1)) {
 						const cy = r.y + r.it.h / 2;
 						if (!r.parent) {
-							// 原因から骨へ、横の短い線
 							this.path(`M ${r.it.x + r.it.w} ${cy} L ${sx + xAt(cy)} ${cy}`, false);
 						} else {
-							// さらに下の原因は、親の原因の下から折れ線で
 							const px = r.parent.x + r.parent.w - INDENT / 2;
 							this.path(`M ${px} ${r.parent.y + r.parent.h} L ${px} ${cy} L ${r.it.x + r.it.w} ${cy}`, false);
 						}
@@ -591,7 +552,6 @@ export class Diagram {
 			};
 		};
 
-		// 左から右へ、上と下の骨を1組ずつ並べる
 		let x = PAD;
 		let lastSx = PAD;
 		for (let i = 0; i < bones.length; i += 2) {
@@ -601,7 +561,7 @@ export class Diagram {
 			lastSx = sx;
 			x = sx + COL_GAP;
 		}
-		// 背骨と頭
+
 		head.x = (bones.length ? lastSx : PAD) + COL_GAP;
 		head.y = spineY - head.h / 2;
 		this.path(`M ${PAD} ${spineY} L ${head.x} ${spineY}`, false).classList.add('op-fish-spine');
@@ -617,7 +577,7 @@ export class Diagram {
 
 	private buildTree(tool: Tool) {
 		const nodes = flatten(tool.root);
-		// (+) は根拠、(-) は反論として色を分け、答えていない反論に印を付ける
+
 		const unanswered = new Set(unansweredObjections(tool));
 		const els = nodes.map((n) => {
 			const st = n === tool.root ? null : splitStance(n.content);
@@ -758,10 +718,6 @@ export class Diagram {
 		this.markLoops(g, pathEls);
 	}
 
-	/**
-	 * ループに印を付ける。ループの真ん中に R1（強め合う）・B1（釣り合う）・↻1（符号のない線を含む）を置き、
-	 * 印に触れると、そのループの線と概念を目立たせる。押すと、目立たせたままにする
-	 */
 	private markLoops(g: ReturnType<typeof buildConceptGraph>, pathEls: SVGPathElement[]) {
 		const loops = findLoops(g);
 		const w = t();
@@ -770,7 +726,7 @@ export class Diagram {
 		for (const loop of loops) {
 			const its = loop.nodes.map((k) => this.items.get(k)!).filter(Boolean);
 			if (!its.length) continue;
-			// ループの線の中ほどの点の平均に置く（輪の内側に来やすい）。測れなければ概念の真ん中
+
 			const mids = loop.edges.map((k) => {
 				const p = pathEls[k];
 				try {
@@ -783,7 +739,7 @@ export class Diagram {
 			const pts = mids.length ? mids : its.map((it) => ({ x: it.x + it.w / 2, y: it.y + it.h / 2 }));
 			const x = pts.reduce((a, p) => a + p.x, 0) / pts.length;
 			let y = pts.reduce((a, p) => a + p.y, 0) / pts.length;
-			// 概念の箱や、ほかの印と重なるなら、少し下へずらす
+
 			const hits = () => placed.some((p) => Math.abs(p.x - x) < 28 && Math.abs(p.y - y) < 20)
 				|| [...this.items.values()].some((it) => x > it.x - 16 && x < it.x + it.w + 16 && y > it.y - 12 && y < it.y + it.h + 12);
 			for (let k = 0; k < 12 && hits(); k++) y += 10;
@@ -810,7 +766,6 @@ export class Diagram {
 		}
 	}
 
-	/** 2×2 の表。上に根、その下に x 軸の名前、左に y 軸の名前、真ん中に4つの枠 */
 	private buildMatrix(tool: Tool) {
 		const m = matrixModel(tool);
 		const PAD = 16, GAP = 8, QPAD = 10, IGAP = 6, MINW = 160, MINH = 96, AXGAP = 8;
@@ -826,7 +781,7 @@ export class Diagram {
 		const yEl = m.axisY ? add(m.axisY, axisText(m.axisY.content), 'op-axis', 'is-y') : null;
 		const quads = m.quadrants.map((q, i) => q && {
 			node: q,
-			// 名前のない枠は、位置の名前を薄く出す（書き換えると、空から書ける）
+
 			title: displayText(q.content)
 				? add(q, displayText(q.content), 'op-quad-title')
 				: add(q, t().quadrantPlaceholders[i], 'op-quad-title', 'is-placeholder'),
@@ -836,7 +791,6 @@ export class Diagram {
 		const size = new Map(entries.map((e, i) => [e.el, measured[i]]));
 		const sz = (el: HTMLElement) => size.get(el)!;
 
-		// 枠の大きさ。幅は4つでそろえ、高さは行ごとにそろえる
 		const qW = Math.max(MINW, ...quads.map((q) => q
 			? Math.max(sz(q.title).w, ...q.items.map((i) => sz(i).w)) + 2 * QPAD : 0));
 		const qH = (q: (typeof quads)[number]) => q
@@ -901,7 +855,6 @@ export class Diagram {
 		this.setSize(maxX + PAD, maxY + PAD);
 	}
 
-	/** 項目に出す文字 */
 	private labelOf(content: string, isRoot: boolean): string {
 		if (isRoot) return displayText(content);
 		if (this.family === 'graph') {
@@ -945,20 +898,17 @@ export class Diagram {
 		return p;
 	}
 
-	/** 書き方の崩れを、図の上に一覧で出す。押すと、その行へ */
 	private showProblems(ps: Problem[]) {
 		const w = t();
 		this.fillBar(this.problemsEl, w.problemsTitle(ps.length),
 			ps.map((p) => ({ line: p.line, text: w.problemLine(p.line + 1, w.problem[p.kind]) })));
 	}
 
-	/** 知らせ（崩れではないもの。答えていない反論など）の帯 */
 	private showNotes(title: string, xs: { line: number; msg: string }[]) {
 		const w = t();
 		this.fillBar(this.notesEl, title, xs.map((x) => ({ line: x.line, text: w.problemLine(x.line + 1, x.msg) })));
 	}
 
-	/** 図の上の帯に、行の一覧を出す。押すと、その行へ */
 	private fillBar(el: HTMLElement, title: string, xs: { line: number; text: string }[]) {
 		el.empty();
 		el.toggleClass('is-shown', xs.length > 0);
@@ -976,7 +926,7 @@ export class Diagram {
 	private placeEl(it: Item) {
 		it.el.style.left = `${it.x}px`;
 		it.el.style.top = `${it.y}px`;
-		// 測った大きさで固定する（キャンバスの右端で折り返されないように）
+
 		it.el.style.width = `${it.w}px`;
 		it.el.style.height = `${it.h}px`;
 		it.el.dataset.key = it.key;
@@ -988,15 +938,13 @@ export class Diagram {
 		});
 	}
 
-	// ── 選ぶ ─────────────────────────────────
-
 	private itemAtLine(line: number): Item | null {
 		if (!this.tool) return null;
 		if (this.family !== 'graph') return this.items.get(String(line)) ?? null;
-		// 線の行は、書いてある元の概念を先に（なければ先の概念）
+
 		const content = parseLine(this.lines[line] ?? '').content;
 		const e = parseEdgeLine(content);
-		// 先が空の行（いま足したばかりの線）は、先を書かせる
+
 		const keys = line === this.tool.root.line ? [] : e && !e.target ? [keyIn('', line, 'target')] : e
 			? [...(e.source ? [keyIn(e.source, line, 'source')] : []), keyIn(e.target, line, 'target')]
 			: [keyIn(content, line, 'only')];
@@ -1028,12 +976,11 @@ export class Diagram {
 		else if (y + h > s.scrollTop + s.clientHeight) s.scrollTop = y + h - s.clientHeight + 16;
 	}
 
-	/** エディタのカーソルがある項目に印を付ける */
 	markCursor(line: number | null) {
 		this.lastCursor = line;
 		this.canvas.querySelectorAll('.is-cursor').forEach((e) => e.removeClass('is-cursor'));
 		if (line == null || !this.tool) return;
-		// 図に出ていない深い行なら、出ている親までさかのぼる
+
 		let n = nodeAtLine(this.tool.root, line);
 		let it: Item | null = null;
 		while (n && !(it = this.itemAtLine(n.line))) n = n.parent;
@@ -1046,8 +993,6 @@ export class Diagram {
 	private selectedItem(): Item | null {
 		return this.selected?.type === 'node' ? this.items.get(this.selected.key) ?? null : null;
 	}
-
-	// ── キー操作 ───────────────────────────────
 
 	private onKey(e: KeyboardEvent) {
 		if (this.editing || e.isComposing) return;
@@ -1088,7 +1033,6 @@ export class Diagram {
 	}
 
 	private moveSelection(it: Item, key: string) {
-		// 箇条書きの並びでたどる（concept map も、先頭の行の並びでたどる）
 		const n = this.tool && nodeAtLine(this.tool.root, it.lines[0]);
 		if (!n) return;
 		let next: OutlineNode | null | undefined = null;
@@ -1106,9 +1050,6 @@ export class Diagram {
 		}
 	}
 
-	// ── 書き換え ───────────────────────────────
-
-	/** parentLine の下に足す項目の、最初の文字。concept map では「-> 」（親の概念から線を引く）。ただし空の根の下は、概念だけの行なので空 */
 	private newContent(parentLine: number | null): string {
 		if (this.family !== 'graph' || !this.tool) return '';
 		if (parentLine === this.tool.root.line && rootEditable(this.tool.root.content) === '') return '';
@@ -1119,11 +1060,6 @@ export class Diagram {
 		return (this.tool && nodeAtLine(this.tool.root, line)?.parent?.line) ?? null;
 	}
 
-	/**
-	 * Tab と Enter で何を足すか。tree と graph は Tab で子、Enter で兄弟。
-	 * matrix は、枠で Tab を押すとその枠に項目を足し、項目では Tab も Enter も同じ枠に項目を足す。
-	 * 根では、枠が4つに足りないときだけ Tab で枠を足す
-	 */
 	private nextAction(it: Item, key: 'tab' | 'enter'): 'child' | 'sibling' | null {
 		const fam = this.family;
 		if (fam !== 'matrix') {
@@ -1138,8 +1074,8 @@ export class Diagram {
 			return key === 'tab' && m.quadrants.some((q) => !q) ? 'child' : null;
 		}
 		if (axisOf(n.content)) return null;
-		if (n.parent === tool.root) return key === 'tab' ? 'child' : null; // 枠
-		return 'sibling'; // 項目
+		if (n.parent === tool.root) return key === 'tab' ? 'child' : null;
+		return 'sibling';
 	}
 
 	private addNext(it: Item, key: 'tab' | 'enter') {
@@ -1159,11 +1095,6 @@ export class Diagram {
 		this.host.apply((lines) => addChild(lines, line, expected, c));
 	}
 
-	/**
-	 * concept map で、it の概念から出る線を足す。it を概念として書いた行（概念だけの行か、線の先）があれば
-	 * その下に「-> 」を、なければ（線の元としてだけ出てくるなら）図の最後に「概念 -> 」を足す。
-	 * name は、書き換えたばかりの名前（まだ this.lines に入っていないとき）
-	 */
 	private addLinkFrom(it: Item, lines: string[], name: string | null): EditResult {
 		const tool = this.tool!;
 		const own = it.isRoot ? it.lines[0] : it.lines.find((l) => {
@@ -1195,7 +1126,6 @@ export class Diagram {
 			return nn && nn.end - nn.line > 1;
 		});
 		if (this.family === 'graph') {
-			// その概念を書いた行と、その概念につながる線の行を消す。下の行は1段浅くして残す
 			const ls = new Set(it.lines);
 			for (const e of buildConceptGraph(this.tool!).edges) if (e.from === it.key || e.to === it.key) ls.add(e.line);
 			const tg = [...ls].map((l) => ({ line: l, expected: this.lines[l] }));
@@ -1212,14 +1142,12 @@ export class Diagram {
 	}
 
 	private async removeEdge(line: number) {
-		// 線の行だけを消す。下の行は1段浅くして残す
 		const n = this.tool && nodeAtLine(this.tool.root, line);
 		const expected = this.lines[line];
 		const parentLine = n?.parent?.line ?? null;
 		this.host.apply((lines) => ({ lines: removeLine(lines, line, expected), select: parentLine }));
 	}
 
-	/** 書き換えの入力欄。Enter で確定、Tab で確定して子を足す、Esc でやめる */
 	private inlineEdit(el: HTMLElement, initial: string, done: (text: string | null, next: 'none' | 'child') => void) {
 		this.editing = true;
 		el.addClass('is-editing');
@@ -1245,9 +1173,8 @@ export class Diagram {
 		const read = () => (el.textContent ?? '').replace(/\s*\n\s*/g, ' ').trim();
 		const onKey = (e: KeyboardEvent) => {
 			e.stopPropagation();
-			if (e.isComposing || e.keyCode === 229) return; // 日本語の変換中は確定しない
-			// 確定すると描き直され、次の項目の入力欄が開くことがある。そのときは図にフォーカスを戻さない
-			// （戻すと、開いたばかりの入力欄が閉じて、空の項目として消えてしまう）
+			if (e.isComposing || e.keyCode === 229) return;
+
 			if (e.key === 'Enter') {
 				e.preventDefault();
 				finish(read(), 'none');
@@ -1301,12 +1228,11 @@ export class Diagram {
 					let nc: string;
 					if (l === tool.start) nc = rootContent(text, kind);
 					else if (fam === 'graph') nc = renameInLine(c, l, it.key, text);
-					else if (fam === 'tree') nc = splitStance(c).prefix + text; // (+)・(-) の印は残す
+					else if (fam === 'tree') nc = splitStance(c).prefix + text;
 					else nc = text;
 					out = setContent(out, l, snapshot[l], nc);
 				}
 				if (next === 'child') {
-					// Tab で確定したときは、Tab を押したのと同じものを足す
 					const a = this.nextAction(it, 'tab');
 					if (a === 'child' && fam === 'graph') return this.addLinkFrom(it, out, text);
 					if (a === 'child') return addChild(out, primary, out[primary], this.newContent(primary));
@@ -1323,7 +1249,7 @@ export class Diagram {
 		if (!e) return;
 		const snapshot = this.lines;
 		const content = parseLine(snapshot[line]).content;
-		// 概念だけの行（親から引く、名前なしの線）は「-> 概念」として扱う
+
 		const parts = parseEdgeLine(content) ?? { source: '', label: '', target: content.trim(), dir: 'forward' as const };
 		this.setSelected({ type: 'edge', line });
 		e.el.removeClass('is-empty');
@@ -1340,8 +1266,6 @@ export class Diagram {
 		});
 	}
 
-	// ── ドラッグ ───────────────────────────────
-
 	private onNodePointerDown(e: PointerEvent, it: Item) {
 		if (this.editing || e.button !== 0) return;
 		e.stopPropagation();
@@ -1351,7 +1275,7 @@ export class Diagram {
 		let ghost: SVGLineElement | null = null;
 		const fam = this.family;
 		const node = this.tool ? nodeAtLine(this.tool.root, it.lines[0]) : null;
-		// tree は根のほか全部、graph は全部、matrix は枠の中の項目だけ動かせる
+
 		const canDrag = fam === 'graph' || (fam === 'tree' && !it.isRoot)
 			|| (fam === 'matrix' && !!node && node.depth >= 2);
 
@@ -1407,7 +1331,6 @@ export class Diagram {
 		const s = src.lines[0], d = dst.lines[0];
 		const se = this.lines[s], de = this.lines[d];
 		if (fam === 'matrix') {
-			// 枠を移る：落とした先の枠の最後の項目にする
 			const tool = this.tool!;
 			const dn = nodeAtLine(tool.root, d);
 			const sn = nodeAtLine(tool.root, s);
@@ -1418,10 +1341,8 @@ export class Diagram {
 			return;
 		}
 		if (fam === 'tree') {
-			// 付け替え：src を子ごと dst の最後の子へ
 			this.host.apply((lines) => moveNode(lines, s, se, d, de));
 		} else {
-			// つなぐ：図の最後に「src -> dst」の1行を足し、関係の名前を書く
 			const tool = this.tool!;
 			const text = (it: Item) => {
 				const c = parseLine(this.lines[it.lines[0]]).content;

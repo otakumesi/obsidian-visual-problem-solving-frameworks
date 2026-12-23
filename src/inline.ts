@@ -1,18 +1,16 @@
-// 閲覧モードとホバーのプレビューで、#tool/〇〇 の付いた項目の下を図に置き換える。
-// 「箇条書き」「図」のボタンで、その場で行き来できる。
 import { TFile, type App, type MarkdownPostProcessorContext } from 'obsidian';
-import { findTools, displayText, rootEditable, type Tool } from './core/outline.ts';
+import { findTools, displayText, rootEditable, getTagBase, TOOL_KINDS, type Tool } from './core/outline.ts';
 import { Diagram } from './diagram.ts';
 import { applyEdit, confirmModal, pending } from './host.ts';
 import { t } from './i18n.ts';
 
-/** 図と箇条書きのどちらで見ているか。描き直しても保つ */
 const mode = new Map<string, 'diagram' | 'bullets'>();
 
 export async function processInline(app: App, el: HTMLElement, ctx: MarkdownPostProcessorContext) {
+	const base = getTagBase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	const tagRe = new RegExp(`^#${base}/(${TOOL_KINDS.join('|')})$`);
 	const tagged = Array.from(el.querySelectorAll('li')).filter((li) =>
-		Array.from(li.children).some((c) =>
-			c.matches('a.tag') && /^#tool\/(issue-tree|concept-map)$/.test(c.getAttribute('href') ?? '')));
+		Array.from(li.children).some((c) => c.matches('a.tag') && tagRe.test(c.getAttribute('href') ?? '')));
 	if (tagged.length === 0) return;
 
 	const file = app.vault.getAbstractFileByPath(ctx.sourcePath);
@@ -27,7 +25,6 @@ export async function processInline(app: App, el: HTMLElement, ctx: MarkdownPost
 	if (info) candidates = tools.filter((t) => t.start >= info.lineStart && t.start <= info.lineEnd);
 
 	tagged.forEach((li, i) => {
-		// 根の文字で照らし合わせる。合わなければ並び順で
 		const liText = displayText(ownText(li));
 		const tool = candidates.find((t) => displayText(rootEditable(t.root.content)) === liText) ?? candidates[i];
 		if (!tool) return;

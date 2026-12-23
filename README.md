@@ -2,43 +2,43 @@
 
 English | [日本語](README.ja.md)
 
-Draws bullets tagged `#tool/issue-tree`, `#tool/fishbone`, `#tool/funnel`, `#tool/circles`, `#tool/cycle`, `#tool/concept-map` or `#tool/matrix` as diagrams. The bullets stay the source of truth: every edit you make in a diagram is written back as an edit to the bullets.
+Draws bullets tagged `#diagram/issue-tree`, `#diagram/fishbone`, `#diagram/funnel`, `#diagram/circles`, `#diagram/cycle`, `#diagram/concept-map` or `#diagram/matrix` as diagrams. The bullets stay the source of truth: every edit you make in a diagram is written back as an edit to the bullets.
 
 ## Syntax
 
 ```
-- Why did sales drop? #tool/issue-tree
+- Why did sales drop? #diagram/issue-tree
 	- Fewer customers
 		- Fewer new customers
 	- Lower spend per customer
 
-- Sales dropped #tool/fishbone  ← a fishbone (Ishikawa) diagram: the root is the head
+- Sales dropped #diagram/fishbone  ← a fishbone (Ishikawa) diagram: the root is the head
 	- People                     ← children are the bones, alternating above and below
 		- Many new staff         ← grandchildren are causes along the bone
 			- Training once a year  ← deeper items hang under their cause
 	- Methods
 	- Tools
 
-- Literature screening #tool/funnel  ← a funnel: children are stages, top to bottom
+- Literature screening #diagram/funnel  ← a funnel: children are stages, top to bottom
 	- Found by search 1000            ← a number in a stage shows the share kept (↓ 12%)
 		- Database: Scopus           ← grandchildren are listed beside the stage
 	- Kept after abstracts 120
 	- Kept after full text 25
 
-- Circles of control #tool/circles  ← concentric circles: children are rings, inside out
+- Circles of control #diagram/circles  ← concentric circles: children are rings, inside out
 	- Control
 		- My actions                 ← grandchildren are placed inside the ring
 	- Influence
 	- Concern
 
-- PDCA #tool/cycle               ← a cycle: the root sits in the middle
+- PDCA #diagram/cycle               ← a cycle: the root sits in the middle
 	- Plan                       ← children go clockwise from the top, the last leads back to the first
 		- Set a goal             ← grandchildren are notes outside the step
 	- Do
 	- Check
 	- Act
 
-- #tool/concept-map              ← one link per line
+- #diagram/concept-map              ← one link per line
 	- Photosynthesis - (makes) -> Oxygen
 	- Respiration - (uses) -> Oxygen    ← same name, same concept: Oxygen has two parents
 	- Plant -> Sunlight             ← no relation name
@@ -47,12 +47,12 @@ Draws bullets tagged `#tool/issue-tree`, `#tool/fishbone`, `#tool/funnel`, `#too
 	- Sea - (borders) - Land        ← no direction. Also: A -- B
 	- Plant                         ← a concept with no link yet
 
-- #tool/concept-map              ← a causal loop: a relation of + or - is drawn as a sign
+- #diagram/concept-map              ← a causal loop: a relation of + or - is drawn as a sign
 	- Population - (+) -> Births
 	- Births - (+) -> Population
 	- Deaths - (-) -> Population
 
-- Tasks #tool/matrix
+- Tasks #diagram/matrix
 	- x: Urgent → Not urgent ← axis names (optional)
 	- y: Important → Not important
 	- Do                     ← the first four other children are the quadrants:
@@ -66,33 +66,33 @@ Nesting is optional in a concept map. A line under a concept may leave out where
 
 The insert menu also has a 5 Whys template (an issue tree that goes one level deeper per "why?"), a causal loop template, a blank 2×2 matrix (four unnamed quadrants) and presets: Eisenhower matrix, impact–effort matrix and SWOT analysis.
 
-- Items starting with a word you list in the settings (for example `💬` for comments) are not drawn. They stay in the bullets and move together with their item
+- Items starting with a word you list in the settings are not drawn. Use it for lines that belong in the bullets but not in the picture, such as comments from other people or tools (for example, items starting with `💬`). They stay in the bullets and move together with their item
 - Block IDs at the end of a line (`^abc123`) are kept through edits
 
 ## Inserting a part
 
 - Put the cursor on an empty item (a line with only `- `) and a `+` appears at the right edge of the line. Click it to pick a part
 - Type `/` and then `parts` or `insert` to find the commands (uses Obsidian's slash commands; command names are always in English)
-- Inside an item, type ` #tool/` to complete the kind. If the item has no children yet, template children are added too
+- Inside an item, type ` #diagram/` to complete the kind. If the item has no children yet, template children are added too
 
 Inserting with `+` or a command shows the part as a diagram right away, ready for you to type the root text.
 
 ## Where diagrams appear
 
-- **In the editor**: put the cursor on an item and run the command "Toggle diagram / bullets" (assign a hotkey in Settings → Hotkeys; the plugin sets none by default), or click the icon at the right end of a `#tool/…` line. The item and the lines under it turn into a diagram in place. "Back to bullets" in the diagram turns it back. Which parts are shown as diagrams is remembered per note while Obsidian is open
+- **In the editor**: put the cursor on an item and run the command "Toggle diagram / bullets" (assign a hotkey in Settings → Hotkeys; the plugin sets none by default), or click the icon at the right end of a `#diagram/…` line. The item and the lines under it turn into a diagram in place. "Back to bullets" in the diagram turns it back. Which parts are shown as diagrams is remembered per note while Obsidian is open
 - **Reading view and hover preview**: drawn in place. Switch with "Show as bullets / Show as diagram"
 - **Side pane** (command "Open diagram pane"): the diagram of the open note. It follows the bullets as you type, and clicking an item moves the editor cursor to its line. Closed by default
 
 ## Settings
 
-- **Items to keep out of diagrams**: items starting with one of these words are not drawn, nor the lines under them. One per line
-- **Parts in menus**: turn parts on or off in the `+` menu, the `/` commands and `#tool/` completion, and change their order with the arrows ("Reset order" brings back the default: each kind followed by its templates). Diagrams you have already written are still drawn
-- **Tag prefix**: the tag that marks a part. `tool` (the default) means `#tool/issue-tree`
+- **Items to keep out of diagrams**: items starting with one of these words are not drawn, nor the lines under them. One per line. Empty by default
+- **Parts in menus**: turn parts on or off in the `+` menu, the `/` commands and `#diagram/` completion, and change their order with the arrows ("Reset order" brings back the default: each kind followed by its templates). Diagrams you have already written are still drawn
+- **Tag prefix**: the tag that marks a part. `diagram` (the default) means `#diagram/issue-tree`. Change it if `#diagram/` clashes with tags you already use
 - **Language**: Auto (follows Obsidian's display language), English or 日本語. This changes the words in diagrams, buttons and notices (open diagrams change when they are redrawn). Command names stay in English
 
 ## Working in a diagram
 
-| Action | Issue tree | Concept map |
+| Action | Tree kinds (issue tree, fishbone, funnel, concentric circles, cycle) | Concept map |
 |---|---|---|
 | Click | Select (in the side pane, also moves the editor cursor) | Same |
 | Tab / Enter | Add a child / add a sibling | Add a link from the concept / add the next line |
@@ -109,7 +109,7 @@ In a 2×2 matrix, Tab on a quadrant adds an item to it, Tab or Enter on an item 
 In an issue tree, start an item with `(+)` for a reason or `(-)` for an objection. Reasons get a blue mark and objections a red one. An objection with no `(-)` under it (no rebuttal yet) gets a dashed border, and a bar above the diagram lists these unanswered objections. Renaming an item in the diagram keeps its mark. The insert menu has an "Argument map" template.
 
 ```
-- We should move to a four-day week #tool/issue-tree
+- We should move to a four-day week #diagram/issue-tree
 	- (+) Productivity went up in trials
 		- (-) Only in some industries
 	- (-) Customer support gets thinner   ← unanswered

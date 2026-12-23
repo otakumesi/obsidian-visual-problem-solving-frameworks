@@ -1,4 +1,3 @@
-// npm version patch|minor|major のときに、manifest.json と versions.json の版をそろえる
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const target = process.env.npm_package_version;

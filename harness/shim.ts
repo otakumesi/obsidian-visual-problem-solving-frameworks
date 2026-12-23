@@ -1,4 +1,3 @@
-// Obsidian が HTMLElement に足している便利関数の代わり（ブラウザで図だけ試すため）
 type Opts = { cls?: string; text?: string; attr?: Record<string, string> };
 const P = HTMLElement.prototype as any;
 function make(tag: string, o?: Opts | string) {

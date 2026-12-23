@@ -1,4 +1,3 @@
-// 書き方の崩れを集める。図は描けるところまで描き、崩れた行は図の上に一覧で出す。
 import { buildConceptGraph, familyOf, type Problem, type Tool } from './outline.ts';
 import { matrixModel } from './matrix.ts';
 

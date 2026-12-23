@@ -4,7 +4,7 @@ import { findTools, setHiddenPrefixes } from '../src/core/outline.ts';
 setHiddenPrefixes(['💬']);
 import { computeChange } from '../src/core/edits.ts';
 
-let text = `- 売上が落ちた理由 #tool/issue-tree
+let text = `- 売上が落ちた理由 #diagram/issue-tree
 	- 客数が減った
 		- 新規が減った
 			- 💬 広告を止めた時期と重なる？
@@ -13,7 +13,7 @@ let text = `- 売上が落ちた理由 #tool/issue-tree
 		- 値引きを増やした
 		- 高い商品が売れない
 
-- #tool/concept-map
+- #diagram/concept-map
 	- 植物 - (必要とする) -> 水
 		- (含む) -> [[酸素|O]]
 	- 植物 - (作る) -> 酸素
@@ -22,7 +22,7 @@ let text = `- 売上が落ちた理由 #tool/issue-tree
 	- 人口 - (+) -> 死亡数
 	- 植物 - (似ている) 動物
 
-- やること #tool/matrix
+- やること #diagram/matrix
 	- x: 緊急 → 緊急でない
 	- y: 重要 → 重要でない
 	- 今すぐやる

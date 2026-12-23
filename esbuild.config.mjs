@@ -2,8 +2,6 @@ import esbuild from 'esbuild';
 import { builtinModules } from 'node:module';
 import { copyFileSync, mkdirSync } from 'node:fs';
 
-// node esbuild.config.mjs        公開用（圧縮、ソースマップなし）
-// node esbuild.config.mjs dev    開発用（ソースマップ付き、変更を見張って作り直す）
 const dev = process.argv[2] === 'dev';
 
 mkdirSync('dist', { recursive: true });

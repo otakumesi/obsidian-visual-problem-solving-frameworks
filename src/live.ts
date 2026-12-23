@@ -1,24 +1,19 @@
-// 編集画面（ライブプレビュー・ソースモード）の中で、#tool/〇〇 の付いた項目とその下の行を
-// 図に置き換える。コマンド「図と箇条書きを切り替える」で行き来する。
-// 図での書き換えは同じエディタへの変更として入るので、Cmd+Z で戻せる。
 import { StateEffect, StateField, type EditorState, type Extension } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import { Menu, Notice, Platform, editorInfoField, setIcon, type App, type Editor } from 'obsidian';
-import { findTools, parseLine, rootEditable, subtreeEnd, type Tool } from './core/outline.ts';
+import { findTools, parseLine, rootEditable, subtreeEnd, getTagBase, type Tool } from './core/outline.ts';
 import { parts, templateLines, type Part } from './parts.ts';
 import { StaleError, computeChange, toTextChange, type EditResult } from './core/edits.ts';
 import { Diagram, type RenderState } from './diagram.ts';
 import { confirmModal } from './host.ts';
 import { t } from './i18n.ts';
 
-/** 根の行の頭の位置を渡して、その道具の図と箇条書きを入れ替える */
 const toggleEffect = StateEffect.define<number>();
-/** 図にしている道具を、まとめて置き直す（ノートを開き直したとき） */
+
 const setShownEffect = StateEffect.define<number[]>();
 
-/** 図にしていた道具を、ノートごとに覚えておく（このセッションのあいだだけ） */
 const remembered = new Map<string, Set<string>>();
-/** 書き換えたあと、描き直した図で何を選ぶか。エディタごとに1つ */
+
 const pendingByView = new WeakMap<EditorView, RenderState>();
 
 const keyOf = (t: Tool) => `${t.kind}:${rootEditable(t.root.content)}`;
@@ -35,7 +30,6 @@ function linesOf(state: EditorState): string[] {
 	return state.doc.toString().split('\n');
 }
 
-/** 道具の根の行の頭の位置 */
 function rootStarts(state: EditorState, tools: Tool[]): number[] {
 	return tools.map((t) => state.doc.line(t.start + 1).from);
 }
@@ -53,7 +47,6 @@ const shownField = StateField.define<number[]>({
 	update(value, tr) {
 		let out = value;
 		if (tr.docChanged && out.length) {
-			// 根の行の頭を追いかける。根の行が書き換わったときは前寄り、上に行が足されたときは後ろ寄りが当たる
 			const roots = new Set(rootStarts(tr.state, findTools(linesOf(tr.state)).tools));
 			out = out.flatMap((p) => {
 				const a = tr.changes.mapPos(p, -1);
@@ -108,7 +101,7 @@ class PartWidget extends WidgetType {
 	}
 
 	eq() {
-		return false; // いつも updateDOM で描き直す（DOM は使い回す）
+		return false;
 	}
 
 	get estimatedHeight() {
@@ -127,7 +120,7 @@ class PartWidget extends WidgetType {
 				if (st) setShown(view, st.widget.rootPos, false);
 			});
 		});
-		// 図の中で押した Cmd+Z は、エディタの取り消しに回す
+
 		dom.addEventListener('keydown', (e) => {
 			const st = domStates.get(dom);
 			if (!st || st.diagram.isEditing() || !(e.metaKey || e.ctrlKey)) return;
@@ -150,8 +143,8 @@ class PartWidget extends WidgetType {
 		if (!st) return false;
 		const prev = st.widget;
 		st.widget = this;
-		if (st.diagram.isEditing()) return true; // 書いている最中は描き直さない（確定すると描き直る）
-		// 図の外だけが変わったときは描き直さない（行番号がずれたときは描き直す）
+		if (st.diagram.isEditing()) return true;
+
 		const same = prev.tool.kind === this.tool.kind && prev.tool.start === this.tool.start
 			&& prev.tool.end === this.tool.end
 			&& prev.lines.slice(prev.tool.start, prev.tool.end).join('\n') === this.lines.slice(this.tool.start, this.tool.end).join('\n');
@@ -168,7 +161,7 @@ class PartWidget extends WidgetType {
 			st.diagram.render(st.widget.tool, st.widget.lines, p ?? {});
 			view.requestMeasure();
 		};
-		// 図を出した直後は、まだ画面に付いていない。選ぶ・書き換えるには、付いてから描く
+
 		if (p?.select != null && !dom.isConnected) window.requestAnimationFrame(go);
 		else go();
 	}
@@ -180,7 +173,6 @@ class PartWidget extends WidgetType {
 			pendingByView.set(view, { select: r.select, edit: r.edit, part: r.part, isNew: r.isNew });
 			const c = computeChange(old, r.lines);
 			if (!c) {
-				// 文字は変わらなかった（空のまま確定した、など）。選び直しだけする
 				const st = domStates.get(dom);
 				if (st) this.draw(view, dom);
 				return;
@@ -196,7 +188,7 @@ class PartWidget extends WidgetType {
 	}
 
 	ignoreEvent() {
-		return true; // 図の中のキーやマウスは図が受け持つ（Outliner などに渡さない）
+		return true;
 	}
 }
 
@@ -208,7 +200,6 @@ function editorOf(view: EditorView): Editor | null {
 	}
 }
 
-/** editOffset を渡すと、図にしたあと、根から数えてその行の項目を書き換える状態にする（0 なら根） */
 function setShown(view: EditorView, rootPos: number, on: boolean, editOffset: number | null = null) {
 	const state = view.state;
 	const isOn = state.field(shownField).includes(rootPos);
@@ -219,7 +210,6 @@ function setShown(view: EditorView, rootPos: number, on: boolean, editOffset: nu
 	const rootLine = state.doc.line(tool.start + 1);
 	const lastLine = state.doc.line(tool.end);
 	if (on) {
-		// カーソルを図の外（すぐ下の行）へ出す。隠れた行に文字が入らないように
 		const anchor = lastLine.number < state.doc.lines ? state.doc.line(lastLine.number + 1).from : rootLine.from;
 		pendingByView.set(view, { select: tool.start + (editOffset ?? 0), edit: editOffset != null });
 		view.dispatch({ effects: toggleEffect.of(rootPos), selection: { anchor } });
@@ -229,14 +219,13 @@ function setShown(view: EditorView, rootPos: number, on: boolean, editOffset: nu
 	}
 }
 
-/** コマンドから呼ぶ。カーソルのある道具の図と箇条書きを入れ替える */
 export function toggleAtCursor(view: EditorView): boolean {
 	const state = view.state;
 	const line = state.doc.lineAt(state.selection.main.head).number - 1;
 	const { tools } = findTools(linesOf(state));
 	const tool = tools.find((t) => line >= t.start && line < t.end);
 	if (!tool) {
-		new Notice(t().noToolAtCursor);
+		new Notice(t().noToolAtCursor(getTagBase()));
 		return false;
 	}
 	const pos = state.doc.line(tool.start + 1).from;
@@ -244,7 +233,6 @@ export function toggleAtCursor(view: EditorView): boolean {
 	return true;
 }
 
-/** ノートを開くたびに、そのノートで図にしていた道具を戻す */
 const restorePlugin = ViewPlugin.fromClass(class {
 	path: string | null;
 	constructor(view: EditorView) {
@@ -263,11 +251,8 @@ const restorePlugin = ViewPlugin.fromClass(class {
 	}
 });
 
-// ── パーツを差し込む ─────────────────────────────
-
 export const TOGGLE_KEY_LABEL = Platform.isMacOS ? 'Cmd+Shift+D' : 'Ctrl+Shift+D';
 
-/** カーソルの行にパーツを差し込み、すぐ図にして、根の文字を書ける状態にする */
 export function insertPart(view: EditorView, part: Part) {
 	const state = view.state;
 	const line = state.doc.lineAt(state.selection.main.head);
@@ -280,18 +265,16 @@ export function insertPart(view: EditorView, part: Part) {
 		view.dispatch({ changes: { from: line.from, to: line.to, insert: tpl } });
 		rootNo = line.number;
 	} else {
-		// 今の項目の子孫の後ろに、同じ深さで足す
 		const parsed = linesOf(state).map(parseLine);
-		const endNo = p.bullet ? subtreeEnd(parsed, line.number - 1) : line.number; // 1始まりの最後の行
+		const endNo = p.bullet ? subtreeEnd(parsed, line.number - 1) : line.number;
 		const last = state.doc.line(endNo);
 		view.dispatch({ changes: { from: last.to, insert: '\n' + tpl } });
 		rootNo = endNo + 1;
 	}
-	// 根が空のひな形（中心がいくつもある concept map）は、最初の子から書く
+
 	setShown(view, view.state.doc.line(rootNo).from, true, part.root ? 0 : 1);
 }
 
-/** 根の行の末尾に出す「図にする」ボタン */
 class RootButton extends WidgetType {
 	constructor(readonly rootPos: number) {
 		super();
@@ -315,7 +298,6 @@ class RootButton extends WidgetType {
 	}
 }
 
-/** 空の項目の右端に出す「+」ボタン。押すとパーツの一覧が出る */
 class AddButton extends WidgetType {
 	eq() {
 		return true;

@@ -12,18 +12,17 @@ import { resolveLang, setLang, t, type LangSetting } from './i18n.ts';
 
 interface Settings {
 	language: LangSetting;
-	/** この言葉で始まる項目は図に出さない */
+
 	hiddenPrefixes: string[];
-	/** パーツの印のタグの頭（#tool/issue-tree の「tool」） */
+
 	tagBase: string;
-	/** メニューに出さないパーツの id。新しく足したパーツは出るように、出さないほうを覚える */
+
 	hiddenParts: string[];
-	/** パーツの並び（id）。空なら既定の並び */
+
 	partOrder: string[];
 }
-const DEFAULTS: Settings = { language: 'auto', hiddenPrefixes: [], tagBase: 'tool', hiddenParts: [], partOrder: [] };
+const DEFAULTS: Settings = { language: 'auto', hiddenPrefixes: [], tagBase: 'diagram', hiddenParts: [], partOrder: [] };
 
-/** Obsidian の表示言語。getLanguage は 1.8.7 から。それより前は localStorage を見る */
 function appLanguage(): string {
 	const get = (obsidian as unknown as { getLanguage?: () => string }).getLanguage;
 	if (typeof get === 'function') return get();
@@ -50,7 +49,7 @@ export default class OutlinePartsPlugin extends Plugin {
 
 		const suggest = new ToolTagSuggest(this.app);
 		this.registerEditorSuggest(suggest);
-		// 標準のタグの補完より先に出す
+
 		const list = (this.app.workspace as unknown as { editorSuggest?: { suggests: unknown[] } }).editorSuggest?.suggests;
 		if (list) {
 			list.remove(suggest);
@@ -83,10 +82,6 @@ export default class OutlinePartsPlugin extends Plugin {
 		await this.saveData(this.settings);
 	}
 
-	/**
-	 * コマンドを登録する。名前は、/ で呼びやすいように言語の設定によらず英語にする（Obsidian が前に「Outline Parts:」を付ける）。
-	 * 公式のガイドラインに合わせて、キーは最初から割り当てない（設定 → ホットキーで割り当てる）
-	 */
 	registerCommands() {
 		const cmOf = (ed: Editor) => (ed as Editor & { cm?: EditorView }).cm;
 		this.addCommand({
@@ -105,7 +100,7 @@ export default class OutlinePartsPlugin extends Plugin {
 				showPartsMenu(cm, c ? { x: c.left, y: c.bottom } : { x: 200, y: 200 });
 			},
 		});
-		// 全部のパーツを登録し、設定で出さないことにしたものは、コマンドの一覧に出さない
+
 		for (const part of allParts()) {
 			this.addCommand({
 				id: `insert-${part.id}`, name: COMMAND_NAMES[part.id] ?? `Insert ${part.name}`,
@@ -113,7 +108,7 @@ export default class OutlinePartsPlugin extends Plugin {
 					if (!isPartShown(part.id)) return false;
 					if (!checking) {
 						const cm = cmOf(ed);
-						// 言語を切り替えたあとでも、いまの言語のひな形を入れる
+
 						const now = allParts().find((p) => p.id === part.id) ?? part;
 						if (cm) insertPart(cm, now);
 					}
@@ -157,7 +152,7 @@ class PartsSettingTab extends PluginSettingTab {
 					this.plugin.settings.language = v as LangSetting;
 					await this.plugin.saveSettings();
 					this.plugin.applyLanguage();
-					this.display(); // 設定の画面も新しい言語で描き直す
+					this.display();
 				}));
 		new Setting(containerEl)
 			.setName(t().settingHidden)
@@ -175,7 +170,7 @@ class PartsSettingTab extends PluginSettingTab {
 			.setName(t().settingTag)
 			.setDesc(t().settingTagDesc)
 			.addText((x) => x
-				.setPlaceholder('tool')
+				.setPlaceholder('diagram')
 				.setValue(this.plugin.settings.tagBase)
 				.onChange(async (v) => {
 					const base = v.trim().replace(/^#/, '').replace(/\/$/, '');

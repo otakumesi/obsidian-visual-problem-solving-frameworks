@@ -1,7 +1,7 @@
 {
   "name": "obsidian-outline-parts",
   "version": "0.1.0",
-  "description": "Obsidian plugin: draw tagged bullet trees as issue trees and concept maps, editable both ways",
+  "description": "Draw tagged bullet lists as issue trees, concept maps, fishbones, funnels, circles, cycles and 2×2 matrices, and edit them from either the bullets or the diagram.",
   "directories": {
     "test": "test"
   },

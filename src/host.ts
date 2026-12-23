@@ -1,4 +1,3 @@
-// 書き換えをノートに当てる。エディタが開いていればエディタに（Cmd+Z で戻せる）、なければファイルに。
 import { App, MarkdownView, Modal, Notice, TFile, type Editor } from 'obsidian';
 import { type EditResult, StaleError, computeChange, toTextChange } from './core/edits.ts';
 import { t } from './i18n.ts';
@@ -10,7 +9,6 @@ export interface Pending {
 	isNew?: boolean;
 }
 
-/** 書き換えたあと、描き直した図で何を選ぶか。ファイルごとに1つ */
 export const pending = new Map<string, Pending>();
 
 export function editorFor(app: App, file: TFile): Editor | null {

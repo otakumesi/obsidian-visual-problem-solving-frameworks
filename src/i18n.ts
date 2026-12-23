@@ -1,6 +1,3 @@
-// 画面に出す言葉。日本語と英語を切り替える。
-// このファイルは obsidian を読み込まない（core の試験からも使うため）。言語の判定は main.ts で行う。
-
 export type Lang = 'ja' | 'en';
 export type LangSetting = 'auto' | Lang;
 
@@ -14,14 +11,12 @@ export function getLang(): Lang {
 	return current;
 }
 
-/** Obsidian の表示言語（"ja"、"en"、"zh-TW" など）から、このプラグインの言語を決める */
 export function resolveLang(setting: LangSetting, appLanguage: string | null | undefined): Lang {
 	if (setting !== 'auto') return setting;
 	return (appLanguage ?? '').toLowerCase().startsWith('ja') ? 'ja' : 'en';
 }
 
 const ja = {
-	// 図のツールバー
 	hintTree: 'Tab 子 · Enter 兄弟 · F2 書き換え · Del 消す · ドラッグ 付け替え',
 	hintGraph: 'Tab 線を足す · Enter 隣に足す · F2 書き換え · Del 消す · ドラッグ つなぐ',
 	hintMatrix: 'Tab・Enter 項目を足す · F2 書き換え · Del 消す · ドラッグ 枠を移る',
@@ -31,7 +26,7 @@ const ja = {
 	backToBullets: '箇条書きに戻す',
 	showBullets: '箇条書きで見る',
 	showDiagram: '図で見る',
-	// 確かめる・知らせる
+
 	confirmDeleteMany: (name: string, n: number) => `「${name}」は ${n} か所に出てきます。全部消しますか（その下の項目とコメントも消えます）`,
 	confirmDeleteOne: (name: string) => `「${name}」を、その下の項目とコメントごと消しますか`,
 	confirmDeleteLines: (name: string, n: number) => `「${name}」を書いた行と、つながる線の行（${n} 行）を消しますか。下に書いた行は残ります`,
@@ -40,17 +35,17 @@ const ja = {
 	stale: 'ノートが変わったので、図を描き直しました。もう一度やってください',
 	staleError: 'ノートが図を描いたあとに変わりました',
 	moveIntoSelf: '自分の中へは動かせません',
-	noToolAtCursor: 'カーソルのある項目に #tool/issue-tree か #tool/concept-map が付いていません',
-	// 編集画面のボタン
+	noToolAtCursor: (base: string) => `カーソルのある項目に、パーツのタグ（#${base}/issue-tree など）が付いていません`,
+
 	makeDiagram: (key: string) => `図にする（${key}）`,
 	insertPart: 'パーツを差し込む',
-	// ペイン
+
 	viewTitle: '図',
 	viewNoNote: 'ノートを開くと、ここに図が出ます。',
-	viewNoTool: 'このノートには、#tool/issue-tree か #tool/concept-map の付いた項目がありません。'
-		+ 'コマンド「パーツ: Issue tree を差し込む」「パーツ: Concept map を差し込む」で始められます。',
+	viewNoTool: (base: string) => `このノートには、パーツのタグ（#${base}/issue-tree など）の付いた項目がありません。`
+		+ 'コマンド「Insert part…」で始められます。',
 	untitled: '（無題）',
-	// パーツ
+
 	matrixName: '2×2 matrix',
 	blankMatrixName: 'Blank 2×2 matrix',
 	matrixDesc: '名前のない4つの枠から始める。軸の名前は「x: …」「y: …」の子で足せる',
@@ -105,16 +100,16 @@ const ja = {
 	conceptMapChildren: ['概念A - (関係) -> 概念B', '概念C - (関係) -> 概念B'],
 	causalLoopDesc: '原因と結果を、+（同じ向きに動く）か -（逆に動く）でつなぐ図',
 	causalLoopChildren: ['人口 - (+) -> 出生数', '出生数 - (+) -> 人口', '人口 - (+) -> 死亡数', '死亡数 - (-) -> 人口'],
-	// 設定
+
 	settingHidden: '図に出さない項目',
 	settingHiddenDesc: 'この言葉で始まる項目は、下の行ごと図に出さない（箇条書きには残り、項目を動かすと一緒に動く）。1行に1つ。例: コメントの印の「💬」',
 	settingTag: 'タグの頭',
 	settingParts: 'メニューに出すパーツ',
-	settingPartsDesc: '+ のメニュー・/ のコマンド・#tool/ の補完に出すものと、その並び。外しても、すでに書いた図はそのまま描く',
+	settingPartsDesc: '+ のメニュー・/ のコマンド・#diagram/ の補完に出すものと、その並び。外しても、すでに書いた図はそのまま描く',
 	settingPartsReset: '並びを戻す',
 	moveUp: '上へ',
 	moveDown: '下へ',
-	settingTagDesc: 'パーツの印のタグ。「tool」なら #tool/issue-tree のように書く。英数字・-・_・/ だけ',
+	settingTagDesc: 'パーツの印のタグ。「diagram」なら #diagram/issue-tree のように書く。英数字・-・_・/ だけ',
 	settingLang: '言語',
 	settingLangDesc: '図・ボタン・お知らせの言葉。「自動」は Obsidian の表示言語に合わせる。開いている図は、描き直したときに変わる。コマンド名は、/ で呼びやすいように英語のまま',
 	langAuto: '自動',
@@ -142,13 +137,13 @@ const en: Strings = {
 	stale: 'The note changed, so the diagram was redrawn. Please try again.',
 	staleError: 'The note changed after the diagram was drawn',
 	moveIntoSelf: 'Cannot move an item into itself',
-	noToolAtCursor: 'The item at the cursor has no #tool/issue-tree or #tool/concept-map tag',
+	noToolAtCursor: (base: string) => `The item at the cursor has no part tag (such as #${base}/issue-tree)`,
 	makeDiagram: (key) => `Show as diagram (${key})`,
 	insertPart: 'Insert a part',
 	viewTitle: 'Diagram',
 	viewNoNote: 'Open a note to see its diagram here.',
-	viewNoTool: 'This note has no item tagged #tool/issue-tree or #tool/concept-map. '
-		+ 'Start with the command "Parts: Insert Issue tree" or "Parts: Insert Concept map".',
+	viewNoTool: (base: string) => `This note has no item with a part tag (such as #${base}/issue-tree). `
+		+ 'Start with the command "Insert part…".',
 	untitled: '(untitled)',
 	matrixName: '2×2 matrix',
 	blankMatrixName: 'Blank 2×2 matrix',
@@ -208,11 +203,11 @@ const en: Strings = {
 	settingHiddenDesc: 'Items starting with one of these are not drawn, nor the lines under them (they stay in the bullets and move with their item). One per line. Example: "💬" for comments.',
 	settingTag: 'Tag prefix',
 	settingParts: 'Parts in menus',
-	settingPartsDesc: 'Parts offered by the + menu, the / commands and #tool/ completion, and their order. Turning one off does not change diagrams you have already written.',
+	settingPartsDesc: 'Parts offered by the + menu, the / commands and #diagram/ completion, and their order. Turning one off does not change diagrams you have already written.',
 	settingPartsReset: 'Reset order',
 	moveUp: 'Move up',
 	moveDown: 'Move down',
-	settingTagDesc: 'The tag that marks a part. With "tool" you write #tool/issue-tree. Letters, digits, -, _ and / only.',
+	settingTagDesc: 'The tag that marks a part. With "diagram" you write #diagram/issue-tree. Letters, digits, -, _ and / only.',
 	settingLang: 'Language',
 	settingLangDesc: 'Language for diagrams, buttons and notices. "Auto" follows Obsidian\'s display language. Open diagrams change when they are redrawn. Command names stay in English.',
 	langAuto: 'Auto',
@@ -222,7 +217,6 @@ const en: Strings = {
 
 const TABLE: Record<Lang, Strings> = { ja, en };
 
-/** 今の言語の言葉の一覧 */
 export function t(): Strings {
 	return TABLE[current];
 }

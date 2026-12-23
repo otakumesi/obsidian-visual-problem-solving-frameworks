@@ -1,5 +1,3 @@
-# 版のタグ（例: 0.1.0。頭に v を付けない）を push すると、ビルドして GitHub の Release の下書きを作る。
-# Obsidian は Release に付いた main.js・manifest.json・styles.css を配る
 name: Release
 
 on:

@@ -1,4 +1,3 @@
-// 項目の中で「#tool/」（タグの頭は設定で変えられる）と打つと、パーツの種類を補う。子がなければ、ひな形の子も足す。
 import {
 	EditorSuggest, type App, type Editor, type EditorPosition, type EditorSuggestContext, type EditorSuggestTriggerInfo,
 } from 'obsidian';
@@ -43,7 +42,7 @@ export class ToolTagSuggest extends EditorSuggest<Part> {
 		ed.replaceRange(toolTag(part.kind), ctx.start, ctx.end);
 		const n = ctx.start.line;
 		const here = parseLine(ed.getLine(n));
-		// 子がまだなければ、ひな形の子を足す
+
 		const next = n + 1 < ed.lineCount() ? parseLine(ed.getLine(n + 1)) : null;
 		const hasChild = !!next && next.bullet && next.width > here.width;
 		if (!hasChild) {

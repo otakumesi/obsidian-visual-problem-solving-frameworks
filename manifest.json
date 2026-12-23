@@ -3,7 +3,7 @@
 	"name": "Outline Parts",
 	"version": "0.1.0",
 	"minAppVersion": "1.5.0",
-	"description": "Turn tagged bullet lists into issue trees, concept maps and 2×2 matrices, and edit them from either the bullets or the diagram.",
+	"description": "Draw tagged bullet lists as issue trees, concept maps, fishbones, funnels, circles, cycles and 2×2 matrices, and edit them from either the bullets or the diagram.",
 	"author": "otakumesi",
 	"isDesktopOnly": false
 }

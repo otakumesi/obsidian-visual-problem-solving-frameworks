@@ -1,6 +1,5 @@
-// 横のペイン。開いているノートの箇条書きと図を、行き来しながら書ける。
 import { ItemView, MarkdownView, TFile, type WorkspaceLeaf, type Editor } from 'obsidian';
-import { findTools, displayText, rootEditable, type Tool } from './core/outline.ts';
+import { findTools, displayText, rootEditable, getTagBase, type Tool } from './core/outline.ts';
 import { Diagram } from './diagram.ts';
 import { applyEdit, confirmModal, pending } from './host.ts';
 import type OutlinePartsPlugin from './main.ts';
@@ -15,7 +14,7 @@ export class PartsView extends ItemView {
 	private picker!: HTMLSelectElement;
 	private emptyEl!: HTMLElement;
 	private tools: Tool[] = [];
-	private current: string | null = null; // 図にしている道具の根の文字
+	private current: string | null = null;
 	private timer: number | null = null;
 
 	constructor(leaf: WorkspaceLeaf, private plugin: OutlinePartsPlugin) {
@@ -86,7 +85,7 @@ export class PartsView extends ItemView {
 		if (this.timer) window.clearTimeout(this.timer);
 		this.timer = window.setTimeout(() => {
 			this.timer = null;
-			if (this.diagram.isEditing()) this.schedule(); // 書いている最中は描き直さない
+			if (this.diagram.isEditing()) this.schedule();
 			else void this.renderNow();
 		}, 150);
 	}
@@ -99,7 +98,7 @@ export class PartsView extends ItemView {
 	private onCursor() {
 		const line = this.cursorLine();
 		if (line == null) return;
-		// カーソルが別の道具に入ったら、その図に切り替える
+
 		const t = this.tools.find((x) => line >= x.start && line < x.end);
 		if (t && this.keyOf(t) !== this.current) {
 			this.current = this.keyOf(t);
@@ -124,7 +123,7 @@ export class PartsView extends ItemView {
 		const { tools } = findTools(lines);
 		this.tools = tools;
 		if (tools.length === 0) {
-			this.showEmpty(words().viewNoTool);
+			this.showEmpty(words().viewNoTool(getTagBase()));
 			return;
 		}
 		const cur = this.cursorLine();
