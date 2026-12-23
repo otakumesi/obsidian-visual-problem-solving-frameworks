@@ -1,8 +1,8 @@
-# Outline Parts (Obsidian plugin)
+# Visual Problem-Solving Frameworks (Obsidian plugin)
 
 English | [日本語](README.ja.md)
 
-Draws bullets tagged `#diagram/issue-tree`, `#diagram/fishbone`, `#diagram/funnel`, `#diagram/circles`, `#diagram/cycle`, `#diagram/concept-map` or `#diagram/matrix` as diagrams. The bullets stay the source of truth: every edit you make in a diagram is written back as an edit to the bullets.
+Turns bullet lists into problem-solving frameworks, drawn as diagrams. It draws bullets tagged `#diagram/issue-tree`, `#diagram/fishbone`, `#diagram/funnel`, `#diagram/circles`, `#diagram/cycle`, `#diagram/concept-map` or `#diagram/matrix` as diagrams. The bullets stay the source of truth: every edit you make in a diagram is written back as an edit to the bullets.
 
 ## Syntax
 
@@ -69,25 +69,25 @@ The insert menu also has a 5 Whys template (an issue tree that goes one level de
 - Items starting with a word you list in the settings are not drawn. Use it for lines that belong in the bullets but not in the picture, such as comments from other people or tools (for example, items starting with `💬`). They stay in the bullets and move together with their item
 - Block IDs at the end of a line (`^abc123`) are kept through edits
 
-## Inserting a part
+## Inserting a framework
 
-- Put the cursor on an empty item (a line with only `- `) and a `+` appears at the right edge of the line. Click it to pick a part
-- Type `/` and then `parts` or `insert` to find the commands (uses Obsidian's slash commands; command names are always in English)
+- Put the cursor on an empty item (a line with only `- `) and a `+` appears at the right edge of the line. Click it to pick a framework
+- Type `/` and then `framework` or `insert` to find the commands (uses Obsidian's slash commands; command names are always in English)
 - Inside an item, type ` #diagram/` to complete the kind. If the item has no children yet, template children are added too
 
-Inserting with `+` or a command shows the part as a diagram right away, ready for you to type the root text.
+Inserting with `+` or a command shows the framework as a diagram right away, ready for you to type the root text.
 
 ## Where diagrams appear
 
-- **In the editor**: put the cursor on an item and run the command "Toggle diagram / bullets" (assign a hotkey in Settings → Hotkeys; the plugin sets none by default), or click the icon at the right end of a `#diagram/…` line. The item and the lines under it turn into a diagram in place. "Back to bullets" in the diagram turns it back. Which parts are shown as diagrams is remembered per note while Obsidian is open
+- **In the editor**: put the cursor on an item and run the command "Toggle diagram / bullets" (assign a hotkey in Settings → Hotkeys; the plugin sets none by default), or click the icon at the right end of a `#diagram/…` line. The item and the lines under it turn into a diagram in place. "Back to bullets" in the diagram turns it back. Which items are shown as diagrams is remembered per note while Obsidian is open
 - **Reading view and hover preview**: drawn in place. Switch with "Show as bullets / Show as diagram"
 - **Side pane** (command "Open diagram pane"): the diagram of the open note. It follows the bullets as you type, and clicking an item moves the editor cursor to its line. Closed by default
 
 ## Settings
 
 - **Items to keep out of diagrams**: items starting with one of these words are not drawn, nor the lines under them. One per line. Empty by default
-- **Parts in menus**: turn parts on or off in the `+` menu, the `/` commands and `#diagram/` completion, and change their order with the arrows ("Reset order" brings back the default: each kind followed by its templates). Diagrams you have already written are still drawn
-- **Tag prefix**: the tag that marks a part. `diagram` (the default) means `#diagram/issue-tree`. Change it if `#diagram/` clashes with tags you already use
+- **Frameworks in menus**: turn frameworks on or off in the `+` menu, the `/` commands and `#diagram/` completion, and change their order with the arrows ("Reset order" brings back the default: each kind followed by its templates). Diagrams you have already written are still drawn
+- **Tag prefix**: the tag that marks a framework. `diagram` (the default) means `#diagram/issue-tree`. Change it if `#diagram/` clashes with tags you already use
 - **Language**: Auto (follows Obsidian's display language), English or 日本語. This changes the words in diagrams, buttons and notices (open diagrams change when they are redrawn). Command names stay in English
 
 ## Working in a diagram

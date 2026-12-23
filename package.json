@@ -1,7 +1,7 @@
 {
-  "name": "obsidian-outline-parts",
+  "name": "obsidian-visual-problem-solving-frameworks",
   "version": "0.1.0",
-  "description": "Draw tagged bullet lists as issue trees, concept maps, fishbones, funnels, circles, cycles and 2×2 matrices, and edit them from either the bullets or the diagram.",
+  "description": "Turn bullet lists into problem-solving frameworks (issue trees, concept maps with causal loops, fishbones, funnels, concentric circles, cycles and 2×2 matrices) and edit them from either the bullets or the diagram.",
   "directories": {
     "test": "test"
   },

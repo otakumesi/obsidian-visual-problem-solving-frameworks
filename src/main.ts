@@ -92,7 +92,7 @@ export default class OutlinePartsPlugin extends Plugin {
 			},
 		});
 		this.addCommand({
-			id: 'insert-part', name: 'Insert part…',
+			id: 'insert-framework', name: 'Insert framework…',
 			editorCallback: (ed) => {
 				const cm = cmOf(ed);
 				if (!cm) return;

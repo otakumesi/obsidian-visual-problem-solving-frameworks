@@ -5,7 +5,7 @@ import { applyEdit, collectExternals, confirmModal, openAt, pending } from './ho
 import type OutlinePartsPlugin from './main.ts';
 import { t as words } from './i18n.ts';
 
-export const VIEW_TYPE = 'outline-parts-view';
+export const VIEW_TYPE = 'visual-problem-solving-frameworks-view';
 
 export class PartsView extends ItemView {
 	private mdView: MarkdownView | null = null;

@@ -1,9 +1,9 @@
 {
-	"id": "outline-parts",
-	"name": "Outline Parts",
+	"id": "visual-problem-solving-frameworks",
+	"name": "Visual Problem-Solving Frameworks",
 	"version": "0.1.0",
 	"minAppVersion": "1.5.0",
-	"description": "Draw tagged bullet lists as issue trees, concept maps, fishbones, funnels, circles, cycles and 2×2 matrices, and edit them from either the bullets or the diagram.",
+	"description": "Turn bullet lists into problem-solving frameworks (issue trees, concept maps with causal loops, fishbones, funnels, concentric circles, cycles and 2×2 matrices) and edit them from either the bullets or the diagram.",
 	"author": "otakumesi",
 	"isDesktopOnly": false
 }
