@@ -1,9 +1,9 @@
 {
-  "id": "outline-parts",
-  "name": "Outline Parts",
-  "version": "0.1.0",
-  "minAppVersion": "1.5.0",
-  "description": "Draw #tool/issue-tree and #tool/concept-map bullets as diagrams, and edit them from either side.",
-  "author": "otakumesi",
-  "isDesktopOnly": false
+	"id": "outline-parts",
+	"name": "Outline Parts",
+	"version": "0.1.0",
+	"minAppVersion": "1.5.0",
+	"description": "Turn tagged bullet lists into issue trees, concept maps and 2×2 matrices, and edit them from either the bullets or the diagram.",
+	"author": "otakumesi",
+	"isDesktopOnly": false
 }

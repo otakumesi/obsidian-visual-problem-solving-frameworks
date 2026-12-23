@@ -2,15 +2,22 @@ import * as obsidian from 'obsidian';
 import { Plugin, PluginSettingTab, Setting, type App, type Editor } from 'obsidian';
 import { EditorView } from '@codemirror/view';
 import { PartsView, VIEW_TYPE } from './view.ts';
+import { disposeDiagrams } from './diagram.ts';
 import { processInline } from './inline.ts';
-import { insertPart, liveExtension, parts, showPartsMenu, toggleAtCursor } from './live.ts';
+import { insertPart, liveExtension, showPartsMenu, toggleAtCursor } from './live.ts';
+import { COMMAND_NAMES, parts } from './parts.ts';
+import { setHiddenPrefixes, setTagBase, TAG_BASE_RE } from './core/outline.ts';
 import { ToolTagSuggest } from './suggest.ts';
 import { resolveLang, setLang, t, type LangSetting } from './i18n.ts';
 
 interface Settings {
 	language: LangSetting;
+	/** この言葉で始まる項目は図に出さない */
+	hiddenPrefixes: string[];
+	/** パーツの印のタグの頭（#tool/issue-tree の「tool」） */
+	tagBase: string;
 }
-const DEFAULTS: Settings = { language: 'auto' };
+const DEFAULTS: Settings = { language: 'auto', hiddenPrefixes: [], tagBase: 'tool' };
 
 /** Obsidian の表示言語。getLanguage は 1.8.7 から。それより前は localStorage を見る */
 function appLanguage(): string {
@@ -31,6 +38,7 @@ export default class OutlinePartsPlugin extends Plugin {
 	async onload() {
 		this.settings = { ...DEFAULTS, ...((await this.loadData()) as Partial<Settings> | null) };
 		this.applyLanguage();
+		this.applyOutline();
 
 		this.registerView(VIEW_TYPE, (leaf) => new PartsView(leaf, this));
 		this.registerCommands();
@@ -52,20 +60,31 @@ export default class OutlinePartsPlugin extends Plugin {
 		}));
 	}
 
+	onunload() {
+		disposeDiagrams();
+	}
+
 	applyLanguage() {
 		setLang(resolveLang(this.settings.language, appLanguage()));
+	}
+
+	applyOutline() {
+		setHiddenPrefixes(this.settings.hiddenPrefixes);
+		setTagBase(this.settings.tagBase);
 	}
 
 	async saveSettings() {
 		await this.saveData(this.settings);
 	}
 
-	/** コマンドを登録する。名前は、/ で呼びやすいように言語の設定によらず英語にする（Obsidian が前に「Outline Parts:」を付ける） */
+	/**
+	 * コマンドを登録する。名前は、/ で呼びやすいように言語の設定によらず英語にする（Obsidian が前に「Outline Parts:」を付ける）。
+	 * 公式のガイドラインに合わせて、キーは最初から割り当てない（設定 → ホットキーで割り当てる）
+	 */
 	registerCommands() {
 		const cmOf = (ed: Editor) => (ed as Editor & { cm?: EditorView }).cm;
 		this.addCommand({
 			id: 'toggle-inline', name: 'Toggle diagram / bullets',
-			hotkeys: [{ modifiers: ['Mod', 'Shift'], key: 'D' }],
 			editorCallback: (ed) => {
 				const cm = cmOf(ed);
 				if (cm) toggleAtCursor(cm);
@@ -82,10 +101,10 @@ export default class OutlinePartsPlugin extends Plugin {
 		});
 		for (const part of parts()) {
 			this.addCommand({
-				id: `insert-${part.kind}`, name: `Insert ${part.name}`,
+				id: `insert-${part.id}`, name: COMMAND_NAMES[part.id] ?? `Insert ${part.name}`,
 				editorCallback: (ed) => {
 					const cm = cmOf(ed);
-					if (cm) insertPart(cm, part.kind);
+					if (cm) insertPart(cm, part);
 				},
 			});
 		}
@@ -126,6 +145,31 @@ class PartsSettingTab extends PluginSettingTab {
 					await this.plugin.saveSettings();
 					this.plugin.applyLanguage();
 					this.display(); // 設定の画面も新しい言語で描き直す
+				}));
+		new Setting(containerEl)
+			.setName(t().settingHidden)
+			.setDesc(t().settingHiddenDesc)
+			.addTextArea((a) => {
+				a.setValue(this.plugin.settings.hiddenPrefixes.join('\n'))
+					.onChange(async (v) => {
+						this.plugin.settings.hiddenPrefixes = v.split('\n').map((x) => x.trim()).filter((x) => x);
+						await this.plugin.saveSettings();
+						this.plugin.applyOutline();
+					});
+				a.inputEl.rows = 4;
+			});
+		new Setting(containerEl)
+			.setName(t().settingTag)
+			.setDesc(t().settingTagDesc)
+			.addText((x) => x
+				.setPlaceholder('tool')
+				.setValue(this.plugin.settings.tagBase)
+				.onChange(async (v) => {
+					const base = v.trim().replace(/^#/, '').replace(/\/$/, '');
+					if (!TAG_BASE_RE.test(base)) return;
+					this.plugin.settings.tagBase = base;
+					await this.plugin.saveSettings();
+					this.plugin.applyOutline();
 				}));
 	}
 }

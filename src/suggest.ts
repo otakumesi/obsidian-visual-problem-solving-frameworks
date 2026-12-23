@@ -1,9 +1,9 @@
-// 項目の中で「#tool/」と打つと、パーツの種類を補う。子がなければ、ひな形の子も足す。
+// 項目の中で「#tool/」（タグの頭は設定で変えられる）と打つと、パーツの種類を補う。子がなければ、ひな形の子も足す。
 import {
 	EditorSuggest, type App, type Editor, type EditorPosition, type EditorSuggestContext, type EditorSuggestTriggerInfo,
 } from 'obsidian';
-import { parseLine } from './core/outline.ts';
-import { parts, type Part } from './live.ts';
+import { getTagBase, parseLine, toolTag } from './core/outline.ts';
+import { parts, templateLines, type Part } from './parts.ts';
 
 export class ToolTagSuggest extends EditorSuggest<Part> {
 	constructor(app: App) {
@@ -13,18 +13,22 @@ export class ToolTagSuggest extends EditorSuggest<Part> {
 	onTrigger(cursor: EditorPosition, editor: Editor): EditorSuggestTriggerInfo | null {
 		const line = editor.getLine(cursor.line);
 		if (!parseLine(line).bullet) return null;
-		const m = /(?:^|\s)#tool\/([\w-]*)$/.exec(line.slice(0, cursor.ch));
-		if (!m) return null;
+		const head = `#${getTagBase()}/`;
+		const before = line.slice(0, cursor.ch);
+		const at = before.lastIndexOf(head);
+		if (at < 0 || (at > 0 && !/\s/.test(before[at - 1]))) return null;
+		const query = before.slice(at + head.length);
+		if (!/^[\w-]*$/.test(query)) return null;
 		return {
-			start: { line: cursor.line, ch: cursor.ch - m[1].length - '#tool/'.length },
+			start: { line: cursor.line, ch: at },
 			end: cursor,
-			query: m[1],
+			query,
 		};
 	}
 
 	getSuggestions(ctx: EditorSuggestContext): Part[] {
 		const q = ctx.query.toLowerCase();
-		return parts().filter((p) => p.kind.startsWith(q) || p.name.toLowerCase().includes(q));
+		return parts().filter((p) => p.kind.startsWith(q) || p.id.startsWith(q) || p.name.toLowerCase().includes(q));
 	}
 
 	renderSuggestion(part: Part, el: HTMLElement) {
@@ -36,7 +40,7 @@ export class ToolTagSuggest extends EditorSuggest<Part> {
 		const ctx = this.context;
 		if (!ctx) return;
 		const ed = ctx.editor;
-		ed.replaceRange(`#tool/${part.kind}`, ctx.start, ctx.end);
+		ed.replaceRange(toolTag(part.kind), ctx.start, ctx.end);
 		const n = ctx.start.line;
 		const here = parseLine(ed.getLine(n));
 		// 子がまだなければ、ひな形の子を足す
@@ -44,7 +48,7 @@ export class ToolTagSuggest extends EditorSuggest<Part> {
 		const hasChild = !!next && next.bullet && next.width > here.width;
 		if (!hasChild) {
 			const end = { line: n, ch: ed.getLine(n).length };
-			ed.replaceRange(part.children.map((c) => `\n${here.indentStr}\t- ${c}`).join(''), end);
+			ed.replaceRange(templateLines(part, here.indentStr).slice(1).map((l) => '\n' + l).join(''), end);
 			ed.setCursor(end);
 		}
 	}

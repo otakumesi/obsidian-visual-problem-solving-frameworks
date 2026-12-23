@@ -4,7 +4,8 @@
 import { StateEffect, StateField, type EditorState, type Extension } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import { Menu, Notice, Platform, editorInfoField, setIcon, type App, type Editor } from 'obsidian';
-import { findTools, parseLine, rootEditable, subtreeEnd, type Tool, type ToolKind } from './core/outline.ts';
+import { findTools, parseLine, rootEditable, subtreeEnd, type Tool } from './core/outline.ts';
+import { parts, templateLines, type Part } from './parts.ts';
 import { StaleError, computeChange, toTextChange, type EditResult } from './core/edits.ts';
 import { Diagram, type RenderState } from './diagram.ts';
 import { confirmModal } from './host.ts';
@@ -207,7 +208,8 @@ function editorOf(view: EditorView): Editor | null {
 	}
 }
 
-function setShown(view: EditorView, rootPos: number, on: boolean, editRoot = false) {
+/** editOffset を渡すと、図にしたあと、根から数えてその行の項目を書き換える状態にする（0 なら根） */
+function setShown(view: EditorView, rootPos: number, on: boolean, editOffset: number | null = null) {
 	const state = view.state;
 	const isOn = state.field(shownField).includes(rootPos);
 	if (isOn === on) return;
@@ -219,7 +221,7 @@ function setShown(view: EditorView, rootPos: number, on: boolean, editRoot = fal
 	if (on) {
 		// カーソルを図の外（すぐ下の行）へ出す。隠れた行に文字が入らないように
 		const anchor = lastLine.number < state.doc.lines ? state.doc.line(lastLine.number + 1).from : rootLine.from;
-		pendingByView.set(view, { select: tool.start, edit: editRoot });
+		pendingByView.set(view, { select: tool.start + (editOffset ?? 0), edit: editOffset != null });
 		view.dispatch({ effects: toggleEffect.of(rootPos), selection: { anchor } });
 	} else {
 		view.dispatch({ effects: toggleEffect.of(rootPos), selection: { anchor: rootLine.to } });
@@ -263,27 +265,15 @@ const restorePlugin = ViewPlugin.fromClass(class {
 
 // ── パーツを差し込む ─────────────────────────────
 
-export interface Part { kind: ToolKind; name: string; desc: string; root: string; children: string[] }
-
-/** 差し込めるパーツの一覧。言葉は今の言語で */
-export function parts(): Part[] {
-	const s = t();
-	return [
-		{ kind: 'issue-tree', name: 'Issue tree', desc: s.issueTreeDesc, root: s.issueTreeRoot, children: s.issueTreeChildren },
-		{ kind: 'concept-map', name: 'Concept map', desc: s.conceptMapDesc, root: s.conceptMapRoot, children: s.conceptMapChildren },
-	];
-}
-
 export const TOGGLE_KEY_LABEL = Platform.isMacOS ? 'Cmd+Shift+D' : 'Ctrl+Shift+D';
 
 /** カーソルの行にパーツを差し込み、すぐ図にして、根の文字を書ける状態にする */
-export function insertPart(view: EditorView, kind: ToolKind) {
-	const part = parts().find((x) => x.kind === kind)!;
+export function insertPart(view: EditorView, part: Part) {
 	const state = view.state;
 	const line = state.doc.lineAt(state.selection.main.head);
 	const p = parseLine(line.text);
 	const ind = p.indentStr;
-	const tpl = [`${ind}- ${part.root} #tool/${kind}`, ...part.children.map((c) => `${ind}\t- ${c}`)].join('\n');
+	const tpl = templateLines(part, ind).join('\n');
 	const empty = line.text.trim() === '' || (p.bullet && p.content.trim() === '');
 	let rootNo: number;
 	if (empty) {
@@ -297,7 +287,8 @@ export function insertPart(view: EditorView, kind: ToolKind) {
 		view.dispatch({ changes: { from: last.to, insert: '\n' + tpl } });
 		rootNo = endNo + 1;
 	}
-	setShown(view, view.state.doc.line(rootNo).from, true, true);
+	// 根が空のひな形（中心がいくつもある concept map）は、最初の子から書く
+	setShown(view, view.state.doc.line(rootNo).from, true, part.root ? 0 : 1);
 }
 
 /** 根の行の末尾に出す「図にする」ボタン */
@@ -349,8 +340,8 @@ export function showPartsMenu(view: EditorView, at: MouseEvent | { x: number; y:
 	for (const part of parts()) {
 		menu.addItem((item) => item
 			.setTitle(`${part.name}　${part.desc}`)
-			.setIcon(part.kind === 'issue-tree' ? 'git-fork' : 'share-2')
-			.onClick(() => insertPart(view, part.kind)));
+			.setIcon(part.icon)
+			.onClick(() => insertPart(view, part)));
 	}
 	if (at instanceof MouseEvent) menu.showAtMouseEvent(at);
 	else menu.showAtPosition(at);

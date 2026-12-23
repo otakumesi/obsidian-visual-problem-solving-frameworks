@@ -1,0 +1,31 @@
+# 版のタグ（例: 0.1.0。頭に v を付けない）を push すると、ビルドして GitHub の Release の下書きを作る。
+# Obsidian は Release に付いた main.js・manifest.json・styles.css を配る
+name: Release
+
+on:
+  push:
+    tags:
+      - "*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            --title "${GITHUB_REF_NAME}" --draft \
+            dist/main.js dist/manifest.json dist/styles.css

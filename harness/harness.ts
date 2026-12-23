@@ -1,6 +1,7 @@
 import './shim.ts';
 import { Diagram } from '../src/diagram.ts';
-import { findTools } from '../src/core/outline.ts';
+import { findTools, setHiddenPrefixes } from '../src/core/outline.ts';
+setHiddenPrefixes(['💬']);
 import { computeChange } from '../src/core/edits.ts';
 
 let text = `- 売上が落ちた理由 #tool/issue-tree
@@ -12,18 +13,32 @@ let text = `- 売上が落ちた理由 #tool/issue-tree
 		- 値引きを増やした
 		- 高い商品が売れない
 
-- 植物 #tool/concept-map
-	- 必要とする → 水
-		- 含む -> [[酸素|O]]
-	- 作る → 酸素
-	- 日光
-	- 必要とする → 日光`;
+- #tool/concept-map
+	- 植物 - (必要とする) -> 水
+		- (含む) -> [[酸素|O]]
+	- 植物 - (作る) -> 酸素
+	- 人口 <- (+) -> 出生数
+	- 死亡数 - (-) -> 人口
+	- 人口 - (+) -> 死亡数
+	- 植物 - (似ている) 動物
+
+- やること #tool/matrix
+	- x: 緊急 → 緊急でない
+	- y: 重要 → 重要でない
+	- 今すぐやる
+		- ポスターの確認
+		- 締切が明日の原稿
+	- 予定に入れる
+		- 英語の練習
+	- 任せる
+	- やめる
+		- SNS を眺める`;
 
 const ta = document.getElementById('src') as HTMLTextAreaElement;
 const log = document.getElementById('log')!;
 ta.value = text;
 const diagrams: Diagram[] = [];
-const hosts = [0, 1].map((idx) => {
+const hosts = [0, 1, 2].map((idx) => {
 	const d = new Diagram(document.getElementById('d' + idx)!, {
 		apply: (fn) => {
 			const old = text.split('\n');

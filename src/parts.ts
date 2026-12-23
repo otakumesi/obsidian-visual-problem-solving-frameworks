@@ -1,0 +1,58 @@
+// 差し込めるパーツの一覧。1つの種類（kind）に、ひな形の違う型（preset）がいくつかあってよい。
+// 新しいパーツを足すときは、core/outline.ts の KINDS と、ここと、i18n.ts の言葉を足す。
+import { toolTag, type ToolKind } from './core/outline.ts';
+import { t } from './i18n.ts';
+
+export interface Part {
+	/** コマンドの id と、補完で使う */
+	id: string;
+	kind: ToolKind;
+	name: string;
+	desc: string;
+	icon: string;
+	root: string;
+	/** 根の下の行。字下げはタブで書く（'\t' で1段深く） */
+	children: string[];
+}
+
+export function parts(): Part[] {
+	const s = t();
+	return [
+		{ id: 'issue-tree', kind: 'issue-tree', name: 'Issue tree', desc: s.issueTreeDesc, icon: 'git-fork',
+			root: s.issueTreeRoot, children: s.issueTreeChildren },
+		{ id: 'concept-map', kind: 'concept-map', name: 'Concept map', desc: s.conceptMapDesc, icon: 'share-2',
+			root: '', children: s.conceptMapChildren },
+		{ id: 'matrix', kind: 'matrix', name: s.blankMatrixName, desc: s.matrixDesc, icon: 'layout-grid',
+			root: s.matrixRoot, children: s.matrixChildren },
+		// ここから下は、ひな形の入った型
+		{ id: 'causal-loop', kind: 'concept-map', name: 'Causal loop', desc: s.causalLoopDesc, icon: 'repeat',
+			root: '', children: s.causalLoopChildren },
+		{ id: 'eisenhower', kind: 'matrix', name: s.eisenhowerName, desc: s.eisenhowerDesc, icon: 'layout-grid',
+			root: s.eisenhowerRoot, children: s.eisenhowerChildren },
+		{ id: 'impact-effort', kind: 'matrix', name: s.impactEffortName, desc: s.impactEffortDesc, icon: 'layout-grid',
+			root: s.impactEffortRoot, children: s.impactEffortChildren },
+		{ id: 'swot', kind: 'matrix', name: s.swotName, desc: s.swotDesc, icon: 'layout-grid',
+			root: s.swotRoot, children: s.swotChildren },
+	];
+}
+
+/** パーツのひな形の行。ind は根の字下げ */
+export function templateLines(part: Part, ind: string): string[] {
+	const root = part.root ? `${part.root} ${toolTag(part.kind)}` : toolTag(part.kind);
+	// 子の字下げ：'\t- 関係 → 概念' のように書いた子は、もう1段深くする
+	return [`${ind}- ${root}`, ...part.children.map((c) => {
+		const m = /^(\t*)- (.*)$/.exec(c);
+		return m ? `${ind}\t${m[1]}\t- ${m[2]}` : `${ind}\t- ${c}`;
+	})];
+}
+
+/** コマンドの名前（英語。/ で呼びやすいように言語の設定によらない） */
+export const COMMAND_NAMES: Record<string, string> = {
+	'issue-tree': 'Insert issue tree',
+	'concept-map': 'Insert concept map',
+	'matrix': 'Insert blank 2×2 matrix',
+	'causal-loop': 'Insert causal loop diagram',
+	'eisenhower': 'Insert Eisenhower matrix',
+	'impact-effort': 'Insert impact–effort matrix',
+	'swot': 'Insert SWOT analysis',
+};

@@ -17,6 +17,7 @@ P.createSpan = function (o?: Opts) { return this.createEl('span', o); };
 P.setText = function (t: string) { this.textContent = t; };
 P.empty = function () { this.innerHTML = ''; };
 P.addClass = function (c: string) { this.classList.add(c); };
+P.addClasses = function (cs: string[]) { this.classList.add(...cs); };
 P.removeClass = function (c: string) { this.classList.remove(c); };
 P.toggleClass = function (c: string, v: boolean) { this.classList.toggle(c, v); };
 P.show = function () { this.style.display = ''; };

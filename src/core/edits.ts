@@ -1,5 +1,5 @@
 // 図での操作を、箇条書きの行の書き換えにする。どれも新しい行の配列を返す純粋な関数。
-import { parseLine, subtreeEnd, indentWidth, type ParsedLine } from './outline.ts';
+import { parseLine, subtreeEnd, indentWidth, isHidden, type ParsedLine } from './outline.ts';
 import { t as words } from '../i18n.ts';
 
 export class StaleError extends Error {
@@ -66,6 +66,35 @@ export function addSibling(lines: string[], line: number, expected: string, cont
 	const out = lines.slice();
 	out.splice(end, 0, `${parsed[line].indentStr}- ${content}`);
 	return { lines: out, select: end, edit: true, isNew: true };
+}
+
+/**
+ * 1行だけ消す。下の行は1段浅くして残す（入れ子に意味のない concept map 用）。
+ * すぐ下の、図に出さない項目（コメントなど）は、その行についたものなので一緒に消す
+ */
+export function removeLine(lines: string[], line: number, expected: string): string[] {
+	check(lines, line, expected);
+	const parsed = lines.map(parseLine);
+	const end = subtreeEnd(parsed, line);
+	const own = parsed[line].indentStr;
+	const child = childIndent(parsed, line);
+	const kept: string[] = [];
+	for (let j = line + 1; j < end; j++) {
+		const p = parsed[j];
+		if (p.bullet && p.indentStr === child && isHidden(p.content)) {
+			j = subtreeEnd(parsed, j) - 1;
+			continue;
+		}
+		kept.push(lines[j].startsWith(child) ? own + lines[j].slice(child.length) : lines[j]);
+	}
+	return [...lines.slice(0, line), ...kept, ...lines.slice(end)];
+}
+
+/** removeLine を何行かまとめて。下の行から消すので、行番号はずれない */
+export function removeLinesOnly(lines: string[], targets: { line: number; expected: string }[]): string[] {
+	let out = lines;
+	for (const tg of [...targets].sort((a, b) => b.line - a.line)) out = removeLine(out, tg.line, tg.expected);
+	return out;
 }
 
 /** 項目を、子ごと消す（その下のAIのコメントも一緒に消える） */

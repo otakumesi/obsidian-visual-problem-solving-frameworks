@@ -1,13 +1,15 @@
 // 図を描き、図の上での操作を箇条書きの書き換えにして host に渡す。
 import { Graph, layout } from '@dagrejs/dagre';
 import {
-	type Tool, type OutlineNode, flatten, displayText, rootEditable, rootContent, splitArrow, joinArrow,
-	buildConceptGraph, nodeAtLine, parseLine,
+	type Tool, type OutlineNode, type Family, flatten, displayText, rootEditable, rootContent, parseEdgeLine, formatEdgeLine, renameInLine, conceptTextIn, keyIn, conceptKey, type Problem,
+	buildConceptGraph, nodeAtLine, parseLine, familyOf, KINDS,
 } from './core/outline.ts';
+import { matrixModel, axisOf, axisText, quadrantOf } from './core/matrix.ts';
 import {
-	type EditResult, setContent, addChild, addSibling, removeNode, removeNodes, moveNode,
+	type EditResult, setContent, addChild, addSibling, removeNode, removeNodes, moveNode, removeLine, removeLinesOnly,
 } from './core/edits.ts';
 import { t } from './i18n.ts';
+import { buildProblems } from './core/problems.ts';
 
 export interface DiagramHost {
 	/** 行の配列を受け取って書き換える関数を、最新のノートに当てる */
@@ -41,7 +43,35 @@ interface EdgeItem {
 	label: string;
 }
 
-const KIND_NAME = { 'issue-tree': 'Issue tree', 'concept-map': 'Concept map' } as const;
+const kindName = (tool: Tool) => (tool.kind === 'matrix' ? t().matrixName : KINDS[tool.kind].name);
+const HINT: Record<Family, () => string> = {
+	tree: () => t().hintTree, graph: () => t().hintGraph, matrix: () => t().hintMatrix,
+};
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+// 隠れていた図が見えたときと、字体があとから読み込まれたときに測り直す。見張りは全部の図で1つずつ
+const diagramOf = new WeakMap<Element, Diagram>();
+let resizeObserver: ResizeObserver | null = null;
+let fontsListening = false;
+function onFontsLoaded() {
+	document.querySelectorAll('.op-diagram:not(.op-measure)').forEach((el) => diagramOf.get(el)?.onFontsLoaded());
+}
+function watch(d: Diagram) {
+	diagramOf.set(d.el, d);
+	resizeObserver ??= new ResizeObserver((entries) => entries.forEach((e) => diagramOf.get(e.target)?.onResize()));
+	resizeObserver.observe(d.el);
+	if (!fontsListening && document.fonts) {
+		document.fonts.addEventListener('loadingdone', onFontsLoaded);
+		fontsListening = true;
+	}
+}
+/** プラグインを止めるときに、見張りを外す */
+export function disposeDiagrams() {
+	resizeObserver?.disconnect();
+	resizeObserver = null;
+	if (fontsListening) document.fonts.removeEventListener('loadingdone', onFontsLoaded);
+	fontsListening = false;
+}
 let uid = 0;
 
 export class Diagram {
@@ -75,14 +105,7 @@ export class Diagram {
 		this.canvas = this.sizer.createDiv({ cls: 'op-canvas' });
 		this.buildToolbar(extraButtons);
 		this.scroller.addEventListener('keydown', (e) => this.onKey(e));
-		// 隠れていた図が見えるようになったら、本番の場所で測り直す
-		new ResizeObserver(() => {
-			if (this.measuredHidden && this.isVisible()) this.relayout();
-		}).observe(this.el);
-		// 字体があとから読み込まれたら、測り直す
-		document.fonts?.addEventListener('loadingdone', () => {
-			if (this.isVisible()) this.relayout();
-		});
+		watch(this);
 		this.scroller.addEventListener('pointerdown', (e) => {
 			if (e.target === this.scroller || e.target === this.canvas || e.target === this.sizer) {
 				this.setSelected(null);
@@ -92,13 +115,28 @@ export class Diagram {
 	}
 
 	private kindLabel!: HTMLElement;
+	private hintEl!: HTMLElement;
+	private problemsEl!: HTMLElement;
+
+	/** 隠れていた図が見えるようになったら、本番の場所で測り直す */
+	onResize() {
+		if (this.measuredHidden && this.isVisible()) this.relayout();
+	}
+
+	/** 字体があとから読み込まれたら、測り直す */
+	onFontsLoaded() {
+		if (this.isVisible()) this.relayout();
+	}
+
+	private get family(): Family | null {
+		return this.tool ? familyOf(this.tool.kind) : null;
+	}
 
 	private buildToolbar(extra?: (bar: HTMLElement) => void) {
 		this.kindLabel = this.toolbar.createSpan({ cls: 'op-kind' });
-		this.toolbar.createSpan({
-			cls: 'op-hint',
-			text: t().hint,
-		});
+		this.hintEl = this.toolbar.createSpan({ cls: 'op-hint' });
+		this.problemsEl = this.el.createDiv({ cls: 'op-problems' });
+		this.toolbar.after(this.problemsEl);
 		const zoom = this.toolbar.createDiv({ cls: 'op-zoom' });
 		const btn = (text: string, title: string, f: () => void) => {
 			const b = zoom.createEl('button', { text, attr: { 'aria-label': title } });
@@ -164,14 +202,19 @@ export class Diagram {
 		this.items.clear();
 		this.edges = [];
 		this.canvas.empty();
-		this.kindLabel.setText(KIND_NAME[tool.kind]);
+		this.kindLabel.setText(kindName(tool));
+		this.hintEl.setText(HINT[familyOf(tool.kind)]());
+		this.showProblems(buildProblems(tool));
 		this.el.dataset.kind = tool.kind;
-		this.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+		this.el.dataset.family = familyOf(tool.kind);
+		this.svg = document.createElementNS(SVG_NS, 'svg');
 		this.svg.classList.add('op-svg');
 		this.canvas.appendChild(this.svg);
 
-		if (tool.kind === 'issue-tree') this.buildTree(tool);
-		else this.buildConcept(tool);
+		const fam = familyOf(tool.kind);
+		if (fam === 'tree') this.buildTree(tool);
+		else if (fam === 'graph') this.buildConcept(tool);
+		else this.buildMatrix(tool);
 		this.applyScale();
 
 		// 選んでいたものを戻す
@@ -282,10 +325,10 @@ export class Diagram {
 
 	private buildConcept(tool: Tool) {
 		const g = buildConceptGraph(tool);
-		const nodeEls = g.nodes.map((n) => this.makeNodeEl(n.label, n.isRoot));
+		const nodeEls = g.nodes.map((n) => this.makeNodeEl(n.label, n.isRoot || !!n.isTop));
 		const edgeEls = g.edges.map((e) => {
-			const el = createDiv({ cls: 'op-edge-label' + (e.label ? '' : ' is-empty') });
-			el.setText(e.label);
+			const el = createDiv({ cls: 'op-edge-label' + (e.label ? '' : ' is-empty') + (e.sign ? (e.sign === '+' ? ' is-plus' : ' is-minus') : '') });
+			el.setText(e.sign === '-' ? '−' : e.label);
 			return el;
 		});
 		const sizes = this.measure([...nodeEls, ...edgeEls]);
@@ -324,7 +367,9 @@ export class Diagram {
 			}
 			const last = pts[pts.length - 1];
 			d += ` L ${last.x} ${last.y}`;
-			this.path(d, true);
+			const p = this.path(d, e.dir !== 'none');
+			if (e.dir === 'both') p.setAttribute('marker-start', `url(#${this.markerId})`);
+			if (e.sign) p.classList.add(e.sign === '+' ? 'is-plus' : 'is-minus');
 			const mid = pts[Math.floor(pts.length / 2)];
 			const lx = ed.x ?? mid.x, ly = ed.y ?? mid.y;
 			const el = edgeEls[i];
@@ -350,26 +395,154 @@ export class Diagram {
 		this.setSize(gl.width ?? 0, gl.height ?? 0);
 	}
 
+	/** 2×2 の表。上に根、その下に x 軸の名前、左に y 軸の名前、真ん中に4つの枠 */
+	private buildMatrix(tool: Tool) {
+		const m = matrixModel(tool);
+		const PAD = 16, GAP = 8, QPAD = 10, IGAP = 6, MINW = 160, MINH = 96, AXGAP = 8;
+		const entries: { node: OutlineNode; el: HTMLElement }[] = [];
+		const add = (node: OutlineNode, text: string, ...cls: string[]) => {
+			const el = this.makeNodeEl(text, node === tool.root);
+			if (cls.length) el.addClasses(cls);
+			entries.push({ node, el });
+			return el;
+		};
+		const rootEl = add(tool.root, displayText(tool.root.content));
+		const xEl = m.axisX ? add(m.axisX, axisText(m.axisX.content), 'op-axis', 'is-x') : null;
+		const yEl = m.axisY ? add(m.axisY, axisText(m.axisY.content), 'op-axis', 'is-y') : null;
+		const quads = m.quadrants.map((q, i) => q && {
+			node: q,
+			// 名前のない枠は、位置の名前を薄く出す（書き換えると、空から書ける）
+			title: displayText(q.content)
+				? add(q, displayText(q.content), 'op-quad-title')
+				: add(q, t().quadrantPlaceholders[i], 'op-quad-title', 'is-placeholder'),
+			items: q.children.map((c) => add(c, displayText(c.content), 'op-chip')),
+		});
+		const measured = this.measure(entries.map((e) => e.el));
+		const size = new Map(entries.map((e, i) => [e.el, measured[i]]));
+		const sz = (el: HTMLElement) => size.get(el)!;
+
+		// 枠の大きさ。幅は4つでそろえ、高さは行ごとにそろえる
+		const qW = Math.max(MINW, ...quads.map((q) => q
+			? Math.max(sz(q.title).w, ...q.items.map((i) => sz(i).w)) + 2 * QPAD : 0));
+		const qH = (q: (typeof quads)[number]) => q
+			? QPAD + sz(q.title).h + q.items.reduce((a, i) => a + IGAP + sz(i).h, 0) + QPAD : 0;
+		const rowH = [Math.max(MINH, qH(quads[0]), qH(quads[1])), Math.max(MINH, qH(quads[2]), qH(quads[3]))];
+		const gridW = 2 * qW + GAP, gridH = rowH[0] + GAP + rowH[1];
+
+		const pos = new Map<HTMLElement, { x: number; y: number }>();
+		pos.set(rootEl, { x: PAD, y: PAD });
+		const gridLeft = PAD + (yEl ? sz(yEl).w + AXGAP : 0);
+		let top = PAD + sz(rootEl).h + 12;
+		if (xEl) {
+			pos.set(xEl, { x: gridLeft + Math.max(0, (gridW - sz(xEl).w) / 2), y: top });
+			top += sz(xEl).h + AXGAP;
+		}
+		const gridTop = top;
+		if (yEl) pos.set(yEl, { x: PAD, y: gridTop + Math.max(0, (gridH - sz(yEl).h) / 2) });
+
+		quads.forEach((q, i) => {
+			const x = gridLeft + (i % 2) * (qW + GAP);
+			const y = gridTop + (i < 2 ? 0 : rowH[0] + GAP);
+			const box = this.canvas.createDiv({ cls: 'op-quad' + (q ? '' : ' is-missing') });
+			box.style.left = `${x}px`;
+			box.style.top = `${y}px`;
+			box.style.width = `${qW}px`;
+			box.style.height = `${rowH[i < 2 ? 0 : 1]}px`;
+			if (!q) {
+				box.setText(t().missingQuadrant);
+				return;
+			}
+			box.dataset.key = String(q.node.line);
+			box.addEventListener('pointerdown', (e) => {
+				if (e.target !== box || this.editing) return;
+				e.stopPropagation();
+				this.setSelected({ type: 'node', key: String(q.node.line) });
+				this.host.onSelectLine?.(q.node.line);
+				this.focus();
+			});
+			let cy = y + QPAD;
+			pos.set(q.title, { x: x + QPAD, y: cy });
+			cy += sz(q.title).h;
+			for (const it of q.items) {
+				cy += IGAP;
+				pos.set(it, { x: x + QPAD, y: cy });
+				cy += sz(it).h;
+			}
+		});
+
+		let maxX = gridLeft + gridW, maxY = gridTop + gridH;
+		for (const e of entries) {
+			const p = pos.get(e.el)!;
+			const s = sz(e.el);
+			const it: Item = {
+				key: String(e.node.line), el: e.el, lines: [e.node.line], isRoot: e.node === tool.root, node: e.node,
+				x: p.x, y: p.y, w: s.w, h: s.h,
+			};
+			this.items.set(it.key, it);
+			this.placeEl(it);
+			maxX = Math.max(maxX, it.x + it.w);
+			maxY = Math.max(maxY, it.y + it.h);
+		}
+		this.setSize(maxX + PAD, maxY + PAD);
+	}
+
+	/** 項目に出す文字 */
+	private labelOf(content: string, isRoot: boolean): string {
+		if (isRoot) return displayText(content);
+		if (this.family === 'graph') {
+			const e = parseEdgeLine(content);
+			return displayText(e ? e.target : content);
+		}
+		if (this.family === 'matrix' && axisOf(content)) return axisText(content);
+		return displayText(content);
+	}
+
 	private setSize(w: number, h: number) {
 		this.size = { w, h };
 		this.canvas.style.width = `${w}px`;
 		this.canvas.style.height = `${h}px`;
 		this.svg.setAttribute('width', String(w));
 		this.svg.setAttribute('height', String(h));
-		if (this.tool?.kind === 'concept-map') {
-			const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
-			defs.innerHTML =
-				`<marker id="${this.markerId}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" class="op-arrowhead"/></marker>`;
+		if (this.family === 'graph') {
+			const defs = document.createElementNS(SVG_NS, 'defs');
+			const marker = document.createElementNS(SVG_NS, 'marker');
+			const attrs: Record<string, string> = {
+				id: this.markerId, viewBox: '0 0 10 10', refX: '9', refY: '5',
+				markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse',
+			};
+			for (const [k, v] of Object.entries(attrs)) marker.setAttribute(k, v);
+			const head = document.createElementNS(SVG_NS, 'path');
+			head.setAttribute('d', 'M 0 0 L 10 5 L 0 10 z');
+			head.classList.add('op-arrowhead');
+			marker.appendChild(head);
+			defs.appendChild(marker);
 			this.svg.prepend(defs);
 		}
 	}
 
-	private path(d: string, arrow: boolean) {
-		const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+	private path(d: string, arrow: boolean): SVGPathElement {
+		const p = document.createElementNS(SVG_NS, 'path');
 		p.setAttribute('d', d);
 		p.classList.add('op-edge');
 		if (arrow) p.setAttribute('marker-end', `url(#${this.markerId})`);
 		this.svg.appendChild(p);
+		return p;
+	}
+
+	/** 書き方の崩れを、図の上に一覧で出す。押すと、その行へ */
+	private showProblems(ps: Problem[]) {
+		this.problemsEl.empty();
+		this.problemsEl.toggleClass('is-shown', ps.length > 0);
+		if (!ps.length) return;
+		const w = t();
+		this.problemsEl.createSpan({ cls: 'op-problems-title', text: w.problemsTitle(ps.length) });
+		for (const p of ps) {
+			const a = this.problemsEl.createEl('a', { cls: 'op-problem', text: w.problemLine(p.line + 1, w.problem[p.kind]) });
+			a.addEventListener('click', (ev) => {
+				ev.preventDefault();
+				this.host.onSelectLine?.(p.line);
+			});
+		}
 	}
 
 	private placeEl(it: Item) {
@@ -391,7 +564,18 @@ export class Diagram {
 
 	private itemAtLine(line: number): Item | null {
 		if (!this.tool) return null;
-		if (this.tool.kind === 'issue-tree') return this.items.get(String(line)) ?? null;
+		if (this.family !== 'graph') return this.items.get(String(line)) ?? null;
+		// 線の行は、書いてある元の概念を先に（なければ先の概念）
+		const content = parseLine(this.lines[line] ?? '').content;
+		const e = parseEdgeLine(content);
+		// 先が空の行（いま足したばかりの線）は、先を書かせる
+		const keys = line === this.tool.root.line ? [] : e && !e.target ? [keyIn('', line, 'target')] : e
+			? [...(e.source ? [keyIn(e.source, line, 'source')] : []), keyIn(e.target, line, 'target')]
+			: [keyIn(content, line, 'only')];
+		for (const k of keys) {
+			const it = this.items.get(k);
+			if (it && it.lines.includes(line)) return it;
+		}
 		for (const it of this.items.values()) if (it.lines.includes(line)) return it;
 		return null;
 	}
@@ -421,9 +605,10 @@ export class Diagram {
 		this.lastCursor = line;
 		this.canvas.querySelectorAll('.is-cursor').forEach((e) => e.removeClass('is-cursor'));
 		if (line == null || !this.tool) return;
-		const n = nodeAtLine(this.tool.root, line);
-		if (!n) return;
-		const it = this.itemAtLine(n.line);
+		// 図に出ていない深い行なら、出ている親までさかのぼる
+		let n = nodeAtLine(this.tool.root, line);
+		let it: Item | null = null;
+		while (n && !(it = this.itemAtLine(n.line))) n = n.parent;
 		if (it) {
 			it.el.addClass('is-cursor');
 			if (!this.editing) this.scrollIntoView(it.el);
@@ -458,10 +643,10 @@ export class Diagram {
 		if (!it) return;
 		if (key === 'Tab' && !e.shiftKey) {
 			e.preventDefault();
-			this.addChildTo(it);
+			this.addNext(it, 'tab');
 		} else if (key === 'Enter' && !e.shiftKey) {
 			e.preventDefault();
-			if (!it.isRoot) this.addSiblingTo(it);
+			this.addNext(it, 'enter');
 		} else if (key === 'F2' || key === ' ') {
 			e.preventDefault();
 			this.startEditNode(it, false);
@@ -495,21 +680,80 @@ export class Diagram {
 
 	// ── 書き換え ───────────────────────────────
 
-	private newContent(): string {
-		return this.tool?.kind === 'concept-map' ? '→ ' : '';
+	/** parentLine の下に足す項目の、最初の文字。concept map では「-> 」（親の概念から線を引く）。ただし空の根の下は、概念だけの行なので空 */
+	private newContent(parentLine: number | null): string {
+		if (this.family !== 'graph' || !this.tool) return '';
+		if (parentLine === this.tool.root.line && rootEditable(this.tool.root.content) === '') return '';
+		return '-> ';
+	}
+
+	private parentLineOf(line: number): number | null {
+		return (this.tool && nodeAtLine(this.tool.root, line)?.parent?.line) ?? null;
+	}
+
+	/**
+	 * Tab と Enter で何を足すか。tree と graph は Tab で子、Enter で兄弟。
+	 * matrix は、枠で Tab を押すとその枠に項目を足し、項目では Tab も Enter も同じ枠に項目を足す。
+	 * 根では、枠が4つに足りないときだけ Tab で枠を足す
+	 */
+	private nextAction(it: Item, key: 'tab' | 'enter'): 'child' | 'sibling' | null {
+		const fam = this.family;
+		if (fam !== 'matrix') {
+			if (key === 'tab') return 'child';
+			return it.isRoot ? null : 'sibling';
+		}
+		const tool = this.tool!;
+		const n = nodeAtLine(tool.root, it.lines[0]);
+		if (!n) return null;
+		if (n === tool.root) {
+			const m = matrixModel(tool);
+			return key === 'tab' && m.quadrants.some((q) => !q) ? 'child' : null;
+		}
+		if (axisOf(n.content)) return null;
+		if (n.parent === tool.root) return key === 'tab' ? 'child' : null; // 枠
+		return 'sibling'; // 項目
+	}
+
+	private addNext(it: Item, key: 'tab' | 'enter') {
+		const a = this.nextAction(it, key);
+		if (a === 'child') this.addChildTo(it);
+		else if (a === 'sibling') this.addSiblingTo(it);
 	}
 
 	private addChildTo(it: Item) {
 		const line = it.lines[0];
 		const expected = this.lines[line];
-		const c = this.newContent();
+		if (this.family === 'graph') {
+			this.host.apply((lines) => this.addLinkFrom(it, lines, null));
+			return;
+		}
+		const c = this.newContent(line);
 		this.host.apply((lines) => addChild(lines, line, expected, c));
+	}
+
+	/**
+	 * concept map で、it の概念から出る線を足す。it を概念として書いた行（概念だけの行か、線の先）があれば
+	 * その下に「-> 」を、なければ（線の元としてだけ出てくるなら）図の最後に「概念 -> 」を足す。
+	 * name は、書き換えたばかりの名前（まだ this.lines に入っていないとき）
+	 */
+	private addLinkFrom(it: Item, lines: string[], name: string | null): EditResult {
+		const tool = this.tool!;
+		const own = it.isRoot ? it.lines[0] : it.lines.find((l) => {
+			const c = parseLine(lines[l]).content;
+			const e = parseEdgeLine(c);
+			return e ? (name != null ? conceptKey(e.target) === conceptKey(name) : keyIn(e.target, l, 'target') === it.key) : true;
+		});
+		if (own != null) return addChild(lines, own, lines[own], '-> ');
+		const first = it.lines[0];
+		const text = name ?? conceptTextIn(parseLine(lines[first]).content, first, it.key);
+		const rl = tool.root.line;
+		return addChild(lines, rl, lines[rl], formatEdgeLine({ source: text, label: '', target: '', dir: 'forward' }));
 	}
 
 	private addSiblingTo(it: Item) {
 		const line = it.lines[0];
 		const expected = this.lines[line];
-		const c = this.newContent();
+		const c = this.newContent(this.parentLineOf(line));
 		this.host.apply((lines) => addSibling(lines, line, expected, c));
 	}
 
@@ -522,6 +766,15 @@ export class Diagram {
 			const nn = this.tool && nodeAtLine(this.tool.root, t.line);
 			return nn && nn.end - nn.line > 1;
 		});
+		if (this.family === 'graph') {
+			// その概念を書いた行と、その概念につながる線の行を消す。下の行は1段浅くして残す
+			const ls = new Set(it.lines);
+			for (const e of buildConceptGraph(this.tool!).edges) if (e.from === it.key || e.to === it.key) ls.add(e.line);
+			const tg = [...ls].map((l) => ({ line: l, expected: this.lines[l] }));
+			if (tg.length > 1 && !(await this.host.confirm(t().confirmDeleteLines(it.el.textContent ?? '', tg.length)))) return;
+			this.host.apply((lines) => ({ lines: removeLinesOnly(lines, tg), select: null }));
+			return;
+		}
 		if (targets.length > 1) {
 			if (!(await this.host.confirm(t().confirmDeleteMany(it.el.textContent ?? '', targets.length)))) return;
 		} else if (hasChildren) {
@@ -531,13 +784,11 @@ export class Diagram {
 	}
 
 	private async removeEdge(line: number) {
+		// 線の行だけを消す。下の行は1段浅くして残す
 		const n = this.tool && nodeAtLine(this.tool.root, line);
-		if (n && n.end - n.line > 1) {
-			if (!(await this.host.confirm(t().confirmDeleteEdgeTarget))) return;
-		}
 		const expected = this.lines[line];
 		const parentLine = n?.parent?.line ?? null;
-		this.host.apply((lines) => ({ lines: removeNode(lines, line, expected), select: parentLine }));
+		this.host.apply((lines) => ({ lines: removeLine(lines, line, expected), select: parentLine }));
 	}
 
 	/** 書き換えの入力欄。Enter で確定、Tab で確定して子を足す、Esc でやめる */
@@ -567,18 +818,20 @@ export class Diagram {
 		const onKey = (e: KeyboardEvent) => {
 			e.stopPropagation();
 			if (e.isComposing || e.keyCode === 229) return; // 日本語の変換中は確定しない
+			// 確定すると描き直され、次の項目の入力欄が開くことがある。そのときは図にフォーカスを戻さない
+			// （戻すと、開いたばかりの入力欄が閉じて、空の項目として消えてしまう）
 			if (e.key === 'Enter') {
 				e.preventDefault();
 				finish(read(), 'none');
-				this.focus();
+				if (!this.editing) this.focus();
 			} else if (e.key === 'Tab') {
 				e.preventDefault();
 				finish(read(), 'child');
-				this.focus();
+				if (!this.editing) this.focus();
 			} else if (e.key === 'Escape') {
 				e.preventDefault();
 				finish(null, 'none');
-				this.focus();
+				if (!this.editing) this.focus();
 			}
 		};
 		const onBlur = () => finish(read(), 'none');
@@ -592,7 +845,8 @@ export class Diagram {
 		const kind = tool.kind;
 		const primary = it.lines[0];
 		const content = parseLine(this.lines[primary]).content;
-		const initial = it.isRoot ? rootEditable(content) : kind === 'concept-map' ? splitArrow(content).concept : content;
+		const fam = familyOf(kind);
+		const initial = it.isRoot ? rootEditable(content) : fam === 'graph' ? conceptTextIn(content, primary, it.key) : content;
 		const snapshot = this.lines;
 		const parentLine = nodeAtLine(tool.root, primary)?.parent?.line ?? null;
 		this.setSelected({ type: 'node', key: it.key });
@@ -602,13 +856,13 @@ export class Diagram {
 				if (isNew && !initial) {
 					this.host.apply((lines) => ({ lines: removeNode(lines, primary, snapshot[primary]), select: parentLine }));
 				} else {
-					it.el.setText(displayText(it.isRoot ? rootEditable(content) : initial) || '　');
+					it.el.setText(this.labelOf(content, it.isRoot) || '　');
 				}
 				return;
 			}
 			if (text === '') {
 				if (isNew) this.host.apply((lines) => ({ lines: removeNode(lines, primary, snapshot[primary]), select: parentLine }));
-				else it.el.setText(displayText(initial) || '　');
+				else it.el.setText(this.labelOf(content, it.isRoot) || '　');
 				return;
 			}
 			this.host.apply((lines) => {
@@ -617,13 +871,17 @@ export class Diagram {
 					const c = parseLine(snapshot[l]).content;
 					let nc: string;
 					if (l === tool.start) nc = rootContent(text, kind);
-					else if (kind === 'concept-map') {
-						const p = splitArrow(c);
-						nc = joinArrow(p.label, text, p.arrow);
-					} else nc = text;
+					else if (fam === 'graph') nc = renameInLine(c, l, it.key, text);
+					else nc = text;
 					out = setContent(out, l, snapshot[l], nc);
 				}
-				if (next === 'child') return addChild(out, primary, out[primary], this.newContent());
+				if (next === 'child') {
+					// Tab で確定したときは、Tab を押したのと同じものを足す
+					const a = this.nextAction(it, 'tab');
+					if (a === 'child' && fam === 'graph') return this.addLinkFrom(it, out, text);
+					if (a === 'child') return addChild(out, primary, out[primary], this.newContent(primary));
+					if (a === 'sibling') return addSibling(out, primary, out[primary], this.newContent(this.parentLineOf(primary)));
+				}
 				return { lines: out, select: primary };
 			});
 		});
@@ -635,7 +893,8 @@ export class Diagram {
 		if (!e) return;
 		const snapshot = this.lines;
 		const content = parseLine(snapshot[line]).content;
-		const parts = splitArrow(content);
+		// 概念だけの行（親から引く、名前なしの線）は「-> 概念」として扱う
+		const parts = parseEdgeLine(content) ?? { source: '', label: '', target: content.trim(), dir: 'forward' as const };
 		this.setSelected({ type: 'edge', line });
 		e.el.removeClass('is-empty');
 		this.inlineEdit(e.el, parts.label, (text) => {
@@ -644,7 +903,7 @@ export class Diagram {
 				e.el.toggleClass('is-empty', !e.label);
 				return;
 			}
-			const nc = text ? joinArrow(text, parts.concept, parts.arrow || '→') : joinArrow('', parts.concept, parts.arrow);
+			const nc = formatEdgeLine({ ...parts, label: text });
 			this.host.apply((lines) => ({
 				lines: setContent(lines, line, snapshot[line], nc), select: line, part: 'label',
 			}));
@@ -660,8 +919,11 @@ export class Diagram {
 		let dragging = false;
 		let target: Item | null = null;
 		let ghost: SVGLineElement | null = null;
-		const kind = this.tool?.kind;
-		const canDrag = !(kind === 'issue-tree' && it.isRoot);
+		const fam = this.family;
+		const node = this.tool ? nodeAtLine(this.tool.root, it.lines[0]) : null;
+		// tree は根のほか全部、graph は全部、matrix は枠の中の項目だけ動かせる
+		const canDrag = fam === 'graph' || (fam === 'tree' && !it.isRoot)
+			|| (fam === 'matrix' && !!node && node.depth >= 2);
 
 		const toCanvas = (cx: number, cy: number) => {
 			const r = this.canvas.getBoundingClientRect();
@@ -674,7 +936,7 @@ export class Diagram {
 				dragging = true;
 				this.el.addClass('is-dragging');
 				it.el.addClass('is-drag-source');
-				ghost = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+				ghost = document.createElementNS(SVG_NS, 'line');
 				ghost.classList.add('op-ghost');
 				this.svg.appendChild(ghost);
 			}
@@ -683,7 +945,7 @@ export class Diagram {
 			ghost!.setAttribute('y1', String(it.y + it.h / 2));
 			ghost!.setAttribute('x2', String(p.x));
 			ghost!.setAttribute('y2', String(p.y));
-			const hit = (document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null)?.closest('.op-node') as HTMLElement | null;
+			const hit = (document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null)?.closest('.op-node, .op-quad') as HTMLElement | null;
 			const t = hit && this.canvas.contains(hit) ? this.items.get(hit.dataset.key ?? '') ?? null : null;
 			if (t !== target) {
 				target?.el.removeClass('is-drop-target');
@@ -711,18 +973,34 @@ export class Diagram {
 	}
 
 	private drop(src: Item, dst: Item) {
-		const kind = this.tool?.kind;
+		const fam = this.family;
 		const s = src.lines[0], d = dst.lines[0];
 		const se = this.lines[s], de = this.lines[d];
-		if (kind === 'issue-tree') {
+		if (fam === 'matrix') {
+			// 枠を移る：落とした先の枠の最後の項目にする
+			const tool = this.tool!;
+			const dn = nodeAtLine(tool.root, d);
+			const sn = nodeAtLine(tool.root, s);
+			const q = dn && quadrantOf(tool, dn);
+			if (!q || !sn || quadrantOf(tool, sn) === q) return;
+			const qe = this.lines[q.line];
+			this.host.apply((lines) => moveNode(lines, s, se, q.line, qe));
+			return;
+		}
+		if (fam === 'tree') {
 			// 付け替え：src を子ごと dst の最後の子へ
 			this.host.apply((lines) => moveNode(lines, s, se, d, de));
 		} else {
-			// つなぐ：src の下に「→ dst」を足す
-			const dc = parseLine(de).content;
-			const concept = dst.isRoot ? rootEditable(dc) : splitArrow(dc).concept;
+			// つなぐ：図の最後に「src -> dst」の1行を足し、関係の名前を書く
+			const tool = this.tool!;
+			const text = (it: Item) => {
+				const c = parseLine(this.lines[it.lines[0]]).content;
+				return it.isRoot ? rootEditable(c) : conceptTextIn(c, it.lines[0], it.key);
+			};
+			const rl = tool.root.line, re = this.lines[rl];
+			const nc = formatEdgeLine({ source: text(src), label: '', target: text(dst), dir: 'forward' });
 			this.host.apply((lines) => {
-				const r = addChild(lines, s, se, `→ ${concept}`);
+				const r = addChild(lines, rl, re, nc);
 				return { lines: r.lines, select: r.select, part: 'label', edit: true };
 			});
 		}

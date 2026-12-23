@@ -2,7 +2,7 @@
 
 English | [日本語](README.ja.md)
 
-Draws bullets tagged `#tool/issue-tree` or `#tool/concept-map` as diagrams. The bullets stay the source of truth: every edit you make in a diagram is written back as an edit to the bullets.
+Draws bullets tagged `#tool/issue-tree`, `#tool/concept-map` or `#tool/matrix` as diagrams. The bullets stay the source of truth: every edit you make in a diagram is written back as an edit to the bullets.
 
 ## Syntax
 
@@ -12,14 +12,35 @@ Draws bullets tagged `#tool/issue-tree` or `#tool/concept-map` as diagrams. The 
 		- Fewer new customers
 	- Lower spend per customer
 
-- Plant #tool/concept-map
-	- needs → Water          ← "relation → concept". -> also works
-		- contains → Oxygen   ← Water → Oxygen
-	- produces → Oxygen      ← concepts with the same name merge into one
-	- Sunlight               ← no arrow: an unlabeled edge
+- #tool/concept-map              ← one link per line
+	- Photosynthesis - (makes) -> Oxygen
+	- Respiration - (uses) -> Oxygen    ← same name, same concept: Oxygen has two parents
+	- Plant -> Sunlight             ← no relation name
+	- Predator <- (eats) - Prey     ← points back (Prey → Predator)
+	- Cat <- (likes) -> Dog         ← both ways. Also: A <-> B
+	- Sea - (borders) - Land        ← no direction. Also: A -- B
+	- Plant                         ← a concept with no link yet
+
+- #tool/concept-map              ← a causal loop: a relation of + or - is drawn as a sign
+	- Population - (+) -> Births
+	- Births - (+) -> Population
+	- Deaths - (-) -> Population
+
+- Tasks #tool/matrix
+	- x: Urgent → Not urgent ← axis names (optional)
+	- y: Important → Not important
+	- Do                     ← the first four other children are the quadrants:
+		- Finish the poster  ←   top left, top right, bottom left, bottom right
+	- Schedule
+	- Delegate
+	- Delete
 ```
 
-- Comment bullets (`- 💬 …`) are not drawn. They move together with their item
+Nesting is optional in a concept map. A line under a concept may leave out where its link starts, and the link then starts at that concept: `- (contains) -> Oxygen` or `-> Oxygen` under `- Water`, or just `- Oxygen` for an unnamed link. Arrows may also be written `→ ← ↔ —`; the diagram writes `-` and `->`, which are easy to type on any keyboard.
+
+The insert menu also has a causal loop template, a blank 2×2 matrix (four unnamed quadrants) and presets: Eisenhower matrix, impact–effort matrix and SWOT analysis.
+
+- Items starting with a word you list in the settings (for example `💬` for comments) are not drawn. They stay in the bullets and move together with their item
 - Block IDs at the end of a line (`^abc123`) are kept through edits
 
 ## Inserting a part
@@ -32,34 +53,45 @@ Inserting with `+` or a command shows the part as a diagram right away, ready fo
 
 ## Where diagrams appear
 
-- **In the editor**: put the cursor on an item and press **Cmd+Shift+D** (command "Toggle diagram / bullets"), or click the icon at the right end of a `#tool/…` line. The item and the lines under it turn into a diagram in place. "Back to bullets" in the diagram turns it back. Which parts are shown as diagrams is remembered per note while Obsidian is open
+- **In the editor**: put the cursor on an item and run the command "Toggle diagram / bullets" (assign a hotkey in Settings → Hotkeys; the plugin sets none by default), or click the icon at the right end of a `#tool/…` line. The item and the lines under it turn into a diagram in place. "Back to bullets" in the diagram turns it back. Which parts are shown as diagrams is remembered per note while Obsidian is open
 - **Reading view and hover preview**: drawn in place. Switch with "Show as bullets / Show as diagram"
 - **Side pane** (command "Open diagram pane"): the diagram of the open note. It follows the bullets as you type, and clicking an item moves the editor cursor to its line. Closed by default
 
-## Language
+## Settings
 
-Settings → Outline Parts → Language: Auto (follows Obsidian's display language), English or 日本語. This changes the words in diagrams, buttons and notices (open diagrams change when they are redrawn). Command names stay in English.
+- **Items to keep out of diagrams**: items starting with one of these words are not drawn, nor the lines under them. One per line
+- **Tag prefix**: the tag that marks a part. `tool` (the default) means `#tool/issue-tree`
+- **Language**: Auto (follows Obsidian's display language), English or 日本語. This changes the words in diagrams, buttons and notices (open diagrams change when they are redrawn). Command names stay in English
 
 ## Working in a diagram
 
 | Action | Issue tree | Concept map |
 |---|---|---|
 | Click | Select (in the side pane, also moves the editor cursor) | Same |
-| Tab / Enter | Add a child / add a sibling | Same (a new concept) |
+| Tab / Enter | Add a child / add a sibling | Add a link from the concept / add the next line |
 | F2, double-click | Rename | Rename the concept (on every line it appears) |
 | Double-click an edge label | — | Edit the relation |
-| Del | Delete with its children | Delete the concept (every line it appears on) |
-| Drag onto another item | Move under it | Connect them (adds `→ target`) |
+| Del | Delete with its children | Delete the lines that name the concept or link to it (lines under them stay) |
+| Drag onto another item | Move under it | Connect them (adds a line `source -> target`) |
 | Arrow keys | Move along the outline order | Same |
+
+In a 2×2 matrix, Tab on a quadrant adds an item to it, Tab or Enter on an item adds the next item, and dragging an item onto another quadrant moves it there.
+
+### When something is written wrong
+
+The diagram draws what it can, and a bar above it lists the lines to fix, with the reason. Click one to jump to the line. It catches a relation the diagram cannot read (`A - (makes) B`, so the whole line becomes one concept), an arrow with nothing at one end, and a fifth quadrant in a 2×2 matrix.
 
 When the note is open in an editor, edits go through the editor, so Cmd+Z undoes them (also while focus is in an in-editor diagram).
 
 ## Build and test
 
 ```
-npm run build      # main.js, manifest.json and styles.css into dist/
+npm run dev        # build into dist/ with a source map, and rebuild on changes
+npm run build      # release build (minified) of main.js, manifest.json and styles.css into dist/
 npm test           # tests for the edit functions
 npm run typecheck
 ```
+
+To release, run `npm version patch` (or minor/major) and push the tag. The GitHub workflow builds it and makes a draft release.
 
 `harness/index.html` is a page for trying the diagrams without Obsidian. Build it with `npm run harness` and open it with `python3 -m http.server`.
