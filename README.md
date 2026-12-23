@@ -84,6 +84,17 @@ Inserting with `+` or a command shows the part as a diagram right away, ready fo
 
 In a 2×2 matrix, Tab on a quadrant adds an item to it, Tab or Enter on an item adds the next item, and dragging an item onto another quadrant moves it there.
 
+### Reasons and objections (argument map)
+
+In an issue tree, start an item with `(+)` for a reason or `(-)` for an objection. Reasons get a blue mark and objections a red one. An objection with no `(-)` under it (no rebuttal yet) gets a dashed border, and a bar above the diagram lists these unanswered objections. Renaming an item in the diagram keeps its mark. The insert menu has an "Argument map" template.
+
+```
+- We should move to a four-day week #tool/issue-tree
+	- (+) Productivity went up in trials
+		- (-) Only in some industries
+	- (-) Customer support gets thinner   ← unanswered
+```
+
 ### Loops
 
 The diagram finds loops: paths that follow the arrows back to where they started (two-way links count both ways; undirected links do not count). Each loop gets a badge in its middle:

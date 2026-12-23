@@ -97,6 +97,13 @@
 .op-edge-label.is-plus { color: var(--color-blue); }
 .op-edge-label.is-minus { color: var(--color-red); }
 
+/* 根拠と反論 */
+.op-node.is-pro { border-left: 3px solid var(--color-blue); }
+.op-node.is-con { border-left: 3px solid var(--color-red); }
+.op-node.is-unanswered { border-style: dashed; border-color: var(--color-red); }
+.op-problems.is-note { background: rgba(var(--color-red-rgb), 0.06); }
+.op-problems.is-note .op-problems-title { color: var(--color-red); }
+
 /* Fishbone */
 .op-edge.op-fish-spine { stroke: var(--text-muted); stroke-width: 3; }
 .op-edge.op-fish-line { stroke: var(--text-muted); stroke-width: 2; }

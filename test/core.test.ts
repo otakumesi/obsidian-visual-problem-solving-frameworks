@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	findTools, flatten, displayText, buildConceptGraph, findLoops, parseEdgeLine, formatEdgeLine, renameInLine, nodeAtLine,
+	findTools, flatten, displayText, buildConceptGraph, findLoops, splitStance, unansweredObjections, parseEdgeLine, formatEdgeLine, renameInLine, nodeAtLine,
 	rootEditable, rootContent, parseLine, setHiddenPrefixes, setTagBase, familyOf,
 } from '../src/core/outline.ts';
 import { matrixModel, axisText, quadrantOf } from '../src/core/matrix.ts';
@@ -303,5 +303,22 @@ test('Fishbone は木の1つ。5 Whys は Issue tree のひな形で、1段ず�
 	assert.equal(five.kind, 'issue-tree');
 	assert.deepEqual(templateLines(five, '').map((l) => l.match(/^\t*/)![0].length), [0, 1, 2, 3, 4, 5]);
 	assert.deepEqual(parts().map((p) => p.id),
-		['issue-tree', 'concept-map', 'fishbone', 'matrix', 'five-whys', 'causal-loop', 'eisenhower', 'impact-effort', 'swot']);
+		['issue-tree', 'concept-map', 'fishbone', 'matrix', 'five-whys', 'argument-map', 'causal-loop', 'eisenhower', 'impact-effort', 'swot']);
+});
+
+test('Argument map: (+) と (-) を読み、反論への反論がない反論を、答えていない反論として挙げる', () => {
+	assert.deepEqual(splitStance('(+) 生産性が上がる'), { stance: '+', prefix: '(+) ', text: '生産性が上がる' });
+	assert.deepEqual(splitStance('（+）全角は印にしない').stance, null);
+	assert.equal(splitStance('(−)マイナス記号').stance, '-');
+	const { tools } = findTools([
+		'- 週4日勤務にすべき #tool/issue-tree',
+		'\t- (+) 生産性が上がった例がある',
+		'\t\t- (-) 業種が限られている',
+		'\t\t\t- (-) 事務職なら当てはまる',
+		'\t- (-) 顧客対応が手薄になる',
+		'\t\t- (+) 交代で休めば済む',
+		'\t- (-) 給与はどうするのか',
+		'\t\t- 💬 コメント',
+	]);
+	assert.deepEqual(unansweredObjections(tools[0]).map((n) => n.line), [3, 4, 6]);
 });

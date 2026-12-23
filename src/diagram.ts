@@ -1,7 +1,7 @@
 // 図を描き、図の上での操作を箇条書きの書き換えにして host に渡す。
 import { Graph, layout } from '@dagrejs/dagre';
 import {
-	type Tool, type OutlineNode, type Family, flatten, displayText, rootEditable, rootContent, parseEdgeLine, formatEdgeLine, renameInLine, conceptTextIn, keyIn, conceptKey, findLoops, type Problem,
+	type Tool, type OutlineNode, type Family, flatten, displayText, rootEditable, rootContent, parseEdgeLine, formatEdgeLine, renameInLine, conceptTextIn, keyIn, conceptKey, findLoops, splitStance, unansweredObjections, type Problem,
 	buildConceptGraph, nodeAtLine, parseLine, familyOf, KINDS,
 } from './core/outline.ts';
 import { matrixModel, axisOf, axisText, quadrantOf } from './core/matrix.ts';
@@ -117,6 +117,7 @@ export class Diagram {
 	private kindLabel!: HTMLElement;
 	private hintEl!: HTMLElement;
 	private problemsEl!: HTMLElement;
+	private notesEl!: HTMLElement;
 
 	/** 隠れていた図が見えるようになったら、本番の場所で測り直す */
 	onResize() {
@@ -136,7 +137,8 @@ export class Diagram {
 		this.kindLabel = this.toolbar.createSpan({ cls: 'op-kind' });
 		this.hintEl = this.toolbar.createSpan({ cls: 'op-hint' });
 		this.problemsEl = this.el.createDiv({ cls: 'op-problems' });
-		this.toolbar.after(this.problemsEl);
+		this.notesEl = this.el.createDiv({ cls: 'op-problems is-note' });
+		this.toolbar.after(this.problemsEl, this.notesEl);
 		const zoom = this.toolbar.createDiv({ cls: 'op-zoom' });
 		const btn = (text: string, title: string, f: () => void) => {
 			const b = zoom.createEl('button', { text, attr: { 'aria-label': title } });
@@ -205,6 +207,7 @@ export class Diagram {
 		this.kindLabel.setText(kindName(tool));
 		this.hintEl.setText(HINT[familyOf(tool.kind)]());
 		this.showProblems(buildProblems(tool));
+		this.showNotes('', []);
 		this.el.dataset.kind = tool.kind;
 		this.el.dataset.family = familyOf(tool.kind);
 		this.svg = document.createElementNS(SVG_NS, 'svg');
@@ -373,7 +376,17 @@ export class Diagram {
 
 	private buildTree(tool: Tool) {
 		const nodes = flatten(tool.root);
-		const els = nodes.map((n) => this.makeNodeEl(displayText(n.content), n === tool.root));
+		// (+) は根拠、(-) は反論として色を分け、答えていない反論に印を付ける
+		const unanswered = new Set(unansweredObjections(tool));
+		const els = nodes.map((n) => {
+			const st = n === tool.root ? null : splitStance(n.content);
+			const el = this.makeNodeEl(displayText(st ? st.text : n.content), n === tool.root);
+			if (st?.stance) el.addClass(st.stance === '+' ? 'is-pro' : 'is-con');
+			if (unanswered.has(n)) el.addClass('is-unanswered');
+			return el;
+		});
+		this.showNotes(unanswered.size ? t().unansweredTitle(unanswered.size) : '',
+			[...unanswered].map((n) => ({ line: n.line, msg: displayText(splitStance(n.content).text) })));
 		const sizes = this.measure(els);
 		const PAD = 16, HGAP = 48, VGAP = 10;
 
@@ -422,7 +435,9 @@ export class Diagram {
 			const a = byNode.get(n.parent)!, b = byNode.get(n)!;
 			const x1 = a.x + a.w, y1 = a.y + a.h / 2, x2 = b.x, y2 = b.y + b.h / 2;
 			const mx = (x1 + x2) / 2;
-			this.path(`M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`, false);
+			const p = this.path(`M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`, false);
+			const st = splitStance(n.content).stance;
+			if (st) p.classList.add(st === '+' ? 'is-plus' : 'is-minus');
 		}
 		this.setSize(maxX + PAD, maxY + PAD);
 	}
@@ -653,6 +668,7 @@ export class Diagram {
 			return displayText(e ? e.target : content);
 		}
 		if (this.family === 'matrix' && axisOf(content)) return axisText(content);
+		if (this.family === 'tree') return displayText(splitStance(content).text);
 		return displayText(content);
 	}
 
@@ -690,16 +706,28 @@ export class Diagram {
 
 	/** 書き方の崩れを、図の上に一覧で出す。押すと、その行へ */
 	private showProblems(ps: Problem[]) {
-		this.problemsEl.empty();
-		this.problemsEl.toggleClass('is-shown', ps.length > 0);
-		if (!ps.length) return;
 		const w = t();
-		this.problemsEl.createSpan({ cls: 'op-problems-title', text: w.problemsTitle(ps.length) });
-		for (const p of ps) {
-			const a = this.problemsEl.createEl('a', { cls: 'op-problem', text: w.problemLine(p.line + 1, w.problem[p.kind]) });
+		this.fillBar(this.problemsEl, w.problemsTitle(ps.length),
+			ps.map((p) => ({ line: p.line, text: w.problemLine(p.line + 1, w.problem[p.kind]) })));
+	}
+
+	/** 知らせ（崩れではないもの。答えていない反論など）の帯 */
+	private showNotes(title: string, xs: { line: number; msg: string }[]) {
+		const w = t();
+		this.fillBar(this.notesEl, title, xs.map((x) => ({ line: x.line, text: w.problemLine(x.line + 1, x.msg) })));
+	}
+
+	/** 図の上の帯に、行の一覧を出す。押すと、その行へ */
+	private fillBar(el: HTMLElement, title: string, xs: { line: number; text: string }[]) {
+		el.empty();
+		el.toggleClass('is-shown', xs.length > 0);
+		if (!xs.length) return;
+		el.createSpan({ cls: 'op-problems-title', text: title });
+		for (const x of xs) {
+			const a = el.createEl('a', { cls: 'op-problem', text: x.text });
 			a.addEventListener('click', (ev) => {
 				ev.preventDefault();
-				this.host.onSelectLine?.(p.line);
+				this.host.onSelectLine?.(x.line);
 			});
 		}
 	}
@@ -1005,7 +1033,8 @@ export class Diagram {
 		const primary = it.lines[0];
 		const content = parseLine(this.lines[primary]).content;
 		const fam = familyOf(kind);
-		const initial = it.isRoot ? rootEditable(content) : fam === 'graph' ? conceptTextIn(content, primary, it.key) : content;
+		const initial = it.isRoot ? rootEditable(content) : fam === 'graph' ? conceptTextIn(content, primary, it.key)
+			: fam === 'tree' ? splitStance(content).text : content;
 		const snapshot = this.lines;
 		const parentLine = nodeAtLine(tool.root, primary)?.parent?.line ?? null;
 		this.setSelected({ type: 'node', key: it.key });
@@ -1031,6 +1060,7 @@ export class Diagram {
 					let nc: string;
 					if (l === tool.start) nc = rootContent(text, kind);
 					else if (fam === 'graph') nc = renameInLine(c, l, it.key, text);
+					else if (fam === 'tree') nc = splitStance(c).prefix + text; // (+)・(-) の印は残す
 					else nc = text;
 					out = setContent(out, l, snapshot[l], nc);
 				}

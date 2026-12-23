@@ -404,6 +404,31 @@ export function buildConceptGraph(tool: Tool): ConceptGraph {
 	return { nodes: [...nodes.values()], edges, problems };
 }
 
+// ── 根拠と反論（Issue tree の Argument map の使い方） ─────────
+
+export interface Stance {
+	/** (+) は根拠、(-) は反論。印がなければ null */
+	stance: '+' | '-' | null;
+	/** 行の頭の印（後ろの空白も含む）。書き換えるときに、そのまま残す */
+	prefix: string;
+	text: string;
+}
+
+const STANCE_RE = /^\(\s*([+＋\-−－–])\s*\)\s*/;
+
+export function splitStance(content: string): Stance {
+	const m = STANCE_RE.exec(content);
+	if (!m) return { stance: null, prefix: '', text: content };
+	return { stance: signOf(m[1]), prefix: m[0], text: content.slice(m[0].length) };
+}
+
+/** 答えていない反論：(-) の項目で、その下に (-)（反論への反論）がないもの */
+export function unansweredObjections(tool: Tool): OutlineNode[] {
+	return flatten(tool.root).filter((n) => n !== tool.root
+		&& splitStance(n.content).stance === '-'
+		&& !n.children.some((c) => splitStance(c.content).stance === '-'));
+}
+
 // ── ループ ─────────────────────────────────
 
 export interface Loop {

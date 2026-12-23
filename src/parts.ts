@@ -29,6 +29,8 @@ export function parts(): Part[] {
 		// ここから下は、ひな形の入った型
 		{ id: 'five-whys', kind: 'issue-tree', name: '5 Whys', desc: s.fiveWhysDesc, icon: 'git-commit-vertical',
 			root: s.fiveWhysRoot, children: s.fiveWhysChildren },
+		{ id: 'argument-map', kind: 'issue-tree', name: 'Argument map', desc: s.argumentDesc, icon: 'scale',
+			root: s.argumentRoot, children: s.argumentChildren },
 		{ id: 'causal-loop', kind: 'concept-map', name: 'Causal loop', desc: s.causalLoopDesc, icon: 'repeat',
 			root: '', children: s.causalLoopChildren },
 		{ id: 'eisenhower', kind: 'matrix', name: s.eisenhowerName, desc: s.eisenhowerDesc, icon: 'layout-grid',
@@ -57,6 +59,7 @@ export const COMMAND_NAMES: Record<string, string> = {
 	'fishbone': 'Insert fishbone diagram',
 	'matrix': 'Insert blank 2×2 matrix',
 	'five-whys': 'Insert 5 whys',
+	'argument-map': 'Insert argument map',
 	'causal-loop': 'Insert causal loop diagram',
 	'eisenhower': 'Insert Eisenhower matrix',
 	'impact-effort': 'Insert impact–effort matrix',
