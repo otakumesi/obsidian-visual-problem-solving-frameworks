@@ -77,6 +77,16 @@ Inserting with `+` or a command shows the part as a diagram right away, ready fo
 
 In a 2×2 matrix, Tab on a quadrant adds an item to it, Tab or Enter on an item adds the next item, and dragging an item onto another quadrant moves it there.
 
+### Loops
+
+The diagram finds loops: paths that follow the arrows back to where they started (two-way links count both ways; undirected links do not count). Each loop gets a badge in its middle:
+
+- **R1, R2, …** a reinforcing loop: every link has a sign, and an even number of them are `-`
+- **B1, B2, …** a balancing loop: every link has a sign, and an odd number of them are `-`
+- **↻1, ↻2, …** a loop with at least one unsigned link
+
+Hover a badge to highlight its links and concepts; click it to keep them highlighted. Up to 30 loops are shown.
+
 ### When something is written wrong
 
 The diagram draws what it can, and a bar above it lists the lines to fix, with the reason. Click one to jump to the line. It catches a relation the diagram cannot read (`A - (makes) B`, so the whole line becomes one concept), an arrow with nothing at one end, and a fifth quadrant in a 2×2 matrix.

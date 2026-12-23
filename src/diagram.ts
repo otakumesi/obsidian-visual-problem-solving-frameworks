@@ -1,7 +1,7 @@
 // 図を描き、図の上での操作を箇条書きの書き換えにして host に渡す。
 import { Graph, layout } from '@dagrejs/dagre';
 import {
-	type Tool, type OutlineNode, type Family, flatten, displayText, rootEditable, rootContent, parseEdgeLine, formatEdgeLine, renameInLine, conceptTextIn, keyIn, conceptKey, type Problem,
+	type Tool, type OutlineNode, type Family, flatten, displayText, rootEditable, rootContent, parseEdgeLine, formatEdgeLine, renameInLine, conceptTextIn, keyIn, conceptKey, findLoops, type Problem,
 	buildConceptGraph, nodeAtLine, parseLine, familyOf, KINDS,
 } from './core/outline.ts';
 import { matrixModel, axisOf, axisText, quadrantOf } from './core/matrix.ts';
@@ -355,6 +355,7 @@ export class Diagram {
 			this.items.set(n.key, it);
 			this.placeEl(it);
 		});
+		const pathEls: SVGPathElement[] = [];
 		g.edges.forEach((e, i) => {
 			const ed = graph.edge({ v: e.from, w: e.to, name: String(e.line) }) as {
 				points: { x: number; y: number }[]; x?: number; y?: number;
@@ -370,6 +371,7 @@ export class Diagram {
 			const p = this.path(d, e.dir !== 'none');
 			if (e.dir === 'both') p.setAttribute('marker-start', `url(#${this.markerId})`);
 			if (e.sign) p.classList.add(e.sign === '+' ? 'is-plus' : 'is-minus');
+			pathEls.push(p);
 			const mid = pts[Math.floor(pts.length / 2)];
 			const lx = ed.x ?? mid.x, ly = ed.y ?? mid.y;
 			const el = edgeEls[i];
@@ -393,6 +395,59 @@ export class Diagram {
 		});
 		const gl = graph.graph() as { width?: number; height?: number };
 		this.setSize(gl.width ?? 0, gl.height ?? 0);
+		this.markLoops(g, pathEls);
+	}
+
+	/**
+	 * ループに印を付ける。ループの真ん中に R1（強め合う）・B1（釣り合う）・↻1（符号のない線を含む）を置き、
+	 * 印に触れると、そのループの線と概念を目立たせる。押すと、目立たせたままにする
+	 */
+	private markLoops(g: ReturnType<typeof buildConceptGraph>, pathEls: SVGPathElement[]) {
+		const loops = findLoops(g);
+		const w = t();
+		const count = { R: 0, B: 0, none: 0 };
+		const placed: { x: number; y: number }[] = [];
+		for (const loop of loops) {
+			const its = loop.nodes.map((k) => this.items.get(k)!).filter(Boolean);
+			if (!its.length) continue;
+			// ループの線の中ほどの点の平均に置く（輪の内側に来やすい）。測れなければ概念の真ん中
+			const mids = loop.edges.map((k) => {
+				const p = pathEls[k];
+				try {
+					const pt = p.getPointAtLength(p.getTotalLength() / 2);
+					return { x: pt.x, y: pt.y };
+				} catch {
+					return null;
+				}
+			}).filter((p): p is { x: number; y: number } => !!p);
+			const pts = mids.length ? mids : its.map((it) => ({ x: it.x + it.w / 2, y: it.y + it.h / 2 }));
+			const x = pts.reduce((a, p) => a + p.x, 0) / pts.length;
+			let y = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+			// 概念の箱や、ほかの印と重なるなら、少し下へずらす
+			const hits = () => placed.some((p) => Math.abs(p.x - x) < 28 && Math.abs(p.y - y) < 20)
+				|| [...this.items.values()].some((it) => x > it.x - 16 && x < it.x + it.w + 16 && y > it.y - 12 && y < it.y + it.h + 12);
+			for (let k = 0; k < 12 && hits(); k++) y += 10;
+			placed.push({ x, y });
+			const n = loop.polarity ? ++count[loop.polarity] : ++count.none;
+			const el = createDiv({ cls: 'op-loop' + (loop.polarity ? ` is-${loop.polarity}` : '') });
+			el.setText(`${loop.polarity ?? '↻'}${n}`);
+			const names = loop.nodes.map((k) => g.nodes.find((nd) => nd.key === k)?.label ?? k);
+			el.setAttribute('aria-label', `${w.loopKind[loop.polarity ?? 'none']}：${[...names, names[0]].join(' → ')}`);
+			el.title = el.getAttribute('aria-label')!;
+			el.style.left = `${x}px`;
+			el.style.top = `${y}px`;
+			this.canvas.appendChild(el);
+			const targets = [...loop.edges.map((k) => pathEls[k]), ...its.map((it) => it.el)];
+			const set = (cls: string, on: boolean) => targets.forEach((t2) => t2?.classList.toggle(cls, on));
+			el.addEventListener('mouseenter', () => set('is-loop', true));
+			el.addEventListener('mouseleave', () => set('is-loop', false));
+			el.addEventListener('pointerdown', (ev) => {
+				ev.stopPropagation();
+				const on = !el.classList.contains('is-pinned');
+				el.toggleClass('is-pinned', on);
+				set('is-loop-pinned', on);
+			});
+		}
 	}
 
 	/** 2×2 の表。上に根、その下に x 軸の名前、左に y 軸の名前、真ん中に4つの枠 */

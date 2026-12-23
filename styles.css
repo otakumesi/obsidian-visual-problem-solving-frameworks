@@ -97,6 +97,27 @@
 .op-edge-label.is-plus { color: var(--color-blue); }
 .op-edge-label.is-minus { color: var(--color-red); }
 
+/* ループの印 */
+.op-loop {
+	position: absolute;
+	transform: translate(-50%, -50%);
+	padding: 1px 6px;
+	border: 1.5px solid var(--text-faint);
+	border-radius: 999px;
+	background: var(--background-primary);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-semibold);
+	cursor: pointer;
+	user-select: none;
+	z-index: 1;
+}
+.op-loop.is-R { border-color: var(--color-blue); color: var(--color-blue); }
+.op-loop.is-B { border-color: var(--color-orange); color: var(--color-orange); }
+.op-loop.is-pinned { box-shadow: 0 0 0 2px var(--interactive-accent); }
+.op-edge.is-loop, .op-edge.is-loop-pinned { stroke: var(--interactive-accent); stroke-width: 3; }
+.op-node.is-loop, .op-node.is-loop-pinned { box-shadow: 0 0 0 2px var(--interactive-accent); }
+
 /* 書き方の崩れ */
 .op-problems { display: none; }
 .op-problems.is-shown {

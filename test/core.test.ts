@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	findTools, flatten, displayText, buildConceptGraph, parseEdgeLine, formatEdgeLine, renameInLine, nodeAtLine,
+	findTools, flatten, displayText, buildConceptGraph, findLoops, parseEdgeLine, formatEdgeLine, renameInLine, nodeAtLine,
 	rootEditable, rootContent, parseLine, setHiddenPrefixes, setTagBase,
 } from '../src/core/outline.ts';
 import { matrixModel, axisText, quadrantOf } from '../src/core/matrix.ts';
@@ -275,4 +275,21 @@ test('書き方の崩れを挙げる（図は描けるところまで描く）',
 test('1行だけ消すと、下の行は1段浅くなって残る。その行へのコメントは一緒に消える', () => {
 	const lines = ['- #tool/concept-map', '\t- A', '\t\t- 💬 x', '\t\t- -> B', '\t\t\t- -> C', '\t- D'];
 	assert.deepEqual(removeLine(lines, 1, lines[1]), ['- #tool/concept-map', '\t- -> B', '\t\t- -> C', '\t- D']);
+});
+
+test('ループを見つけ、強め合う（R）か釣り合う（B）かを決める', () => {
+	const loopsOf = (lines: string[]) => {
+		const g = buildConceptGraph(findTools(['- #tool/concept-map', ...lines.map((l) => '\t- ' + l)]).tools[0]);
+		return findLoops(g).map((l) => `${l.polarity}:${l.nodes.map((k) => g.nodes.find((n) => n.key === k)!.label).join('>')}`);
+	};
+	assert.deepEqual(loopsOf([
+		'人口 - (+) -> 出生数', '出生数 - (+) -> 人口', '人口 - (+) -> 死亡数', '死亡数 - (-) -> 人口',
+	]), ['R:人口>出生数', 'B:人口>死亡数']);
+	// 符号のない線があれば、種類は決めない。向きなしの線はたどらない。行き止まりはループではない
+	assert.deepEqual(loopsOf(['A -> B', 'B - (+) -> C', 'C - (-) -> A', 'C -- D', 'D -> E']), ['null:A>B>C']);
+	// 両向きの線1本は、行って戻るだけなのでループにしない。両向きの線3本の輪は1回だけ数える
+	assert.deepEqual(loopsOf(['A <-> B']), []);
+	assert.deepEqual(loopsOf(['A <-> B', 'B <-> C', 'C <-> A']), ['null:A>B>C']);
+	// 3つの輪が重なっていても、それぞれ数える
+	assert.deepEqual(loopsOf(['A -> B', 'B -> A', 'B -> C', 'C -> A']), ['null:A>B', 'null:A>B>C']);
 });

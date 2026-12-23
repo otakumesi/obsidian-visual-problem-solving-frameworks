@@ -403,6 +403,76 @@ export function buildConceptGraph(tool: Tool): ConceptGraph {
 	return { nodes: [...nodes.values()], edges, problems };
 }
 
+// ── ループ ─────────────────────────────────
+
+export interface Loop {
+	/** ループをつくる線（ConceptGraph.edges の番号）。たどる順 */
+	edges: number[];
+	/** たどる順の概念。先頭に戻って閉じる */
+	nodes: string[];
+	/**
+	 * 'R' は強め合うループ（- の線が偶数本）、'B' は釣り合うループ（奇数本）。
+	 * 符号のない線が1本でもあれば null
+	 */
+	polarity: 'R' | 'B' | null;
+}
+
+/**
+ * 向きのある線でたどって、元に戻るループを見つける。両向きの線はどちら向きにもたどり、向きなしの線はたどらない。
+ * 同じループは1回だけ数える（たどり始めを、ループの中でいちばん先に出てくる概念にそろえる）。多すぎるときは max で打ち切る
+ */
+export function findLoops(g: ConceptGraph, max = 30): Loop[] {
+	const order = new Map(g.nodes.map((n, i) => [n.key, i]));
+	const out = new Map<string, { edge: number; to: string }[]>();
+	const add = (from: string, to: string, edge: number) => {
+		const xs = out.get(from) ?? [];
+		xs.push({ edge, to });
+		out.set(from, xs);
+	};
+	g.edges.forEach((e, i) => {
+		if (e.dir === 'none') return;
+		add(e.from, e.to, i);
+		if (e.dir === 'both') add(e.to, e.from, i);
+	});
+	const loops: Loop[] = [];
+	const seen = new Set<string>();
+	for (const start of g.nodes) {
+		const s = order.get(start.key)!;
+		const path: string[] = [start.key];
+		const used: number[] = [];
+		const onPath = new Set([start.key]);
+		const dfs = (at: string) => {
+			for (const { edge, to } of out.get(at) ?? []) {
+				if (loops.length >= max) return;
+				// 両向きの線を、来た線でそのまま戻るのはループにしない
+				if (used.length && used[used.length - 1] === edge) continue;
+				if (to === start.key) {
+					const es = [...used, edge];
+					const signs = es.map((k) => g.edges[k].sign);
+					const polarity = signs.some((x) => !x) ? null : signs.filter((x) => x === '-').length % 2 ? 'B' : 'R';
+					// 両向きの線だけでできたループは、逆回りでも見つかるので、線の組で1回に
+					const id = [...es].sort((x, y) => x - y).join(',');
+					if (seen.has(id)) continue;
+					seen.add(id);
+					loops.push({ edges: es, nodes: [...path], polarity });
+					continue;
+				}
+				if (onPath.has(to) || order.get(to)! < s) continue;
+				onPath.add(to);
+				path.push(to);
+				used.push(edge);
+				dfs(to);
+				used.pop();
+				path.pop();
+				onPath.delete(to);
+			}
+		};
+		dfs(start.key);
+		if (loops.length >= max) break;
+	}
+	return loops;
+}
+
 /** 行の中の、key の概念を text に書き換える（両端とも当たれば両方） */
 export function renameInLine(content: string, line: number, key: string, text: string): string {
 	const e = parseEdgeLine(content);

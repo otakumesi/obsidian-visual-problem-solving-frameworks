@@ -70,6 +70,7 @@ const ja = {
 	swotRoot: '対象',
 	swotChildren: ['x: 役に立つ → 害になる', 'y: 内部 → 外部', '強み', '弱み', '機会', '脅威'],
 	missingQuadrant: '（枠がない）',
+	loopKind: { R: '強め合うループ', B: '釣り合うループ', none: 'ループ（符号のない線を含む）' },
 	problemsTitle: (n: number) => `書き方の崩れ ${n} 件：`,
 	problemLine: (line: number, msg: string) => `${line} 行目 ${msg}`,
 	problem: {
@@ -144,6 +145,7 @@ const en: Strings = {
 	swotRoot: 'Subject',
 	swotChildren: ['x: Helpful → Harmful', 'y: Internal → External', 'Strengths', 'Weaknesses', 'Opportunities', 'Threats'],
 	missingQuadrant: '(no quadrant)',
+	loopKind: { R: 'Reinforcing loop', B: 'Balancing loop', none: 'Loop (has unsigned links)' },
 	problemsTitle: (n: number) => `${n} line${n === 1 ? '' : 's'} to fix:`,
 	problemLine: (line: number, msg: string) => `line ${line}: ${msg}`,
 	problem: {
