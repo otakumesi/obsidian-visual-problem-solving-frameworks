@@ -60,11 +60,11 @@ export default class OutlinePartsPlugin extends Plugin {
 		await this.saveData(this.settings);
 	}
 
-	/** コマンドを登録する。言語を変えたときも呼び直して、名前を新しい言語にする（id が同じなのでキーの割り当ては残る） */
+	/** コマンドを登録する。名前は、/ で呼びやすいように言語の設定によらず英語にする（Obsidian が前に「Outline Parts:」を付ける） */
 	registerCommands() {
 		const cmOf = (ed: Editor) => (ed as Editor & { cm?: EditorView }).cm;
 		this.addCommand({
-			id: 'toggle-inline', name: t().cmdToggle,
+			id: 'toggle-inline', name: 'Toggle diagram / bullets',
 			hotkeys: [{ modifiers: ['Mod', 'Shift'], key: 'D' }],
 			editorCallback: (ed) => {
 				const cm = cmOf(ed);
@@ -72,7 +72,7 @@ export default class OutlinePartsPlugin extends Plugin {
 			},
 		});
 		this.addCommand({
-			id: 'insert-part', name: t().cmdInsertMenu,
+			id: 'insert-part', name: 'Insert part…',
 			editorCallback: (ed) => {
 				const cm = cmOf(ed);
 				if (!cm) return;
@@ -82,14 +82,14 @@ export default class OutlinePartsPlugin extends Plugin {
 		});
 		for (const part of parts()) {
 			this.addCommand({
-				id: `insert-${part.kind}`, name: t().cmdInsert(part.name),
+				id: `insert-${part.kind}`, name: `Insert ${part.name}`,
 				editorCallback: (ed) => {
 					const cm = cmOf(ed);
 					if (cm) insertPart(cm, part.kind);
 				},
 			});
 		}
-		this.addCommand({ id: 'open-view', name: t().cmdOpenView, callback: () => void this.openView() });
+		this.addCommand({ id: 'open-view', name: 'Open diagram pane', callback: () => void this.openView() });
 	}
 
 	async openView() {
@@ -118,14 +118,13 @@ class PartsSettingTab extends PluginSettingTab {
 			.setDesc(t().settingLangDesc)
 			.addDropdown((d) => d
 				.addOption('auto', t().langAuto)
-				.addOption('ja', t().langJa)
 				.addOption('en', t().langEn)
+				.addOption('ja', t().langJa)
 				.setValue(this.plugin.settings.language)
 				.onChange(async (v) => {
 					this.plugin.settings.language = v as LangSetting;
 					await this.plugin.saveSettings();
 					this.plugin.applyLanguage();
-					this.plugin.registerCommands();
 					this.display(); // 設定の画面も新しい言語で描き直す
 				}));
 	}

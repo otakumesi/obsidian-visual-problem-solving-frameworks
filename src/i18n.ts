@@ -42,11 +42,6 @@ const ja = {
 	// 編集画面のボタン
 	makeDiagram: (key: string) => `図にする（${key}）`,
 	insertPart: 'パーツを差し込む',
-	// コマンド
-	cmdToggle: 'パーツ: 図と箇条書きを切り替える',
-	cmdInsertMenu: 'パーツ: 差し込む（一覧から選ぶ）',
-	cmdInsert: (name: string) => `パーツ: ${name} を差し込む`,
-	cmdOpenView: 'パーツ: 図のペインを開く',
 	// ペイン
 	viewTitle: '図',
 	viewNoNote: 'ノートを開くと、ここに図が出ます。',
@@ -62,7 +57,7 @@ const ja = {
 	conceptMapChildren: ['関係 → 概念'],
 	// 設定
 	settingLang: '言語',
-	settingLangDesc: '図やコマンドの言葉。「自動」は Obsidian の表示言語に合わせる。コマンド名は切り替えるとすぐ変わり、開いている図は描き直したときに変わる',
+	settingLangDesc: '図・ボタン・お知らせの言葉。「自動」は Obsidian の表示言語に合わせる。開いている図は、描き直したときに変わる。コマンド名は、/ で呼びやすいように英語のまま',
 	langAuto: '自動',
 	langJa: '日本語',
 	langEn: 'English',
@@ -89,10 +84,6 @@ const en: Strings = {
 	noToolAtCursor: 'The item at the cursor has no #tool/issue-tree or #tool/concept-map tag',
 	makeDiagram: (key) => `Show as diagram (${key})`,
 	insertPart: 'Insert a part',
-	cmdToggle: 'Parts: Toggle diagram / bullets',
-	cmdInsertMenu: 'Parts: Insert (choose from list)',
-	cmdInsert: (name) => `Parts: Insert ${name}`,
-	cmdOpenView: 'Parts: Open diagram pane',
 	viewTitle: 'Diagram',
 	viewNoNote: 'Open a note to see its diagram here.',
 	viewNoTool: 'This note has no item tagged #tool/issue-tree or #tool/concept-map. '
@@ -105,7 +96,7 @@ const en: Strings = {
 	conceptMapRoot: 'Central concept',
 	conceptMapChildren: ['relation → concept'],
 	settingLang: 'Language',
-	settingLangDesc: 'Language for diagrams and commands. "Auto" follows Obsidian\'s display language. Command names change at once; open diagrams change when they are redrawn.',
+	settingLangDesc: 'Language for diagrams, buttons and notices. "Auto" follows Obsidian\'s display language. Open diagrams change when they are redrawn. Command names stay in English.',
 	langAuto: 'Auto',
 	langJa: '日本語',
 	langEn: 'English',

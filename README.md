@@ -1,63 +1,65 @@
-# Outline Parts（Obsidian プラグイン）
+# Outline Parts (Obsidian plugin)
 
-`#tool/issue-tree` か `#tool/concept-map` を付けた箇条書きを図にする。箇条書きが正本で、図での操作は箇条書きの書き換えになる。
+English | [日本語](README.ja.md)
 
-## 書き方
+Draws bullets tagged `#tool/issue-tree` or `#tool/concept-map` as diagrams. The bullets stay the source of truth: every edit you make in a diagram is written back as an edit to the bullets.
+
+## Syntax
 
 ```
-- 売上が落ちた理由 #tool/issue-tree
-	- 客数が減った
-		- 新規が減った
-	- 客単価が下がった
+- Why did sales drop? #tool/issue-tree
+	- Fewer customers
+		- Fewer new customers
+	- Lower spend per customer
 
-- 植物 #tool/concept-map
-	- 必要とする → 水        ← 「関係 → 概念」。矢印は -> でもよい
-		- 含む → 酸素         ← 水 → 酸素
-	- 作る → 酸素            ← 同じ名前の概念は1つにまとまる
-	- 日光                   ← 矢印なしは、ことばのない線
+- Plant #tool/concept-map
+	- needs → Water          ← "relation → concept". -> also works
+		- contains → Oxygen   ← Water → Oxygen
+	- produces → Oxygen      ← concepts with the same name merge into one
+	- Sunlight               ← no arrow: an unlabeled edge
 ```
 
-- コメント（`- 💬 …` で始まる項目）は図に出さない。項目を動かすと一緒に動く
-- 行末の `^abc123`（ブロックID）は、書き換えても残る
+- Comment bullets (`- 💬 …`) are not drawn. They move together with their item
+- Block IDs at the end of a line (`^abc123`) are kept through edits
 
-## 差し込む
+## Inserting a part
 
-- 空の項目（`- ` だけの行）にカーソルを置くと、行の右端に「+」が出る。押すとパーツを選べる
-- `/` のあとに「パーツ」と打つと、パーツのコマンドが出る（Obsidian の / コマンドを使う）
-- 項目の中で ` #tool/` と打つと、種類を補う。子がなければ、ひな形の子も足す
+- Put the cursor on an empty item (a line with only `- `) and a `+` appears at the right edge of the line. Click it to pick a part
+- Type `/` and then `parts` or `insert` to find the commands (uses Obsidian's slash commands; command names are always in English)
+- Inside an item, type ` #tool/` to complete the kind. If the item has no children yet, template children are added too
 
-「+」とコマンドで差し込むと、すぐ図になり、根の文字を書ける状態になる。
+Inserting with `+` or a command shows the part as a diagram right away, ready for you to type the root text.
 
-## 見る場所
+## Where diagrams appear
 
-- **編集画面の中**：項目にカーソルを置いて **Cmd+Shift+D**（コマンド「パーツ: 図と箇条書きを切り替える」）か、`#tool/…` の行の右端のアイコンを押すと、その項目と下の行がその場で図になる。図の「箇条書きに戻す」で戻る。図にした状態は、Obsidian を開いているあいだノートごとに覚える
-- **閲覧モード・ホバーのプレビュー**：その場で図になる。「箇条書きで見る／図で見る」で切り替える
-- **横のペイン**（コマンド「パーツ: 図のペインを開く」）：開いているノートの図。箇条書きを書くと図が変わり、図の項目を押すとエディタのカーソルがその行へ動く。普段は開かない
+- **In the editor**: put the cursor on an item and press **Cmd+Shift+D** (command "Toggle diagram / bullets"), or click the icon at the right end of a `#tool/…` line. The item and the lines under it turn into a diagram in place. "Back to bullets" in the diagram turns it back. Which parts are shown as diagrams is remembered per note while Obsidian is open
+- **Reading view and hover preview**: drawn in place. Switch with "Show as bullets / Show as diagram"
+- **Side pane** (command "Open diagram pane"): the diagram of the open note. It follows the bullets as you type, and clicking an item moves the editor cursor to its line. Closed by default
 
-## 言語
+## Language
 
-設定 → Outline Parts → 言語 で、日本語・English・自動（Obsidian の表示言語に合わせる）を選ぶ。コマンド名はすぐ変わり、開いている図は描き直したときに変わる。
+Settings → Outline Parts → Language: Auto (follows Obsidian's display language), English or 日本語. This changes the words in diagrams, buttons and notices (open diagrams change when they are redrawn). Command names stay in English.
 
-## 図での操作
+## Working in a diagram
 
-| 操作 | Issue tree | Concept map |
+| Action | Issue tree | Concept map |
 |---|---|---|
-| クリック | 選ぶ（エディタのカーソルも動く） | 同じ |
-| Tab / Enter | 子を足す / 兄弟を足す | 同じ（新しい概念） |
-| F2・ダブルクリック | 書き換える | 概念を書き換える（同じ概念の全部の行） |
-| 矢印のことばをダブルクリック | — | ことばを書き換える |
-| Del | 子ごと消す | 概念を消す（出てくる行の全部） |
-| ドラッグして別の項目へ | その下へ動かす | 線でつなぐ（`→ 相手` を足す） |
-| 矢印キー | 箇条書きの並びでたどる | 同じ |
+| Click | Select (in the side pane, also moves the editor cursor) | Same |
+| Tab / Enter | Add a child / add a sibling | Same (a new concept) |
+| F2, double-click | Rename | Rename the concept (on every line it appears) |
+| Double-click an edge label | — | Edit the relation |
+| Del | Delete with its children | Delete the concept (every line it appears on) |
+| Drag onto another item | Move under it | Connect them (adds `→ target`) |
+| Arrow keys | Move along the outline order | Same |
 
-エディタが開いていれば、エディタの書き換えとして入るので Cmd+Z で戻せる（編集画面の中の図にフォーカスがあるときも効く）。
+When the note is open in an editor, edits go through the editor, so Cmd+Z undoes them (also while focus is in an in-editor diagram).
 
-## 作る・試す
+## Build and test
 
 ```
-npm run build      # dist/ に main.js・manifest.json・styles.css
-npm test           # 書き換えの関数の試験
+npm run build      # main.js, manifest.json and styles.css into dist/
+npm test           # tests for the edit functions
 npm run typecheck
 ```
 
-`harness/index.html` は、Obsidian なしで図だけを試すページ。`npm run harness` で作り、`python3 -m http.server` で開く。
+`harness/index.html` is a page for trying the diagrams without Obsidian. Build it with `npm run harness` and open it with `python3 -m http.server`.

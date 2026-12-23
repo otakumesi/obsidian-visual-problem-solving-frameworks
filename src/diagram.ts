@@ -60,6 +60,11 @@ export class Diagram {
 	private scale = 1;
 	private size = { w: 0, h: 0 };
 	private markerId = `op-arrow-${++uid}`;
+	/** 見えていないところで測った（字体や幅が本番とずれうる）。見えたら測り直す */
+	private measuredHidden = false;
+	/** はみ出しを直すために描き直した回数。描き直しが続かないように */
+	private fixRuns = 0;
+	private lastCursor: number | null = null;
 
 	constructor(parent: HTMLElement, private host: DiagramHost, extraButtons?: (bar: HTMLElement) => void) {
 		this.el = parent.createDiv({ cls: 'op-diagram' });
@@ -70,6 +75,14 @@ export class Diagram {
 		this.canvas = this.sizer.createDiv({ cls: 'op-canvas' });
 		this.buildToolbar(extraButtons);
 		this.scroller.addEventListener('keydown', (e) => this.onKey(e));
+		// 隠れていた図が見えるようになったら、本番の場所で測り直す
+		new ResizeObserver(() => {
+			if (this.measuredHidden && this.isVisible()) this.relayout();
+		}).observe(this.el);
+		// 字体があとから読み込まれたら、測り直す
+		document.fonts?.addEventListener('loadingdone', () => {
+			if (this.isVisible()) this.relayout();
+		});
 		this.scroller.addEventListener('pointerdown', (e) => {
 			if (e.target === this.scroller || e.target === this.canvas || e.target === this.sizer) {
 				this.setSelected(null);
@@ -116,6 +129,30 @@ export class Diagram {
 		return this.editing;
 	}
 
+	private isVisible() {
+		return this.el.isConnected && this.el.getClientRects().length > 0;
+	}
+
+	/** 同じ中身で描き直す（選んでいるものとカーソルの印は保つ） */
+	private relayout() {
+		if (!this.tool || this.editing) return;
+		this.render(this.tool, this.lines, { cursorLine: this.lastCursor });
+	}
+
+	/** 描いたあと、箱から文字がはみ出していないか確かめ、はみ出していたら測り直す */
+	private checkOverflow() {
+		if (!this.isVisible()) return;
+		const over = Array.from(this.items.values()).some((it) =>
+			it.el.scrollWidth > it.el.clientWidth + 1 || it.el.scrollHeight > it.el.clientHeight + 1);
+		if (!over) {
+			this.fixRuns = 0;
+			return;
+		}
+		if (this.fixRuns >= 2) return;
+		this.fixRuns++;
+		window.requestAnimationFrame(() => this.relayout());
+	}
+
 	// ── 描く ─────────────────────────────────
 
 	render(tool: Tool, lines: string[], state: RenderState = {}) {
@@ -152,6 +189,7 @@ export class Diagram {
 			if (prevSel.type === 'edge' && this.edges.some((e) => e.line === prevSel.line)) this.setSelected(prevSel);
 		}
 		this.markCursor(state.cursorLine ?? null);
+		if (!state.edit) this.checkOverflow();
 		const sel = this.selected as Diagram['selected'];
 		if (state.edit && sel) {
 			this.focus();
@@ -171,7 +209,10 @@ export class Diagram {
 
 	/** 画面の外で大きさを測る（描く場所がまだ DOM に入っていなくても測れるように） */
 	private measure(els: HTMLElement[]): { w: number; h: number }[] {
-		const m = document.body.createDiv({ cls: 'op-diagram op-measure' });
+		// 見えていれば、図そのものの中で測る（字体や文字の折り返しの決まりが本番と同じになる）
+		const visible = this.isVisible();
+		this.measuredHidden = !visible;
+		const m = (visible ? this.el : document.body).createDiv({ cls: 'op-diagram op-measure' });
 		const c = m.createDiv({ cls: 'op-canvas' });
 		els.forEach((e) => c.appendChild(e));
 		const sizes = els.map((e) => {
@@ -377,6 +418,7 @@ export class Diagram {
 
 	/** エディタのカーソルがある項目に印を付ける */
 	markCursor(line: number | null) {
+		this.lastCursor = line;
 		this.canvas.querySelectorAll('.is-cursor').forEach((e) => e.removeClass('is-cursor'));
 		if (line == null || !this.tool) return;
 		const n = nodeAtLine(this.tool.root, line);
