@@ -4,6 +4,8 @@ English | [日本語](README.ja.md)
 
 Turns bullet lists into problem-solving frameworks, drawn as diagrams. It draws bullets tagged `#diagram/issue-tree`, `#diagram/fishbone`, `#diagram/funnel`, `#diagram/circles`, `#diagram/cycle`, `#diagram/concept-map` or `#diagram/matrix` as diagrams. The bullets stay the source of truth: every edit you make in a diagram is written back as an edit to the bullets.
 
+Requires Obsidian 1.13 or later, on desktop and mobile. From version 0.1.3 the settings use Obsidian's settings API from 1.13, so they appear in the settings search. If you are on an older Obsidian, version 0.1.2 still works from 1.8.7.
+
 **Issue tree** with reasons `(+)` and objections `(-)`; the unanswered objection is listed above the diagram
 
 ![Issue tree](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/issue-tree.png)
@@ -106,7 +108,7 @@ Inserting with `+` or a command shows the framework as a diagram right away, rea
 ## Settings
 
 - **Items to keep out of diagrams**: items starting with one of these words are not drawn, nor the lines under them. One per line. Empty by default
-- **Frameworks in menus**: turn frameworks on or off in the `+` menu, the `/` commands and `#diagram/` completion, and change their order with the arrows ("Reset order" brings back the default: each kind followed by its templates). Diagrams you have already written are still drawn
+- **Frameworks in menus**: turn frameworks on or off in the `+` menu, the `/` commands and `#diagram/` completion, and change their order by dragging (the "Reset order" button brings back the default: each kind followed by its templates). Diagrams you have already written are still drawn
 - **Tag prefix**: the tag that marks a framework. `diagram` (the default) means `#diagram/issue-tree`. Change it if `#diagram/` clashes with tags you already use
 - **Language**: Auto (follows Obsidian's display language), English or 日本語. This changes the words in diagrams, buttons and notices (open diagrams change when they are redrawn). Command names stay in English
 

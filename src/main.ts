@@ -1,4 +1,4 @@
-import { Plugin, PluginSettingTab, Setting, getLanguage, type App, type Editor } from 'obsidian';
+import { Plugin, PluginSettingTab, getLanguage, type App, type Editor, type SettingDefinitionItem } from 'obsidian';
 import { EditorView } from '@codemirror/view';
 import { PartsView, VIEW_TYPE } from './view.ts';
 import { disposeDiagrams } from './diagram.ts';
@@ -21,6 +21,10 @@ interface Settings {
 	partOrder: string[];
 }
 const DEFAULTS: Settings = { language: 'auto', hiddenPrefixes: [], tagBase: 'diagram', hiddenParts: [], partOrder: [] };
+
+function normalizeTagBase(v: string): string {
+	return v.trim().replace(/^#/, '').replace(/\/$/, '');
+}
 
 function appLanguage(): string {
 	return getLanguage();
@@ -134,83 +138,87 @@ class PartsSettingTab extends PluginSettingTab {
 		super(app, plugin);
 	}
 
-	display() {
-		const { containerEl } = this;
-		containerEl.empty();
-		new Setting(containerEl)
-			.setName(t().settingLang)
-			.setDesc(t().settingLangDesc)
-			.addDropdown((d) => d
-				.addOption('auto', t().langAuto)
-				.addOption('en', t().langEn)
-				.addOption('ja', t().langJa)
-				.setValue(this.plugin.settings.language)
-				.onChange(async (v) => {
-					this.plugin.settings.language = v as LangSetting;
-					await this.plugin.saveSettings();
-					this.plugin.applyLanguage();
-					this.display();
-				}));
-		new Setting(containerEl)
-			.setName(t().settingHidden)
-			.setDesc(t().settingHiddenDesc)
-			.addTextArea((a) => {
-				a.setValue(this.plugin.settings.hiddenPrefixes.join('\n'))
-					.onChange(async (v) => {
-						this.plugin.settings.hiddenPrefixes = v.split('\n').map((x) => x.trim()).filter((x) => x);
-						await this.plugin.saveSettings();
-						this.plugin.applyOutline();
-					});
-				a.inputEl.rows = 4;
-			});
-		new Setting(containerEl)
-			.setName(t().settingTag)
-			.setDesc(t().settingTagDesc)
-			.addText((x) => x
-				.setPlaceholder('diagram')
-				.setValue(this.plugin.settings.tagBase)
-				.onChange(async (v) => {
-					const base = v.trim().replace(/^#/, '').replace(/\/$/, '');
-					if (!TAG_BASE_RE.test(base)) return;
-					this.plugin.settings.tagBase = base;
-					await this.plugin.saveSettings();
-					this.plugin.applyOutline();
-				}));
-		new Setting(containerEl).setName(t().settingParts).setDesc(t().settingPartsDesc).setHeading()
-			.addButton((b) => b.setButtonText(t().settingPartsReset).onClick(async () => {
-				this.plugin.settings.partOrder = [];
-				await this.plugin.saveSettings();
-				this.plugin.applyOutline();
-				this.display();
-			}));
-		const ordered = allParts();
-		const move = async (i: number, d: number) => {
-			const ids = ordered.map((p) => p.id);
-			const j = i + d;
-			if (j < 0 || j >= ids.length) return;
-			[ids[i], ids[j]] = [ids[j], ids[i]];
-			this.plugin.settings.partOrder = ids;
+	private async save() {
+		await this.plugin.saveSettings();
+		this.plugin.applyOutline();
+	}
+
+	private async resetOrder() {
+		this.plugin.settings.partOrder = [];
+		await this.save();
+		this.update();
+	}
+
+	private async moveTo(from: number, to: number) {
+		const ids = allParts().map((p) => p.id);
+		if (to < 0 || to >= ids.length) return;
+		const [id] = ids.splice(from, 1);
+		ids.splice(to, 0, id);
+		this.plugin.settings.partOrder = ids;
+		await this.save();
+		this.update();
+	}
+
+	getSettingDefinitions(): SettingDefinitionItem[] {
+		const w = t();
+		return [
+			{
+				name: w.settingLang, desc: w.settingLangDesc,
+				control: { type: 'dropdown', key: 'language', options: { auto: w.langAuto, en: w.langEn, ja: w.langJa } },
+			},
+			{
+				name: w.settingHidden, desc: w.settingHiddenDesc,
+				control: { type: 'textarea', key: 'hiddenPrefixes', rows: 4 },
+			},
+			{
+				name: w.settingTag, desc: w.settingTagDesc,
+				control: {
+					type: 'text', key: 'tagBase', placeholder: 'diagram',
+					validate: (v: string) => (TAG_BASE_RE.test(normalizeTagBase(v)) ? undefined : w.settingTagInvalid),
+				},
+			},
+			{ name: w.settingParts, desc: w.settingPartsDesc },
+			{
+				type: 'list',
+				extraButtons: [(b) => b.setIcon('rotate-ccw').setTooltip(w.settingPartsReset).onClick(() => void this.resetOrder())],
+				onReorder: (from, to) => void this.moveTo(from, to),
+				items: allParts().map((p) => ({
+					id: p.id, name: p.name, desc: p.desc, aliases: [w.settingParts],
+					control: { type: 'toggle', key: `part:${p.id}` },
+				})),
+			},
+		];
+	}
+
+	getControlValue(key: string): unknown {
+		const s = this.plugin.settings;
+		if (key.startsWith('part:')) return !s.hiddenParts.includes(key.slice(5));
+		if (key === 'hiddenPrefixes') return s.hiddenPrefixes.join('\n');
+		if (key === 'language') return s.language;
+		if (key === 'tagBase') return s.tagBase;
+		return undefined;
+	}
+
+	async setControlValue(key: string, value: unknown): Promise<void> {
+		const s = this.plugin.settings;
+		if (key.startsWith('part:')) {
+			const hidden = new Set(s.hiddenParts);
+			if (value) hidden.delete(key.slice(5));
+			else hidden.add(key.slice(5));
+			s.hiddenParts = [...hidden];
+		} else if (key === 'hiddenPrefixes') {
+			s.hiddenPrefixes = String(value).split('\n').map((x) => x.trim()).filter((x) => x);
+		} else if (key === 'tagBase') {
+			const base = normalizeTagBase(String(value));
+			if (!TAG_BASE_RE.test(base)) return;
+			s.tagBase = base;
+		} else if (key === 'language') {
+			s.language = value as LangSetting;
 			await this.plugin.saveSettings();
-			this.plugin.applyOutline();
-			this.display();
-		};
-		ordered.forEach((part, i) => {
-			new Setting(containerEl)
-				.setName(part.name)
-				.setDesc(part.desc)
-				.addExtraButton((b) => b.setIcon('arrow-up').setTooltip(t().moveUp).setDisabled(i === 0).onClick(() => void move(i, -1)))
-				.addExtraButton((b) => b.setIcon('arrow-down').setTooltip(t().moveDown)
-					.setDisabled(i === ordered.length - 1).onClick(() => void move(i, 1)))
-				.addToggle((tg) => tg
-					.setValue(!this.plugin.settings.hiddenParts.includes(part.id))
-					.onChange(async (on) => {
-						const hidden = new Set(this.plugin.settings.hiddenParts);
-						if (on) hidden.delete(part.id);
-						else hidden.add(part.id);
-						this.plugin.settings.hiddenParts = [...hidden];
-						await this.plugin.saveSettings();
-						this.plugin.applyOutline();
-					}));
-		});
+			this.plugin.applyLanguage();
+			this.update();
+			return;
+		}
+		await this.save();
 	}
 }
