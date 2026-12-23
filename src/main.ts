@@ -26,7 +26,7 @@ const DEFAULTS: Settings = { language: 'auto', hiddenPrefixes: [], tagBase: 'dia
 function appLanguage(): string {
 	const get = (obsidian as unknown as { getLanguage?: () => string }).getLanguage;
 	if (typeof get === 'function') return get();
-	return window.localStorage.getItem('language') ?? 'en';
+	return obsidian.moment.locale() || 'en';
 }
 
 export default class OutlinePartsPlugin extends Plugin {

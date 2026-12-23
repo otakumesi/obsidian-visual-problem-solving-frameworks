@@ -50,6 +50,8 @@
 .op-node {
 	position: absolute;
 	box-sizing: border-box;
+	width: var(--op-w, auto);
+	height: var(--op-h, auto);
 	max-width: var(--op-node-max);
 	padding: 5px 10px;
 	border-radius: 6px;
@@ -78,8 +80,8 @@
 	color: var(--text-normal);
 	outline: none;
 	min-width: 8em;
-	width: max-content !important;
-	height: auto !important;
+	width: max-content;
+	height: auto;
 	z-index: 1;
 }
 .op-node.is-drag-source { opacity: 0.5; }
@@ -159,7 +161,7 @@
 	font-size: var(--font-ui-smaller);
 }
 .op-problems-title { color: var(--color-orange); font-weight: var(--font-semibold); }
-.op-problem { color: var(--text-muted); cursor: pointer; text-decoration: underline dotted; }
+.op-problem { color: var(--text-muted); cursor: pointer; border-bottom: 1px dotted currentColor; }
 .op-problem:hover { color: var(--text-normal); }
 .op-ghost { stroke: var(--interactive-accent); stroke-width: 1.5; stroke-dasharray: 4 3; }
 
@@ -190,8 +192,8 @@
 .op-measure .op-edge-label { transform: none; }
 
 .op-measure .op-canvas { width: 4000px; height: 10px; }
-.op-measure {
-	position: absolute !important;
+.op-diagram.op-measure {
+	position: absolute;
 	left: -10000px;
 	top: 0;
 	visibility: hidden;
@@ -254,7 +256,7 @@
 	font-size: var(--font-ui-smaller);
 }
 .op-diagram.is-dragging .op-quad.is-drop-target,
-.op-quad:has(.is-drop-target) { border-color: var(--color-green); }
+.op-quad.is-drop-into { border-color: var(--color-green); }
 .op-node.op-quad-title {
 	background: none;
 	border-color: transparent;

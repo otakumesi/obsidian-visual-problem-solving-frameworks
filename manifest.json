@@ -1,7 +1,7 @@
 {
 	"id": "visual-problem-solving-frameworks",
 	"name": "Visual Problem-Solving Frameworks",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"minAppVersion": "1.5.0",
 	"description": "Turn bullet lists into problem-solving frameworks (issue trees, concept maps with causal loops, fishbones, funnels, concentric circles, cycles and 2×2 matrices) and edit them from either the bullets or the diagram.",
 	"author": "otakumesi",

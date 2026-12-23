@@ -150,6 +150,8 @@ Hover a badge to highlight its links and concepts; click it to keep them highlig
 
 Write a concept as a whole link, such as `[[Oxygen]]` or `[[Oxygen|O2]]`, and it becomes the same concept in every concept map that links to the same note. Press **Other notes** in a concept map's toolbar to also draw the links that other notes' concept maps make to these concepts. They are dashed and can't be edited here; click one to open the note where it is written. Only the links that touch a shared concept are drawn, not the rest of the other map.
 
+To find them, the plugin reads the notes in your vault that carry the concept map tag, only while **Other notes** is on. Nothing leaves your vault: the plugin makes no network requests.
+
 ### When something is written wrong
 
 The diagram draws what it can, and a bar above it lists the lines to fix, with the reason. Click one to jump to the line. It catches a relation the diagram cannot read (`A - (makes) B`, so the whole line becomes one concept), an arrow with nothing at one end, and a fifth quadrant in a 2×2 matrix.

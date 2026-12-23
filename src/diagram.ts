@@ -10,6 +10,13 @@ import {
 import { t } from './i18n.ts';
 import { buildProblems } from './core/problems.ts';
 
+function markDrop(it: { el: HTMLElement } | null, on: boolean) {
+	if (!it) return;
+	it.el.toggleClass('is-drop-target', on);
+	const quad = it.el.parentElement?.closest('.op-quad');
+	if (quad instanceof HTMLElement) quad.toggleClass('is-drop-into', on);
+}
+
 function edgeName(e: { line: number; external?: ExternalRef }): string {
 	return e.external ? `${e.external.path}:${e.line}` : String(e.line);
 }
@@ -992,8 +999,8 @@ export class Diagram {
 		it.el.style.left = `${it.x}px`;
 		it.el.style.top = `${it.y}px`;
 
-		it.el.style.width = `${it.w}px`;
-		it.el.style.height = `${it.h}px`;
+		it.el.style.setProperty('--op-w', `${it.w}px`);
+		it.el.style.setProperty('--op-h', `${it.h}px`);
 		it.el.dataset.key = it.key;
 		this.canvas.appendChild(it.el);
 		if (it.external) {
@@ -1376,9 +1383,9 @@ export class Diagram {
 			const hit = (document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null)?.closest('.op-node:not(.is-external), .op-quad') as HTMLElement | null;
 			const t = hit && this.canvas.contains(hit) ? this.items.get(hit.dataset.key ?? '') ?? null : null;
 			if (t !== target) {
-				target?.el.removeClass('is-drop-target');
+				markDrop(target, false);
 				target = t && t !== it ? t : null;
-				target?.el.addClass('is-drop-target');
+				markDrop(target, true);
 			}
 		};
 		const onUp = () => {
@@ -1393,7 +1400,7 @@ export class Diagram {
 			this.el.removeClass('is-dragging');
 			it.el.removeClass('is-drag-source');
 			ghost?.remove();
-			target?.el.removeClass('is-drop-target');
+			markDrop(target, false);
 			if (target) this.drop(it, target);
 		};
 		window.addEventListener('pointermove', onMove);
