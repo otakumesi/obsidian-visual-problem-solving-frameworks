@@ -1,0 +1,9 @@
+{
+  "id": "outline-parts",
+  "name": "Outline Parts",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Draw #tool/issue-tree and #tool/concept-map bullets as diagrams, and edit them from either side.",
+  "author": "otakumesi",
+  "isDesktopOnly": false
+}

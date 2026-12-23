@@ -1,0 +1,4 @@
+node_modules/
+dist/
+harness/harness.js
+.DS_Store

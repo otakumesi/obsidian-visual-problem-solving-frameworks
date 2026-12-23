@@ -1,0 +1,173 @@
+/* Outline Parts */
+
+.op-diagram {
+	--op-node-max: 220px;
+	/* 測るとき（body の下）と描くとき（エディタの中）で字体をそろえる。ずれると項目の中で折り返す */
+	font-family: var(--font-interface);
+	font-weight: var(--font-normal, 400);
+	letter-spacing: normal;
+	line-height: 1.4;
+	font-size: var(--font-ui-small);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 8px;
+	background: var(--background-primary);
+	margin: 6px 0;
+}
+
+.op-toolbar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+	padding: 4px 8px;
+	border-bottom: 1px solid var(--background-modifier-border);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}
+.op-kind { font-weight: 600; color: var(--text-normal); }
+.op-hint { flex: 1; min-width: 0; color: var(--text-faint); }
+.op-zoom { display: flex; gap: 2px; }
+.op-toolbar button {
+	font-size: var(--font-ui-smaller);
+	padding: 2px 6px;
+	height: auto;
+}
+.op-picker { max-width: 14em; font-size: var(--font-ui-smaller); }
+
+.op-scroller {
+	position: relative;
+	overflow: auto;
+	max-height: 70vh;
+	outline: none;
+}
+.op-diagram.is-collapsed .op-scroller,
+.op-diagram.is-collapsed .op-hint,
+.op-diagram.is-collapsed .op-zoom { display: none; }
+.op-diagram.is-collapsed .op-toolbar { border-bottom: none; }
+
+.op-sizer { position: relative; }
+.op-canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.op-svg { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+
+.op-node {
+	position: absolute;
+	box-sizing: border-box;
+	max-width: var(--op-node-max);
+	padding: 5px 10px;
+	border-radius: 6px;
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary);
+	color: var(--text-normal);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	cursor: pointer;
+	user-select: none;
+}
+.op-node.is-root {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+	border-color: transparent;
+	font-weight: 600;
+}
+.op-node.is-empty { min-width: 3em; }
+.op-node.is-cursor { border-color: var(--text-accent); border-style: dashed; }
+.op-node.is-selected { box-shadow: 0 0 0 2px var(--interactive-accent); }
+.op-node.is-root.is-selected { box-shadow: 0 0 0 2px var(--background-primary), 0 0 0 4px var(--interactive-accent); }
+.op-node.is-editing {
+	user-select: text;
+	cursor: text;
+	background: var(--background-primary);
+	color: var(--text-normal);
+	outline: none;
+	min-width: 8em;
+	width: max-content !important;
+	height: auto !important;
+	z-index: 1;
+}
+.op-node.is-drag-source { opacity: 0.5; }
+.op-node.is-drop-target { box-shadow: 0 0 0 3px var(--color-green); }
+.op-diagram.is-dragging .op-node { cursor: grabbing; }
+
+.op-edge { fill: none; stroke: var(--text-faint); stroke-width: 1.5; }
+.op-arrowhead { fill: var(--text-faint); }
+.op-ghost { stroke: var(--interactive-accent); stroke-width: 1.5; stroke-dasharray: 4 3; }
+
+.op-edge-label {
+	position: absolute;
+	transform: translate(-50%, -50%);
+	padding: 0 4px;
+	border-radius: 4px;
+	background: var(--background-primary);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	white-space: nowrap;
+	cursor: pointer;
+	user-select: none;
+}
+.op-edge-label.is-empty {
+	width: 8px;
+	height: 8px;
+	padding: 0;
+	border-radius: 50%;
+	background: var(--background-modifier-border);
+	opacity: 0;
+}
+.op-edge-label.is-empty:hover,
+.op-edge-label.is-selected { opacity: 1; }
+.op-edge-label.is-selected { box-shadow: 0 0 0 2px var(--interactive-accent); }
+.op-edge-label.is-editing { user-select: text; cursor: text; outline: none; color: var(--text-normal); min-width: 4em; }
+.op-measure .op-edge-label { transform: none; }
+
+/* 大きさを測るための、画面の外の置き場。幅を広く取り、折り返しは max-width だけで決める */
+.op-measure .op-canvas { width: 4000px; height: 10px; }
+.op-measure {
+	position: absolute !important;
+	left: -10000px;
+	top: 0;
+	visibility: hidden;
+	border: none;
+	margin: 0;
+}
+
+/* 横のペイン */
+.op-pane { padding: 0; display: flex; flex-direction: column; }
+.op-pane .op-diagram { margin: 0; border: none; border-radius: 0; flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.op-pane .op-scroller { max-height: none; flex: 1; }
+.op-empty { padding: 16px; color: var(--text-muted); font-size: var(--font-ui-small); }
+
+/* 閲覧モード */
+.op-inline { margin-top: 4px; }
+.markdown-rendered .op-inline .op-node { line-height: 1.4; }
+
+/* 編集画面の中の図 */
+.op-live { padding: 2px 0; }
+.op-live .op-diagram { margin: 4px 0; }
+.op-live .op-scroller { max-height: 60vh; }
+
+/* 根の行の「図にする」ボタンと、空の項目の「+」ボタン */
+.op-root-btn, .op-add-btn {
+	display: inline-flex;
+	align-items: center;
+	margin-left: 0.5em;
+	color: var(--text-faint);
+	cursor: pointer;
+	vertical-align: middle;
+	user-select: none;
+}
+.op-root-btn svg { width: 14px; height: 14px; }
+.op-root-btn:hover, .op-add-btn:hover { color: var(--text-accent); }
+.op-add-btn {
+	/* 行の右端に寄せる。薄い枠の中に + だけ */
+	float: right;
+	margin-left: 0;
+	margin-top: 0.2em;
+	justify-content: center;
+	width: 1.4em;
+	height: 1.4em;
+	font-size: 1em;
+	line-height: 1;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 4px;
+}
+.op-add-btn:hover { border-color: var(--text-accent); }
+.op-suggest-desc { font-size: var(--font-ui-smaller); color: var(--text-muted); }

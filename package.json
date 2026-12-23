@@ -1,0 +1,29 @@
+{
+  "name": "obsidian-outline-parts",
+  "version": "1.0.0",
+  "description": "Obsidian plugin: draw tagged bullet trees as issue trees and concept maps, editable both ways",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "build": "node esbuild.config.mjs",
+    "test": "node --test test/core.test.ts",
+    "typecheck": "tsc --noEmit",
+    "harness": "esbuild harness/harness.ts --bundle --format=iife --outfile=harness/harness.js"
+  },
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.43.13",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "obsidian": "^1.16.0",
+    "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "@dagrejs/dagre": "^3.1.5"
+  },
+  "private": true
+}
