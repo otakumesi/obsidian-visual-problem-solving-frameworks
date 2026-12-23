@@ -111,6 +111,9 @@ export class Diagram {
 
 	private fixRuns = 0;
 	private lastCursor: number | null = null;
+	private picking: Item | null = null;
+	private actionsOpen = false;
+	private actionsEl: HTMLElement;
 
 	constructor(parent: HTMLElement, private host: DiagramHost, extraButtons?: (bar: HTMLElement) => void) {
 		this.el = parent.createDiv({ cls: 'op-diagram' });
@@ -119,11 +122,15 @@ export class Diagram {
 		this.scroller.tabIndex = 0;
 		this.sizer = this.scroller.createDiv({ cls: 'op-sizer' });
 		this.canvas = this.sizer.createDiv({ cls: 'op-canvas' });
+		this.actionsEl = this.sizer.createDiv({ cls: 'op-actions' });
+		this.actionsEl.hide();
+		this.actionsEl.addEventListener('pointerdown', (e) => e.stopPropagation());
 		this.buildToolbar(extraButtons);
 		this.scroller.addEventListener('keydown', (e) => this.onKey(e));
 		watch(this);
 		this.scroller.addEventListener('pointerdown', (e) => {
 			if (e.target === this.scroller || e.target === this.canvas || e.target === this.sizer) {
+				this.picking = null;
 				this.setSelected(null);
 				this.scroller.focus();
 			}
@@ -202,6 +209,7 @@ export class Diagram {
 		this.canvas.style.transform = `scale(${this.scale})`;
 		this.sizer.style.width = `${this.size.w * this.scale}px`;
 		this.sizer.style.height = `${this.size.h * this.scale}px`;
+		this.updateActions();
 	}
 
 	focus() {
@@ -237,6 +245,7 @@ export class Diagram {
 	render(tool: Tool, lines: string[], state: RenderState = {}) {
 		const prevSel = this.selected;
 		const prevKind = this.tool?.kind;
+		if (prevKind !== tool.kind || this.tool?.start !== tool.start) this.actionsOpen = false;
 		this.tool = tool;
 		this.lines = lines;
 		this.editing = false;
@@ -277,6 +286,8 @@ export class Diagram {
 			if (prevSel.type === 'node' && this.items.has(prevSel.key)) this.setSelected(prevSel);
 			if (prevSel.type === 'edge' && this.edges.some((e) => e.line === prevSel.line)) this.setSelected(prevSel);
 		}
+		if (this.picking) this.picking = this.items.get(this.picking.key) ?? null;
+		this.updateActions();
 		this.markCursor(state.cursorLine ?? null);
 		if (!state.edit) this.checkOverflow();
 		const sel = this.selected as Diagram['selected'];
@@ -775,6 +786,8 @@ export class Diagram {
 			el.addEventListener('pointerdown', (ev) => {
 				ev.stopPropagation();
 				if (this.editing) return;
+				this.picking = null;
+				this.actionsOpen = true;
 				this.setSelected({ type: 'edge', line: e.line });
 				this.host.onSelectLine?.(e.line);
 				this.focus();
@@ -896,9 +909,8 @@ export class Diagram {
 			box.addEventListener('pointerdown', (e) => {
 				if (e.target !== box || this.editing) return;
 				e.stopPropagation();
-				this.setSelected({ type: 'node', key: String(q.node.line) });
-				this.host.onSelectLine?.(q.node.line);
-				this.focus();
+				const title = this.items.get(String(q.node.line));
+				if (title) this.tapItem(title);
 			});
 			let cy = y + QPAD;
 			pos.set(q.title, { x: x + QPAD, y: cy });
@@ -1038,12 +1050,113 @@ export class Diagram {
 
 	private setSelected(sel: Diagram['selected']) {
 		this.selected = sel;
+		if (!sel) this.actionsOpen = false;
 		this.canvas.querySelectorAll('.is-selected').forEach((e) => e.removeClass('is-selected'));
-		if (!sel) return;
-		const el = sel.type === 'node' ? this.items.get(sel.key)?.el : this.edges.find((e) => e.line === sel.line)?.el;
-		if (!el) return;
-		el.addClass('is-selected');
-		this.scrollIntoView(el);
+		const el = !sel ? null
+			: sel.type === 'node' ? this.items.get(sel.key)?.el : this.edges.find((e) => e.line === sel.line)?.el;
+		if (el) {
+			el.addClass('is-selected');
+			this.scrollIntoView(el);
+		}
+		this.updateActions();
+	}
+
+	private tapItem(it: Item) {
+		this.actionsOpen = true;
+		const src = this.picking;
+		if (src) {
+			this.picking = null;
+			if (src.key !== it.key && this.items.has(src.key)) {
+				this.setSelected({ type: 'node', key: src.key });
+				this.drop(src, it);
+				return;
+			}
+		}
+		this.setSelected({ type: 'node', key: it.key });
+		this.host.onSelectLine?.(it.lines[0]);
+		this.focus();
+	}
+
+	private canMove(it: Item): boolean {
+		const fam = this.family;
+		const node = this.tool ? nodeAtLine(this.tool.root, it.lines[0]) : null;
+		return fam === 'graph' || (fam === 'tree' && !it.isRoot) || (fam === 'matrix' && !!node && node.depth >= 2);
+	}
+
+	private updateActions() {
+		const bar = this.actionsEl;
+		bar.empty();
+		this.sizer.style.height = `${this.size.h * this.scale}px`;
+		const sel = this.selected;
+		if (!this.actionsOpen || this.editing || !sel || !this.tool) {
+			bar.hide();
+			return;
+		}
+		const w = t();
+		const btn = (text: string, f: () => void, cls = '') => {
+			const b = bar.createEl('button', { text, cls });
+			b.addEventListener('click', (e) => {
+				e.stopPropagation();
+				f();
+			});
+		};
+		let anchor: { x: number; y: number; w: number; h: number } | null = null;
+		if (this.picking) {
+			const src = this.picking;
+			anchor = src;
+			const fam = this.family;
+			bar.createSpan({ cls: 'op-actions-note', text: fam === 'graph' ? w.pickConnect : fam === 'matrix' ? w.pickQuadrant : w.pickMove });
+			btn(w.actCancel, () => {
+				this.picking = null;
+				this.updateActions();
+			});
+		} else if (sel.type === 'edge') {
+			const e = this.edges.find((x) => x.line === sel.line);
+			if (!e) return bar.hide();
+			anchor = { x: parseFloat(e.el.style.left), y: parseFloat(e.el.style.top), w: e.el.offsetWidth, h: e.el.offsetHeight };
+			btn(w.actRename, () => this.startEditLabel(sel.line));
+			btn(w.actDelete, () => void this.removeEdge(sel.line), 'mod-warning');
+		} else {
+			const it = this.items.get(sel.key);
+			if (!it) return bar.hide();
+			anchor = it;
+			const fam = this.family;
+			const seen = new Set<string>();
+			for (const key of ['tab', 'enter'] as const) {
+				const a = this.nextAction(it, key);
+				if (!a) continue;
+				const label = fam === 'matrix' ? w.actItem : a === 'sibling' ? w.actSibling : fam === 'graph' ? w.actLink : w.actChild;
+				if (seen.has(label)) continue;
+				seen.add(label);
+				btn(label, () => this.addNext(it, key));
+			}
+			btn(w.actRename, () => this.startEditNode(it, false));
+			if (this.canMove(it)) {
+				btn(fam === 'graph' ? w.actConnect : w.actMove, () => {
+					this.picking = it;
+					this.updateActions();
+				});
+			}
+			if (!it.isRoot) btn(w.actDelete, () => void this.removeItem(it), 'mod-warning');
+		}
+		const arrow = bar.createSpan({ cls: 'op-actions-arrow' });
+		bar.show();
+		const s = this.scale;
+		const sh = this.size.h * s;
+		const bw = bar.offsetWidth, bh = bar.offsetHeight;
+		const view = this.scroller.scrollLeft;
+		const left = Math.max(view, Math.min(anchor.x * s, view + this.scroller.clientWidth - bw - 4));
+		const gap = 9;
+		const below = (anchor.y + anchor.h) * s + gap;
+		const above = anchor.y * s - bh - gap;
+		const isAbove = below + bh > sh && above >= 0;
+		const top = isAbove ? above : below;
+		bar.style.left = `${left}px`;
+		bar.style.top = `${top}px`;
+		bar.toggleClass('mod-top', isAbove);
+		const cx = (anchor.x + anchor.w / 2) * s - left;
+		arrow.style.left = `${Math.max(12, Math.min(bw - 12, cx))}px`;
+		if (top + bh + gap > sh) this.sizer.style.height = `${top + bh + gap}px`;
 	}
 
 	private scrollIntoView(el: HTMLElement) {
@@ -1080,6 +1193,7 @@ export class Diagram {
 		const edgeSel = this.selected?.type === 'edge' ? this.selected : null;
 		const key = e.key;
 		if (key === 'Escape') {
+			this.picking = null;
 			this.setSelected(null);
 			return;
 		}
@@ -1230,6 +1344,7 @@ export class Diagram {
 
 	private inlineEdit(el: HTMLElement, initial: string, done: (text: string | null, next: 'none' | 'child') => void) {
 		this.editing = true;
+		this.actionsEl.hide();
 		el.addClass('is-editing');
 		el.setText(initial);
 		el.contentEditable = 'plaintext-only';
@@ -1246,6 +1361,7 @@ export class Diagram {
 			el.contentEditable = 'false';
 			el.removeClass('is-editing');
 			this.editing = false;
+			this.updateActions();
 			el.removeEventListener('keydown', onKey);
 			el.removeEventListener('blur', onBlur);
 			done(text, next);
@@ -1353,11 +1469,7 @@ export class Diagram {
 		let dragging = false;
 		let target: Item | null = null;
 		let ghost: SVGLineElement | null = null;
-		const fam = this.family;
-		const node = this.tool ? nodeAtLine(this.tool.root, it.lines[0]) : null;
-
-		const canDrag = fam === 'graph' || (fam === 'tree' && !it.isRoot)
-			|| (fam === 'matrix' && !!node && node.depth >= 2);
+		const canDrag = e.pointerType === 'mouse' && this.canMove(it);
 
 		const toCanvas = (cx: number, cy: number) => {
 			const r = this.canvas.getBoundingClientRect();
@@ -1368,6 +1480,7 @@ export class Diagram {
 			if (!dragging && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 6) return;
 			if (!dragging) {
 				dragging = true;
+				this.actionsEl.hide();
 				this.el.addClass('is-dragging');
 				it.el.addClass('is-drag-source');
 				ghost = activeDocument.createElementNS(SVG_NS, 'line');
@@ -1390,10 +1503,9 @@ export class Diagram {
 		const onUp = () => {
 			window.removeEventListener('pointermove', onMove);
 			window.removeEventListener('pointerup', onUp);
+			window.removeEventListener('pointercancel', onCancel);
 			if (!dragging) {
-				this.setSelected({ type: 'node', key: it.key });
-				this.host.onSelectLine?.(it.lines[0]);
-				this.focus();
+				this.tapItem(it);
 				return;
 			}
 			this.el.removeClass('is-dragging');
@@ -1401,9 +1513,21 @@ export class Diagram {
 			ghost?.remove();
 			markDrop(target, false);
 			if (target) this.drop(it, target);
+			else this.updateActions();
+		};
+		const onCancel = () => {
+			window.removeEventListener('pointermove', onMove);
+			window.removeEventListener('pointerup', onUp);
+			window.removeEventListener('pointercancel', onCancel);
+			this.el.removeClass('is-dragging');
+			it.el.removeClass('is-drag-source');
+			ghost?.remove();
+			markDrop(target, false);
+			this.updateActions();
 		};
 		window.addEventListener('pointermove', onMove);
 		window.addEventListener('pointerup', onUp);
+		window.addEventListener('pointercancel', onCancel);
 	}
 
 	private drop(src: Item, dst: Item) {

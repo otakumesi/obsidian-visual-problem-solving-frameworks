@@ -126,6 +126,8 @@ Inserting with `+` or a command shows the framework as a diagram right away, rea
 
 In a 2×2 matrix, Tab on a quadrant adds an item to it, Tab or Enter on an item adds the next item, and dragging an item onto another quadrant moves it there.
 
+Click or tap an item and a small bubble of actions appears next to it: add a child or a sibling (or a link, or an item), rename, move (connect, in a concept map) and delete. To move, press Move and then click or tap the new parent, concept or quadrant. This is how you edit on a phone or tablet, where swiping scrolls the diagram as usual; with a mouse you can also drag.
+
 ### Reasons and objections (argument map)
 
 In an issue tree, start an item with `(+)` for a reason or `(-)` for an objection. Reasons get a blue mark and objections a red one. An objection to the main claim with no `(-)` under it (no rebuttal yet) gets a dashed border, and a bar above the diagram lists these unanswered objections. A `(-)` under an objection is a rebuttal: it argues for the main claim, so it is never listed itself. Renaming an item in the diagram keeps its mark. The insert menu has an "Argument map" template.
