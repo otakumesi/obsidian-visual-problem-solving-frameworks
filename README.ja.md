@@ -4,6 +4,28 @@
 
 問題解決のフレームワークを、箇条書きから図にして描く。`#diagram/issue-tree`・`#diagram/fishbone`・`#diagram/funnel`・`#diagram/circles`・`#diagram/cycle`・`#diagram/concept-map`・`#diagram/matrix` を付けた箇条書きを図にする。箇条書きが正本で、図での操作は箇条書きの書き換えになる。
 
+**Issue tree**：根拠 `(+)` と反論 `(-)` の印つき。答えていない反論を図の上に出す
+
+![Issue tree](docs/images/issue-tree.png)
+
+**Concept map**：因果ループ図として。R は強め合うループ、B は釣り合うループ
+
+![Concept map](docs/images/concept-map.png)
+
+**Fishbone**
+
+![Fishbone](docs/images/fishbone.png)
+
+**Funnel**：段ごとに、前の段から残った割合を出す
+
+![Funnel](docs/images/funnel.png)
+
+**2×2 matrix**（Eisenhower）
+
+![2×2 matrix](docs/images/matrix.png)
+
+画像は英語の設定で撮ったもの。
+
 ## 書き方
 
 ```
@@ -106,13 +128,14 @@
 
 ### 根拠と反論（Argument map）
 
-Issue tree で、項目の頭に `(+)` と書くと根拠、`(-)` と書くと反論になる。根拠には青、反論には赤の印が付く。下に `(-)`（反論への反論）がない反論は、まだ答えていない反論として点線で囲み、図の上の帯に一覧で出す。図で名前を書き換えても、印は残る。差し込みの一覧に「Argument map」のひな形がある。
+Issue tree で、項目の頭に `(+)` と書くと根拠、`(-)` と書くと反論になる。根拠には青、反論には赤の印が付く。主張への反論のうち、下に `(-)`（反論への反論）がないものは、まだ答えていない反論として点線で囲み、図の上の帯に一覧で出す。反論の下の `(-)` は反論への反論で、主張の側に立つので、それ自体は一覧に出さない。図で名前を書き換えても、印は残る。差し込みの一覧に「Argument map」のひな形がある。
 
 ```
 - 週4日勤務にすべき #diagram/issue-tree
 	- (+) 生産性が上がった例がある
-		- (-) 業種が限られている
-	- (-) 顧客対応が手薄になる      ← 答えていない反論
+		- (-) 業種が限られている        ← 答えていない反論
+	- (-) 顧客対応が手薄になる
+		- (-) 交代制で補える          ← 反論への反論なので、上の反論は答えてある
 ```
 
 ### ループ

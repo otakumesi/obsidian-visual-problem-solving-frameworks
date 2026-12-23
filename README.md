@@ -4,6 +4,26 @@ English | [日本語](README.ja.md)
 
 Turns bullet lists into problem-solving frameworks, drawn as diagrams. It draws bullets tagged `#diagram/issue-tree`, `#diagram/fishbone`, `#diagram/funnel`, `#diagram/circles`, `#diagram/cycle`, `#diagram/concept-map` or `#diagram/matrix` as diagrams. The bullets stay the source of truth: every edit you make in a diagram is written back as an edit to the bullets.
 
+**Issue tree** with reasons `(+)` and objections `(-)`; the unanswered objection is listed above the diagram
+
+![Issue tree](docs/images/issue-tree.png)
+
+**Concept map** as a causal loop diagram: R marks a reinforcing loop, B a balancing loop
+
+![Concept map](docs/images/concept-map.png)
+
+**Fishbone**
+
+![Fishbone](docs/images/fishbone.png)
+
+**Funnel** with the share kept from each stage to the next
+
+![Funnel](docs/images/funnel.png)
+
+**2×2 matrix** (Eisenhower)
+
+![2×2 matrix](docs/images/matrix.png)
+
 ## Syntax
 
 ```
@@ -106,13 +126,14 @@ In a 2×2 matrix, Tab on a quadrant adds an item to it, Tab or Enter on an item 
 
 ### Reasons and objections (argument map)
 
-In an issue tree, start an item with `(+)` for a reason or `(-)` for an objection. Reasons get a blue mark and objections a red one. An objection with no `(-)` under it (no rebuttal yet) gets a dashed border, and a bar above the diagram lists these unanswered objections. Renaming an item in the diagram keeps its mark. The insert menu has an "Argument map" template.
+In an issue tree, start an item with `(+)` for a reason or `(-)` for an objection. Reasons get a blue mark and objections a red one. An objection to the main claim with no `(-)` under it (no rebuttal yet) gets a dashed border, and a bar above the diagram lists these unanswered objections. A `(-)` under an objection is a rebuttal: it argues for the main claim, so it is never listed itself. Renaming an item in the diagram keeps its mark. The insert menu has an "Argument map" template.
 
 ```
 - We should move to a four-day week #diagram/issue-tree
 	- (+) Productivity went up in trials
-		- (-) Only in some industries
-	- (-) Customer support gets thinner   ← unanswered
+		- (-) Only in some industries   ← unanswered
+	- (-) Customer support gets thinner
+		- (-) Shifts can cover it       ← a rebuttal, so this objection is answered
 ```
 
 ### Loops

@@ -399,8 +399,14 @@ export function splitStance(content: string): Stance {
 }
 
 export function unansweredObjections(tool: Tool): OutlineNode[] {
+	const against = (n: OutlineNode | null): boolean => {
+		let odd = false;
+		for (let p = n; p && p !== tool.root; p = p.parent) if (splitStance(p.content).stance === '-') odd = !odd;
+		return odd;
+	};
 	return flatten(tool.root).filter((n) => n !== tool.root
 		&& splitStance(n.content).stance === '-'
+		&& against(n)
 		&& !n.children.some((c) => splitStance(c.content).stance === '-'));
 }
 

@@ -305,7 +305,7 @@ test('fishbone is a tree kind, and 5 Whys is an issue tree template one level de
 		['issue-tree', 'five-whys', 'argument-map', 'concept-map', 'causal-loop', 'fishbone', 'funnel', 'circles', 'cycle', 'matrix', 'eisenhower', 'impact-effort', 'swot']);
 });
 
-test('argument map: reads (+) and (-) and lists objections without a rebuttal', () => {
+test('argument map: reads (+) and (-) and lists objections to the claim without a rebuttal, never the rebuttals', () => {
 	assert.deepEqual(splitStance('(+) 生産性が上がる'), { stance: '+', prefix: '(+) ', text: '生産性が上がる' });
 	assert.deepEqual(splitStance('（+）全角は印にしない').stance, null);
 	assert.equal(splitStance('(−)マイナス記号').stance, '-');
@@ -319,7 +319,7 @@ test('argument map: reads (+) and (-) and lists objections without a rebuttal', 
 		'\t- (-) 給与はどうするのか',
 		'\t\t- 💬 コメント',
 	]);
-	assert.deepEqual(unansweredObjections(tools[0]).map((n) => n.line), [3, 4, 6]);
+	assert.deepEqual(unansweredObjections(tools[0]).map((n) => n.line), [4, 6]);
 });
 
 test('funnel: reads the last number of a stage and the share kept from the stage before', () => {
