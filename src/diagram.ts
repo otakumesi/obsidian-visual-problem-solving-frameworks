@@ -218,6 +218,7 @@ export class Diagram {
 		if (tool.kind === 'fishbone') this.buildFishbone(tool);
 		else if (tool.kind === 'funnel') this.buildFunnel(tool);
 		else if (tool.kind === 'circles') this.buildCircles(tool);
+		else if (tool.kind === 'cycle') this.buildCycle(tool);
 		else if (fam === 'tree') this.buildTree(tool);
 		else if (fam === 'graph') this.buildConcept(tool);
 		else this.buildMatrix(tool);
@@ -446,6 +447,73 @@ export class Diagram {
 		}
 		const { maxX, maxY } = this.placeAll(PAD);
 		this.setSize(Math.max(maxX, cx + R + PAD), Math.max(maxY, cy + R + PAD));
+	}
+
+	/**
+	 * 循環図。根が真ん中の題名、子が時計回りに円の上に並ぶ手順（12時から）、順に矢印で結び、最後から最初へ戻る。
+	 * 孫より下は、その手順の外側に添える
+	 */
+	private buildCycle(tool: Tool) {
+		const PAD = 16, GAP = 28, NOTE_GAP = 12, ITEM_GAP = 4, INDENT = 12;
+		const byNode = this.treeItems(tool, (n) => (n.depth >= 2 ? 'op-side-item' : null));
+		const head = byNode.get(tool.root)!;
+		const steps = tool.root.children;
+		const n = steps.length;
+		const sizes = steps.map((s) => byNode.get(s)!);
+		// 半径：箱が円の上で重ならず、真ん中の題名にもかからない大きさ
+		const around = sizes.reduce((a, it) => a + Math.max(it.w, it.h) + GAP, 0);
+		const biggest = Math.max(0, ...sizes.map((it) => Math.hypot(it.w, it.h) / 2));
+		const r = Math.max(70, around / (2 * Math.PI), head.w / 2 + biggest + GAP, n === 2 ? biggest * 2 + GAP : 0);
+		const angle = (i: number) => -Math.PI / 2 + (2 * Math.PI * i) / Math.max(n, 1);
+		// 円の向きに沿った、箱の半分の長さ（矢印を箱の縁から出すため）
+		const extentAlong = (it: Item, th: number) => Math.abs((it.w / 2) * Math.sin(th)) + Math.abs((it.h / 2) * Math.cos(th));
+		const extentOut = (it: Item, th: number) => Math.abs((it.w / 2) * Math.cos(th)) + Math.abs((it.h / 2) * Math.sin(th));
+
+		// 中心を (0, 0) として置き、最後にずらす
+		head.x = -head.w / 2;
+		head.y = -head.h / 2;
+		steps.forEach((s, i) => {
+			const it = byNode.get(s)!;
+			const th = angle(i);
+			it.x = r * Math.cos(th) - it.w / 2;
+			it.y = r * Math.sin(th) - it.h / 2;
+			// 補足：手順の外側に、上から積む
+			const notes = flatten(s).filter((d) => d !== s);
+			if (!notes.length) return;
+			const ax = (r + extentOut(it, th) + NOTE_GAP) * Math.cos(th);
+			const ay = (r + extentOut(it, th) + NOTE_GAP) * Math.sin(th);
+			const stackW = Math.max(...notes.map((d) => byNode.get(d)!.w + (d.depth - 2) * INDENT));
+			const stackH = notes.reduce((a, d) => a + byNode.get(d)!.h + ITEM_GAP, 0) - ITEM_GAP;
+			const c = Math.cos(th), sn = Math.sin(th);
+			const x0 = c > 0.35 ? ax : c < -0.35 ? ax - stackW : ax - stackW / 2;
+			let y = Math.abs(c) > 0.35 ? ay - stackH / 2 : sn > 0 ? ay : ay - stackH;
+			for (const d of notes) {
+				const di = byNode.get(d)!;
+				di.x = x0 + (d.depth - 2) * INDENT;
+				di.y = y;
+				y += di.h + ITEM_GAP;
+			}
+		});
+		const all = [...this.items.values()];
+		const minX = Math.min(-r, ...all.map((it) => it.x)), minY = Math.min(-r, ...all.map((it) => it.y));
+		const cx = PAD - minX, cy = PAD - minY;
+		for (const it of all) {
+			it.x += cx;
+			it.y += cy;
+		}
+		// 手順を結ぶ弧（時計回り）
+		if (n >= 2) {
+			steps.forEach((s, i) => {
+				const a = byNode.get(s)!, b = byNode.get(steps[(i + 1) % n])!;
+				const t1 = angle(i) + (extentAlong(a, angle(i)) + 6) / r;
+				let t2 = angle(i + 1) - (extentAlong(b, angle(i + 1)) + 8) / r;
+				if (t2 <= t1) t2 = t1 + 0.01;
+				const p = (th: number) => `${cx + r * Math.cos(th)} ${cy + r * Math.sin(th)}`;
+				this.path(`M ${p(t1)} A ${r} ${r} 0 ${t2 - t1 > Math.PI ? 1 : 0} 1 ${p(t2)}`, true);
+			});
+		}
+		const { maxX, maxY } = this.placeAll(PAD);
+		this.setSize(Math.max(maxX, cx + r + PAD), Math.max(maxY, cy + r + PAD));
 	}
 
 	private buildFishbone(tool: Tool) {
@@ -851,7 +919,7 @@ export class Diagram {
 		this.canvas.style.height = `${h}px`;
 		this.svg.setAttribute('width', String(w));
 		this.svg.setAttribute('height', String(h));
-		if (this.family === 'graph') {
+		if (this.family === 'graph' || this.tool?.kind === 'cycle') {
 			const defs = document.createElementNS(SVG_NS, 'defs');
 			const marker = document.createElementNS(SVG_NS, 'marker');
 			const attrs: Record<string, string> = {

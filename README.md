@@ -2,7 +2,7 @@
 
 English | [日本語](README.ja.md)
 
-Draws bullets tagged `#tool/issue-tree`, `#tool/fishbone`, `#tool/funnel`, `#tool/circles`, `#tool/concept-map` or `#tool/matrix` as diagrams. The bullets stay the source of truth: every edit you make in a diagram is written back as an edit to the bullets.
+Draws bullets tagged `#tool/issue-tree`, `#tool/fishbone`, `#tool/funnel`, `#tool/circles`, `#tool/cycle`, `#tool/concept-map` or `#tool/matrix` as diagrams. The bullets stay the source of truth: every edit you make in a diagram is written back as an edit to the bullets.
 
 ## Syntax
 
@@ -30,6 +30,13 @@ Draws bullets tagged `#tool/issue-tree`, `#tool/fishbone`, `#tool/funnel`, `#too
 		- My actions                 ← grandchildren are placed inside the ring
 	- Influence
 	- Concern
+
+- PDCA #tool/cycle               ← a cycle: the root sits in the middle
+	- Plan                       ← children go clockwise from the top, the last leads back to the first
+		- Set a goal             ← grandchildren are notes outside the step
+	- Do
+	- Check
+	- Act
 
 - #tool/concept-map              ← one link per line
 	- Photosynthesis - (makes) -> Oxygen

@@ -2,7 +2,7 @@
 
 [English](README.md) | 日本語
 
-`#tool/issue-tree`・`#tool/fishbone`・`#tool/funnel`・`#tool/circles`・`#tool/concept-map`・`#tool/matrix` を付けた箇条書きを図にする。箇条書きが正本で、図での操作は箇条書きの書き換えになる。
+`#tool/issue-tree`・`#tool/fishbone`・`#tool/funnel`・`#tool/circles`・`#tool/cycle`・`#tool/concept-map`・`#tool/matrix` を付けた箇条書きを図にする。箇条書きが正本で、図での操作は箇条書きの書き換えになる。
 
 ## 書き方
 
@@ -30,6 +30,13 @@
 		- 自分の行動             ← 孫は、その輪の中に置く
 	- 影響できる
 	- 変えられない
+
+- PDCA #tool/cycle               ← 循環図。根が真ん中の題名
+	- 計画                       ← 子が12時から時計回りに並び、最後から最初へ戻る
+		- 目標を決める           ← 孫は、手順の外側に添える
+	- 実行
+	- 評価
+	- 改善
 
 - #tool/concept-map              ← 1行に1本の線
 	- 光合成 - (作る) -> 酸素

@@ -43,6 +43,8 @@ export function allParts(): Part[] {
 			root: s.funnelRoot, children: s.funnelChildren },
 		{ id: 'circles', kind: 'circles', name: 'Concentric circles', desc: s.circlesDesc, icon: 'target',
 			root: s.circlesRoot, children: s.circlesChildren },
+		{ id: 'cycle', kind: 'cycle', name: 'Cycle', desc: s.cycleDesc, icon: 'refresh-cw',
+			root: s.cycleRoot, children: s.cycleChildren },
 		{ id: 'matrix', kind: 'matrix', name: s.blankMatrixName, desc: s.matrixDesc, icon: 'layout-grid',
 			root: s.matrixRoot, children: s.matrixChildren },
 		// ここから下は、ひな形の入った型
@@ -78,6 +80,7 @@ export const COMMAND_NAMES: Record<string, string> = {
 	'fishbone': 'Insert fishbone diagram',
 	'funnel': 'Insert funnel',
 	'circles': 'Insert concentric circles',
+	'cycle': 'Insert cycle diagram',
 	'matrix': 'Insert blank 2×2 matrix',
 	'five-whys': 'Insert 5 whys',
 	'argument-map': 'Insert argument map',

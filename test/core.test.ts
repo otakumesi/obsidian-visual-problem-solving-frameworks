@@ -303,7 +303,7 @@ test('Fishbone は木の1つ。5 Whys は Issue tree のひな形で、1段ず�
 	assert.equal(five.kind, 'issue-tree');
 	assert.deepEqual(templateLines(five, '').map((l) => l.match(/^\t*/)![0].length), [0, 1, 2, 3, 4, 5]);
 	assert.deepEqual(parts().map((p) => p.id),
-		['issue-tree', 'concept-map', 'fishbone', 'funnel', 'circles', 'matrix', 'five-whys', 'argument-map', 'causal-loop', 'eisenhower', 'impact-effort', 'swot']);
+		['issue-tree', 'concept-map', 'fishbone', 'funnel', 'circles', 'cycle', 'matrix', 'five-whys', 'argument-map', 'causal-loop', 'eisenhower', 'impact-effort', 'swot']);
 });
 
 test('Argument map: (+) と (-) を読み、反論への反論がない反論を、答えていない反論として挙げる', () => {
