@@ -1,4 +1,4 @@
-import { bareCountStages, buildConceptGraph, familyOf, type Problem, type Tool } from './outline.ts';
+import { buildConceptGraph, familyOf, type Problem, type Tool } from './outline.ts';
 import { matrixModel } from './matrix.ts';
 import { vennModel } from './venn.ts';
 
@@ -14,6 +14,5 @@ export function buildProblems(tool: Tool): Problem[] {
 			...m.dup.map((n) => ({ line: n.line, kind: 'dupSet' as const })),
 		].sort((a, b) => a.line - b.line);
 	}
-	if (tool.kind === 'funnel') return bareCountStages(tool).map((n) => ({ line: n.line, kind: 'bareCount' as const }));
 	return [];
 }

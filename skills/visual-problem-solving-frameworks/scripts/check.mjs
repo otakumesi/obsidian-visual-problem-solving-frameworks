@@ -266,12 +266,6 @@ function stageNumber(text) {
   const counts = [...displayText(text).matchAll(COUNT_RE_G)];
   return counts.length ? toNumber(counts[counts.length - 1][1]) : null;
 }
-function bareCountStages(tool) {
-  const stages = tool.root.children;
-  if (stages.some((s) => stageNumber(s.content) != null)) return [];
-  const bare = stages.filter((s) => /\d$/.test(displayText(s.content)));
-  return bare.length >= 2 ? bare : [];
-}
 function stageRates(stages) {
   const ns = stages.map(stageNumber);
   return ns.map((n, i) => i === 0 || n == null || ns[i - 1] == null || ns[i - 1] === 0 ? null : n / ns[i - 1]);
@@ -458,7 +452,6 @@ function buildProblems(tool) {
       ...m.dup.map((n) => ({ line: n.line, kind: "dupSet" }))
     ].sort((a, b) => a.line - b.line);
   }
-  if (tool.kind === "funnel") return bareCountStages(tool).map((n) => ({ line: n.line, kind: "bareCount" }));
   return [];
 }
 
@@ -552,8 +545,7 @@ var ja = {
     extraQuadrant: "\u8C61\u9650\u306F4\u3064\u307E\u3067\u30025\u3064\u76EE\u4EE5\u964D\u306F\u56F3\u306B\u8868\u793A\u3057\u3066\u3044\u307E\u305B\u3093",
     extraSet: "\u30D9\u30F3\u56F3\u306E\u96C6\u5408\u306F3\u3064\u307E\u3067\u30024\u3064\u76EE\u4EE5\u964D\u306F\u56F3\u306B\u8868\u793A\u3057\u3066\u3044\u307E\u305B\u3093",
     badOverlap: "\u91CD\u306A\u308A\u306F\u300CA && B\u300D\u306E\u5F62\u3067\u3001\u3053\u306E\u56F3\u306E\u96C6\u5408\u30922\u3064\u304B3\u3064\u66F8\u304F\u3002\u56F3\u306B\u306F\u8868\u793A\u3057\u3066\u3044\u307E\u305B\u3093",
-    dupSet: "\u540C\u3058\u540D\u524D\u306E\u96C6\u5408\u304C\u307B\u304B\u306B\u3082\u3042\u308B\u3002\u91CD\u306A\u308A\u304C\u3069\u3061\u3089\u3092\u6307\u3059\u304B\u66D6\u6627\u306A\u306E\u3067\u3001\u540D\u524D\u3092\u5909\u3048\u3066\u304F\u3060\u3055\u3044",
-    bareCount: "\u6BB5\u306E\u6570\u306F [1000] \u306E\u3088\u3046\u306B\u89D2\u62EC\u5F27\u3067\u56F2\u3080\u3002\u62EC\u5F27\u306E\u306A\u3044\u6570\u306F\u540D\u524D\u306E\u4E00\u90E8\u3068\u3057\u3066\u6271\u3044\u3001\u901A\u904E\u7387\u3092\u51FA\u3057\u3066\u3044\u307E\u305B\u3093"
+    dupSet: "\u540C\u3058\u540D\u524D\u306E\u96C6\u5408\u304C\u307B\u304B\u306B\u3082\u3042\u308B\u3002\u91CD\u306A\u308A\u304C\u3069\u3061\u3089\u3092\u6307\u3059\u304B\u66D6\u6627\u306A\u306E\u3067\u3001\u540D\u524D\u3092\u5909\u3048\u3066\u304F\u3060\u3055\u3044"
   },
   issueTreeDesc: "\u554F\u3044\u3092\u3001\u7B54\u3048\u306E\u5019\u88DC\u306B\u5206\u89E3\u3057\u3066\u3044\u304F\u6728\uFF08\u30ED\u30B8\u30C3\u30AF\u30C4\u30EA\u30FC\uFF09",
   issueTreeRoot: "\u554F\u3044",
@@ -686,8 +678,7 @@ var en = {
     extraQuadrant: "a matrix has four quadrants. The fifth and later are not shown",
     extraSet: "a Venn diagram has up to three sets. The fourth and later are not shown",
     badOverlap: `write an overlap as "A && B", naming two or three of this diagram's sets. It is not shown`,
-    dupSet: "another set has the same name, so it is hard to tell which one an overlap means. Rename one of them",
-    bareCount: "write a stage's count in square brackets, like [1000]. A number without brackets is part of the name, so no share is shown"
+    dupSet: "another set has the same name, so it is hard to tell which one an overlap means. Rename one of them"
   },
   issueTreeDesc: "Break a question down into possible answers (a logic tree)",
   issueTreeRoot: "Question",

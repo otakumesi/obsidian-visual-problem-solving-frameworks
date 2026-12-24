@@ -90,7 +90,7 @@ The root is the effect (the problem). Its children are categories of cause, such
 
 ### Funnel
 
-Each child of the root is one stage. Write each stage's count in square brackets (`Kept after abstracts [120]`): the plugin shows the share kept from the previous stage, and draws the count without the brackets. Write counts, not percentages. A number without brackets, such as a year, is only part of the stage name and is never read as a count. When an existing funnel still writes bare counts at the end of its stages (older versions read those), put them in brackets: the checker flags such stages.
+Each child of the root is one stage. Write each stage's count in square brackets (`Kept after abstracts [120]`): the plugin shows the share kept from the previous stage, and draws the count without the brackets. Write counts, not percentages. A number without brackets, such as a year, is only part of the stage name and is never read as a count. When an existing funnel still writes bare counts at the end of its stages (versions before 0.4.2 read those), it shows no shares until you put them in brackets.
 
 ### Concentric circles and cycle
 

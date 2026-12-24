@@ -433,13 +433,9 @@ test('funnel: only a count in square brackets is read, and the share kept from t
 	assert.deepEqual(stageRates(['見つかった [1000]', '抄録 [120]', '数なし', '本文 [25]']), [null, 0.12, null, null]);
 });
 
-test('funnel: stages that still end in a bare count are flagged, unless the funnel uses brackets', () => {
-	const old = findTools(['- F #diagram/funnel', '  - Found 1000', '    - Scopus 2', '  - Kept 120', '  - Done']).tools[0];
-	assert.deepEqual(buildProblems(old).map((p) => [p.line, p.kind]), [[1, 'bareCount'], [3, 'bareCount']]);
-	const ok = findTools(['- F #diagram/funnel', '  - Found [1000]', '  - Since 2024', '  - Kept 2025']).tools[0];
-	assert.deepEqual(buildProblems(ok), []);
-	const one = findTools(['- F #diagram/funnel', '  - Papers from 2024', '  - Read']).tools[0];
-	assert.deepEqual(buildProblems(one), []);
+test('funnel: numbers without brackets, such as years, raise no problem', () => {
+	const t = findTools(['- F #diagram/funnel', '  - Papers from 2023', '  - Papers from 2024']).tools[0];
+	assert.deepEqual(buildProblems(t), []);
 });
 
 test('funnel: a count in square brackets wins over other numbers and is drawn without them', () => {

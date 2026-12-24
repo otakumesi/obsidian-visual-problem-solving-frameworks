@@ -258,7 +258,7 @@ To find them, and only while **Other notes** is on, the plugin reads the notes i
 
 ### When something is written wrong
 
-The diagram draws what it can, and a bar above it lists the lines to fix, with the reason. Click one to jump to the line. It catches relations it can't read (`A - (makes) B` becomes a single concept), arrows missing one end, a fifth quadrant in a 2×2 matrix, a fourth set in a Venn diagram, an overlap that doesn't name two or three of the sets, and funnel counts written without square brackets.
+The diagram draws what it can, and a bar above it lists the lines to fix, with the reason. Click one to jump to the line. It catches relations it can't read (`A - (makes) B` becomes a single concept), arrows missing one end, a fifth quadrant in a 2×2 matrix, a fourth set in a Venn diagram, and an overlap that doesn't name two or three of the sets.
 
 When the note is open in an editor, diagram edits go through the editor, so Cmd+Z undoes them, even while the focus is in a diagram inside the editor.
 
