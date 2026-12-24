@@ -89,6 +89,23 @@
 
 ![2×2 matrix](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/matrix.png)
 
+**Venn diagram**（ベン図）：2つの選択肢を比べる。両方に当てはまる項目は重なりに入れる
+
+```
+- Job offers #diagram/venn
+  - Company A
+    - Higher pay
+    - Near home
+  - Company B
+    - Remote work
+    - Four-day week
+  - Company A && Company B
+    - Great product
+    - Good team
+```
+
+![Venn diagram](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/venn.png)
+
 画像は英語の設定で撮ったもの。箇条書きの例も、画像に合わせて英語で書いている。
 
 ## 書き方

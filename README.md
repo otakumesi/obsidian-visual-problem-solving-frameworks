@@ -89,6 +89,23 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
 
 ![2×2 matrix](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/matrix.png)
 
+**Venn diagram** comparing two options: items under both sets go in the overlap
+
+```
+- Job offers #diagram/venn
+  - Company A
+    - Higher pay
+    - Near home
+  - Company B
+    - Remote work
+    - Four-day week
+  - Company A && Company B
+    - Great product
+    - Good team
+```
+
+![Venn diagram](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/venn.png)
+
 ## Syntax
 
 ```
