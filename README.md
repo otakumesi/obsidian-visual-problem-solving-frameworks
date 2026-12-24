@@ -2,7 +2,7 @@
 
 English | [日本語](README.ja.md)
 
-An Obsidian plugin that turns a bullet list into a diagram, right in your note. Add a tag such as `#diagram/issue-tree` to a bullet, and it becomes an issue tree, fishbone, funnel, concentric circles, cycle, concept map (which also makes causal loop diagrams) or 2×2 matrix.
+An Obsidian plugin that turns a bullet list into a diagram, right in your note. Add a tag such as `#diagram/issue-tree` to a bullet, and it becomes an issue tree, fishbone, funnel, concentric circles, cycle, concept map (which also makes causal loop diagrams), 2×2 matrix or Venn diagram.
 
 You can edit a diagram by clicking and typing, and every edit is written back to the bullets. The bullets stay the source of truth: nothing else is saved in your note, so without the plugin it still reads as an ordinary list.
 
@@ -145,11 +145,21 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
   - Schedule
   - Delegate
   - Delete
+
+- Job offers #diagram/venn   ← children are two or three sets, and their overlaps
+  - Company A
+    - Higher pay             ← items under a set are in that set only
+  - Company B
+    - Remote work
+  - Company A && Company B
+    - Room to decide         ← an overlap joins the set names with &&
 ```
+
+A Venn overlap can also join the names with `∩` instead of `&&`, with a space on each side (full-width `＆＆` also works). A set name may contain `&` or `＆`, such as `R&D` or `Research ＆ Development`.
 
 Concept map lines don't have to be nested, but nesting saves typing: a line under a concept can leave out the start of its link, which then starts from that concept: `- (contains) -> Oxygen` or `-> Oxygen` under `- Water`, or just `- Oxygen` for an unnamed link. You can also write arrows as `→ ← ↔ —` and brackets as full-width `（ ）`. Lines added from the diagram use `-`, `->` and `( )`, which are easy to type on any keyboard.
 
-The insert menu also has a 5 Whys template (an issue tree that goes one level deeper per "why?"), a causal loop template, a blank 2×2 matrix (four unnamed quadrants) and presets: Eisenhower matrix, impact–effort matrix and SWOT analysis.
+The insert menu also has a 5 Whys template (an issue tree that goes one level deeper per "why?"), a causal loop template, a blank 2×2 matrix (four unnamed quadrants) and presets: Eisenhower matrix, impact–effort matrix and SWOT analysis. For Venn diagrams there are two templates: two sets with their overlap, and three sets.
 
 - Items starting with a word you list in the settings are not drawn. Use this for lines that belong in the bullets but not in the picture, such as comments from other people or tools (for example, items starting with `💬`). They stay in the bullets and move with the item they belong to
 - Block IDs at the end of a line (`^abc123`) survive edits
@@ -190,6 +200,8 @@ When you insert with `+` or a command, the framework appears as a diagram right 
 
 In a 2×2 matrix, Tab on a quadrant adds an item to it, Tab or Enter on an item adds the next item, and dragging an item onto another quadrant moves it there.
 
+In a Venn diagram, Tab on a set or an overlap adds an item to it, and Tab on the title adds a set (up to three). To add an item to an overlap that has no bullet yet, tap that overlap and press + Item; it adds the `A && B` bullet with the item. Drag an item into another region, or press Move and tap the region, to move it there. Moving it into an overlap that has no bullet yet adds one, such as `A && B`. Renaming a set also renames it in its overlaps.
+
 Click or tap an item and a small bubble of actions appears next to it: add a child or a sibling (in a concept map, a link or the next line), rename, move (connect, in a concept map) and delete. To move, press Move and then click or tap the new parent, concept or quadrant. This is how you edit on a phone or tablet, where swiping scrolls the diagram as usual; with a mouse you can also drag.
 
 The [Outliner](https://github.com/vslinko/obsidian-outliner) plugin pairs well with this one: it lets you reshape the bullets themselves, for example moving an item up or down or changing its indent together with its children, and folding branches. The diagram follows the bullets, so it is redrawn after each change.
@@ -224,7 +236,7 @@ To find them, and only while **Other notes** is on, the plugin reads the notes i
 
 ### When something is written wrong
 
-The diagram draws what it can, and a bar above it lists the lines to fix, with the reason. Click one to jump to the line. It catches relations it can't read (`A - (makes) B` becomes a single concept), arrows missing one end, and a fifth quadrant in a 2×2 matrix.
+The diagram draws what it can, and a bar above it lists the lines to fix, with the reason. Click one to jump to the line. It catches relations it can't read (`A - (makes) B` becomes a single concept), arrows missing one end, a fifth quadrant in a 2×2 matrix, a fourth set in a Venn diagram, and an overlap that doesn't name two or three of the sets.
 
 When the note is open in an editor, diagram edits go through the editor, so Cmd+Z undoes them, even while the focus is in a diagram inside the editor.
 

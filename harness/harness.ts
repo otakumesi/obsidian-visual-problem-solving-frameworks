@@ -32,13 +32,37 @@ let text = `- 売上が落ちた理由 #diagram/issue-tree
 		- 英語の練習
 	- 任せる
 	- やめる
-		- SNS を眺める`;
+		- SNS を眺める
+
+- 転職先の比較 #diagram/venn
+	- A社
+		- 給料が高い
+		- 都心
+	- B社
+		- リモート可
+	- A社 && B社
+		- 裁量が大きい
+		- 副業OK
+
+- 学びたいこと #diagram/venn
+	- 統計
+		- ベイズ
+	- 機械学習
+		- 深層学習
+	- 言語学
+		- 統語論
+	- 統計 && 機械学習
+		- 確率モデル
+	- 機械学習 && 言語学
+		- 言語モデル
+	- 統計 && 機械学習 && 言語学
+		- 計量言語学`;
 
 const ta = document.getElementById('src') as HTMLTextAreaElement;
 const log = document.getElementById('log')!;
 ta.value = text;
 const diagrams: Diagram[] = [];
-const hosts = [0, 1, 2].map((idx) => {
+const hosts = [0, 1, 2, 3, 4].map((idx) => {
 	const d = new Diagram(document.getElementById('d' + idx)!, {
 		apply: (fn) => {
 			const old = text.split('\n');

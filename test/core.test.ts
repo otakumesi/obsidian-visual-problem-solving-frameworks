@@ -5,6 +5,7 @@ import {
 	rootEditable, rootContent, parseLine, setHiddenPrefixes, setTagBase, familyOf,
 } from '../src/core/outline.ts';
 import { matrixModel, axisText, quadrantOf } from '../src/core/matrix.ts';
+import { vennModel, overlapParts, overlapText, overlapLabel, renameInOverlap, topChild, regionOfTop, vennCenters, regionAnchor, setsAt } from '../src/core/venn.ts';
 import {
 	addChild, addSibling, removeNode, removeNodes, moveNode, setContent, computeChange, toTextChange,
 	StaleError, removeLine,
@@ -297,6 +298,95 @@ test('finds loops and tells reinforcing from balancing', () => {
 
 	assert.deepEqual(loopsOf(['A -> B', 'B -> A', 'B -> C', 'C -> A']), ['null:A>B', 'null:A>B>C']);
 });
+test('Venn diagram: sets, overlaps written with && or ∩ (full-width ＆＆ too), items per region, and problems for a fourth set or a bad overlap', () => {
+	const lines = [
+		'- 転職先 #diagram/venn',
+		'\t- A社',
+		'\t\t- 給料',
+		'\t- B社',
+		'\t- A社 && B社',
+		'\t\t- 裁量',
+		'\t- R&D',
+		'\t- a社 ∩ R&D',
+		'\t\t- 研究',
+		'\t- 四つ目',
+		'\t- A社 && 不明',
+		'\t- B社 ＆＆ B社',
+	];
+	const { tools } = findTools(lines);
+	assert.equal(tools[0].kind, 'venn');
+	assert.equal(familyOf('venn'), 'venn');
+	const m = vennModel(tools[0]);
+	assert.deepEqual(m.sets.map((s) => s.content), ['A社', 'B社', 'R&D']);
+	assert.deepEqual(m.extra.map((s) => s.content), ['四つ目']);
+	assert.deepEqual(m.bad.map((s) => s.content), ['A社 && 不明', 'B社 ＆＆ B社']);
+	assert.deepEqual(m.regions.map((r) => r.sets), [[0], [1], [2], [0, 1], [0, 2], [1, 2], [0, 1, 2]]);
+	const items = (ids: number[]) => m.regions.find((r) => r.sets.join() === ids.join())!.items.map((n) => n.content);
+	assert.deepEqual(items([0]), ['給料']);
+	assert.deepEqual(items([0, 1]), ['裁量']);
+	assert.deepEqual(items([0, 2]), ['研究']);
+	assert.deepEqual(items([0, 1, 2]), []);
+	const kid = m.sets[0].children[0];
+	assert.equal(regionOfTop(m, topChild(tools[0], kid)!)!.sets.join(), '0');
+	assert.deepEqual(buildProblems(tools[0]).map((p) => [p.line, p.kind]), [[9, 'extraSet'], [10, 'badOverlap'], [11, 'badOverlap']]);
+
+	assert.deepEqual(overlapParts('A && B ∩ C'), ['A', 'B', 'C']);
+	assert.equal(overlapParts('Tom&&Jerry'), null);
+	assert.equal(overlapText([' A ', 'B']), 'A && B');
+	assert.equal(renameInOverlap('A社  &&  B社 ∩ C', 'b社', '新B'), 'A社  &&  新B ∩ C');
+});
+
+test('Venn diagram: sets with the same name are told apart in overlaps and reported', () => {
+	const lines = [
+		'- テーマ #diagram/venn',
+		'\t- test',
+		'\t- test',
+		'\t- C',
+		'\t- test && test && C',
+		'\t\t- 3つすべて',
+		'\t- test && C',
+	];
+	const { tools } = findTools(lines);
+	const m = vennModel(tools[0]);
+	const items = (ids: number[]) => m.regions.find((r) => r.sets.join() === ids.join())!.items.map((n) => n.content);
+	assert.deepEqual(items([0, 1, 2]), ['3つすべて']);
+	assert.deepEqual(m.regions.find((r) => r.sets.join() === '0,2')!.nodes.map((n) => n.line), [6]);
+	assert.deepEqual(buildProblems(tools[0]).map((p) => [p.line, p.kind]), [[2, 'dupSet']]);
+	assert.equal(renameInOverlap('test && test && C', 'test', 'B', 1), 'test && B && C');
+	assert.equal(renameInOverlap('test && C', 'test', 'B', 1), 'test && C');
+});
+
+test('Venn diagram: set names may contain & or ＆, also inside an overlap', () => {
+	const lines = [
+		'- 部署 #diagram/venn',
+		'\t- 研究 ＆ 開発',
+		'\t- Tom & Jerry',
+		'\t- R&D',
+		'\t- 研究 ＆ 開発 && Tom & Jerry',
+		'\t\t- 共同研究',
+		'\t- R&D ∩ 研究 ＆ 開発',
+		'\t\t- 試作',
+	];
+	const { tools } = findTools(lines);
+	const m = vennModel(tools[0]);
+	assert.deepEqual(m.sets.map((s) => s.content), ['研究 ＆ 開発', 'Tom & Jerry', 'R&D']);
+	const items = (ids: number[]) => m.regions.find((r) => r.sets.join() === ids.join())!.items.map((n) => n.content);
+	assert.deepEqual(items([0, 1]), ['共同研究']);
+	assert.deepEqual(items([0, 2]), ['試作']);
+	assert.deepEqual(buildProblems(tools[0]), []);
+	assert.equal(overlapLabel('研究 ＆ 開発 && Tom & Jerry', m.keys), '研究 ＆ 開発\n&& Tom & Jerry');
+	assert.equal(overlapLabel('A && B ∩ C'), 'A && B ∩ C');
+	assert.equal(renameInOverlap('R&D ∩ 研究 ＆ 開発', '研究 ＆ 開発', 'ラボ', null, m.keys), 'R&D ∩ ラボ');
+	assert.equal(overlapParts('研究 ＆ 開発'), null);
+});
+
+test('Venn layout: each region\'s anchor lies in exactly its sets', () => {
+	for (const n of [2, 3]) {
+		const cs = vennCenters(n, 100);
+		const combos = n === 2 ? [[0], [1], [0, 1]] : [[0], [1], [2], [0, 1], [0, 2], [1, 2], [0, 1, 2]];
+		for (const sets of combos) assert.deepEqual(setsAt(regionAnchor(sets, cs, 100), cs, 100), sets);
+	}
+});
 
 test('fishbone is a tree kind, and 5 Whys is an issue tree template one level deeper per why', async () => {
 	const { tools } = findTools(['- 売上が落ちた #diagram/fishbone', '\t- 人', '\t\t- 新人が多い', '\t- 方法']);
@@ -307,7 +397,7 @@ test('fishbone is a tree kind, and 5 Whys is an issue tree template one level de
 	assert.equal(five.kind, 'issue-tree');
 	assert.deepEqual(templateLines(five, '').map((l) => l.match(/^\t*/)![0].length), [0, 1, 2, 3, 4, 5]);
 	assert.deepEqual(parts().map((p) => p.id),
-		['issue-tree', 'five-whys', 'argument-map', 'concept-map', 'causal-loop', 'fishbone', 'funnel', 'circles', 'cycle', 'matrix', 'eisenhower', 'impact-effort', 'swot']);
+		['issue-tree', 'five-whys', 'argument-map', 'concept-map', 'causal-loop', 'fishbone', 'funnel', 'circles', 'cycle', 'matrix', 'eisenhower', 'impact-effort', 'swot', 'venn', 'venn-3']);
 });
 
 test('argument map: reads (+) and (-) and lists objections to the claim without a rebuttal, never the rebuttals', () => {

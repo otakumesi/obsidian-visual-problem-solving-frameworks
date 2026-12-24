@@ -279,6 +279,34 @@
 	max-width: none;
 }
 
+.op-venn-circle {
+	fill: var(--color-blue);
+	fill-opacity: 0.1;
+	stroke: var(--color-blue);
+	stroke-width: 1.5;
+}
+.op-venn-circle.is-set-1 { fill: var(--color-orange); stroke: var(--color-orange); }
+.op-venn-circle.is-set-2 { fill: var(--color-green); stroke: var(--color-green); }
+.op-venn-circle.is-drop-region { fill-opacity: 0.25; stroke-width: 3; }
+.op-node.op-venn-label {
+	background: none;
+	border-color: transparent;
+	font-weight: 600;
+	color: var(--color-blue);
+}
+.op-node.op-venn-label.is-set-1 { color: var(--color-orange); }
+.op-node.op-venn-label.is-set-2 { color: var(--color-green); }
+.op-node.op-venn-item { max-width: 10em; }
+.op-node.op-venn-overlap {
+	background: none;
+	border-color: transparent;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	white-space: pre-line;
+	text-align: center;
+	line-height: 1.3;
+}
+
 .op-external-toggle.is-active {
 	background: var(--interactive-accent);
 	color: var(--text-on-accent);

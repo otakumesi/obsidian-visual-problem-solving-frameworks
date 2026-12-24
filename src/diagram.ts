@@ -5,6 +5,10 @@ import {
 } from './core/outline.ts';
 import { matrixModel, axisOf, axisText, quadrantOf } from './core/matrix.ts';
 import {
+	vennModel, setKey, topChild, regionOfTop, overlapText, overlapLabel, renameInOverlap, vennCenters, regionAnchor, setsAt, rectFits, regionId,
+	MAX_SETS, type VennModel, type VennRegion, type Point,
+} from './core/venn.ts';
+import {
 	type EditResult, setContent, addChild, addSibling, removeNode, removeNodes, moveNode, removeLine, removeLinesOnly,
 } from './core/edits.ts';
 import { t } from './i18n.ts';
@@ -62,7 +66,7 @@ interface EdgeItem {
 
 const kindName = (tool: Tool) => (tool.kind === 'matrix' ? t().matrixName : KINDS[tool.kind].name);
 const HINT: Record<Family, () => string> = {
-	tree: () => t().hintTree, graph: () => t().hintGraph, matrix: () => t().hintMatrix,
+	tree: () => t().hintTree, graph: () => t().hintGraph, matrix: () => t().hintMatrix, venn: () => t().hintVenn,
 };
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -101,7 +105,8 @@ export class Diagram {
 	private lines: string[] = [];
 	private items = new Map<string, Item>();
 	private edges: EdgeItem[] = [];
-	private selected: { type: 'node'; key: string } | { type: 'edge'; line: number } | null = null;
+	private selected: { type: 'node'; key: string } | { type: 'edge'; line: number } | { type: 'region'; sets: number[]; x: number; y: number } | null = null;
+	private freshOverlap: number | null = null;
 	private editing = false;
 	private scale = 1;
 	private size = { w: 0, h: 0 };
@@ -114,6 +119,7 @@ export class Diagram {
 	private picking: Item | null = null;
 	private actionsOpen = false;
 	private actionsEl: HTMLElement;
+	private venn: { m: VennModel; centers: Point[]; r: number; circles: SVGCircleElement[] } | null = null;
 
 	constructor(parent: HTMLElement, private host: DiagramHost, extraButtons?: (bar: HTMLElement) => void) {
 		this.el = parent.createDiv({ cls: 'op-diagram' });
@@ -130,6 +136,27 @@ export class Diagram {
 		watch(this);
 		this.scroller.addEventListener('pointerdown', (e) => {
 			if (e.target === this.scroller || e.target === this.canvas || e.target === this.sizer) {
+				const region = this.family === 'venn' && !this.editing ? this.vennRegionAt(this.toCanvas(e.clientX, e.clientY)) : null;
+				if (region) {
+					const src = this.picking;
+					if (src) {
+						this.picking = null;
+						this.setSelected({ type: 'node', key: src.key });
+						this.dropToRegion(src, region);
+						return;
+					}
+					const top = region.nodes[0];
+					const it = top && this.items.get(String(top.line));
+					if (it) {
+						this.tapItem(it);
+						return;
+					}
+					const p = this.toCanvas(e.clientX, e.clientY);
+					this.actionsOpen = true;
+					this.setSelected({ type: 'region', sets: region.sets, x: p.x, y: p.y });
+					this.focus();
+					return;
+				}
 				this.picking = null;
 				this.setSelected(null);
 				this.scroller.focus();
@@ -262,6 +289,7 @@ export class Diagram {
 		this.svg = activeDocument.createElementNS(SVG_NS, 'svg');
 		this.svg.classList.add('op-svg');
 		this.canvas.appendChild(this.svg);
+		this.venn = null;
 
 		const fam = familyOf(tool.kind);
 		if (tool.kind === 'fishbone') this.buildFishbone(tool);
@@ -270,7 +298,8 @@ export class Diagram {
 		else if (tool.kind === 'cycle') this.buildCycle(tool);
 		else if (fam === 'tree') this.buildTree(tool);
 		else if (fam === 'graph') this.buildConcept(tool);
-		else this.buildMatrix(tool);
+		else if (fam === 'matrix') this.buildMatrix(tool);
+		else this.buildVenn(tool);
 		this.applyScale();
 
 		this.selected = null;
@@ -294,7 +323,7 @@ export class Diagram {
 		if (state.edit && sel) {
 			this.focus();
 			if (sel.type === 'node') this.startEditNode(this.items.get(sel.key)!, !!state.isNew);
-			else this.startEditLabel(sel.line);
+			else if (sel.type === 'edge') this.startEditLabel(sel.line);
 		} else if (state.select != null) {
 			this.focus();
 		}
@@ -938,6 +967,168 @@ export class Diagram {
 		this.setSize(maxX + PAD, maxY + PAD);
 	}
 
+	private buildVenn(tool: Tool) {
+		const m = vennModel(tool);
+		const PAD = 16, IGAP = 6, MARGIN = 8, LGAP = 8;
+		const entries: { node: OutlineNode; el: HTMLElement }[] = [];
+		const add = (node: OutlineNode, text: string, ...cls: string[]) => {
+			const el = this.makeNodeEl(text, node === tool.root);
+			if (cls.length) el.addClasses(cls);
+			entries.push({ node, el });
+			return el;
+		};
+		const rootEl = add(tool.root, displayText(tool.root.content));
+		const labels = m.sets.map((s, i) => add(s, displayText(s.content), 'op-venn-label', `is-set-${i}`));
+		const stacks = m.regions.map((r) => ({
+			region: r,
+			els: [
+				...(r.sets.length > 1 ? r.nodes.map((n) => add(n, overlapLabel(displayText(n.content), m.keys), 'op-venn-overlap')) : []),
+				...r.items.map((c) => add(c, displayText(c.content), 'op-chip', 'op-venn-item')),
+			],
+		}));
+		const measured = this.measure(entries.map((e) => e.el));
+		const size = new Map(entries.map((e, i) => [e.el, measured[i]]));
+		const sz = (el: HTMLElement) => size.get(el)!;
+		const n = Math.max(1, m.sets.length);
+
+		const STEPS = [0, 1, -1, 2, -2, 3, -3, 4, -4].map((k) => k * 0.06);
+		const place = (r: number, out?: Map<HTMLElement, Point>) => {
+			const cs = vennCenters(n, r);
+			return stacks.every((st) => {
+				if (!st.els.length) return true;
+				const a = regionAnchor(st.region.sets, cs, r);
+				const h = st.els.reduce((acc, el) => acc + sz(el).h, 0) + IGAP * (st.els.length - 1);
+				const at = (cx: number, cy: number, set?: Map<HTMLElement, Point>) => {
+					let y = cy - h / 2;
+					return st.els.every((el) => {
+						const q = sz(el);
+						const rect = { x: cx - q.w / 2, y, w: q.w, h: q.h };
+						set?.set(el, { x: rect.x, y: rect.y });
+						y += q.h + IGAP;
+						return !!set || rectFits(rect, st.region.sets, cs, r, MARGIN);
+					});
+				};
+				for (const dy of STEPS) {
+					for (const dx of STEPS) {
+						if (at(a.x + dx * r, a.y + dy * r)) {
+							if (out) at(a.x + dx * r, a.y + dy * r, out);
+							return true;
+						}
+					}
+				}
+				if (out) at(a.x, a.y, out);
+				return false;
+			});
+		};
+		let R = 80;
+		for (let i = 0; i < 60 && !place(R); i++) R *= 1.08;
+		const cs = vennCenters(n, R);
+		const local = new Map<HTMLElement, Point>();
+		place(R, local);
+		labels.forEach((el, i) => {
+			const c = cs[i], q = sz(el);
+			let x = c.x - q.w / 2;
+			if (n >= 2 && i === 0) x = Math.min(x, -LGAP / 2 - q.w);
+			if (n >= 2 && i === 1) x = Math.max(x, LGAP / 2);
+			const below = n === 3 && i === 2;
+			local.set(el, { x, y: below ? c.y + R + LGAP : c.y - R - LGAP - q.h });
+		});
+
+		let minX = Infinity, minY = Infinity;
+		for (const c of m.sets.length ? cs : []) {
+			minX = Math.min(minX, c.x - R);
+			minY = Math.min(minY, c.y - R);
+		}
+		for (const p of local.values()) {
+			minX = Math.min(minX, p.x);
+			minY = Math.min(minY, p.y);
+		}
+		if (!Number.isFinite(minX)) minX = minY = 0;
+		const ox = PAD - minX, oy = PAD + sz(rootEl).h + 12 - minY;
+		const pos = new Map<HTMLElement, Point>([[rootEl, { x: PAD, y: PAD }]]);
+		for (const [el, p] of local) pos.set(el, { x: p.x + ox, y: p.y + oy });
+
+		const centers = cs.map((c) => ({ x: c.x + ox, y: c.y + oy }));
+		const circles = m.sets.map((_, i) => {
+			const c = activeDocument.createElementNS(SVG_NS, 'circle');
+			c.setAttribute('cx', String(centers[i].x));
+			c.setAttribute('cy', String(centers[i].y));
+			c.setAttribute('r', String(R));
+			c.classList.add('op-venn-circle', `is-set-${i}`);
+			this.svg.appendChild(c);
+			return c;
+		});
+		this.venn = { m, centers, r: R, circles };
+
+		let maxX = m.sets.length ? Math.max(...centers.map((c) => c.x + R)) : 0;
+		let maxY = m.sets.length ? Math.max(...centers.map((c) => c.y + R)) : 0;
+		for (const e of entries) {
+			const p = pos.get(e.el)!;
+			const q = sz(e.el);
+			const it: Item = {
+				key: String(e.node.line), el: e.el, lines: [e.node.line], isRoot: e.node === tool.root, node: e.node,
+				x: p.x, y: p.y, w: q.w, h: q.h,
+			};
+			this.items.set(it.key, it);
+			this.placeEl(it);
+			maxX = Math.max(maxX, it.x + it.w);
+			maxY = Math.max(maxY, it.y + it.h);
+		}
+		this.setSize(maxX + PAD, maxY + PAD);
+	}
+
+	private toCanvas(cx: number, cy: number): Point {
+		const r = this.canvas.getBoundingClientRect();
+		return { x: (cx - r.left) / this.scale, y: (cy - r.top) / this.scale };
+	}
+
+	private vennRegionAt(p: Point): VennRegion | null {
+		const v = this.venn;
+		if (!v) return null;
+		const ids = setsAt(p, v.centers, v.r);
+		return ids.length ? v.m.regions.find((r) => regionId(r.sets) === regionId(ids)) ?? null : null;
+	}
+
+	private markRegion(r: VennRegion | null, on: boolean) {
+		r?.sets.forEach((i) => this.venn?.circles[i]?.classList.toggle('is-drop-region', on));
+	}
+
+	private dropToRegion(src: Item, region: VennRegion) {
+		const tool = this.tool, v = this.venn;
+		if (!tool || !v) return;
+		const s = src.lines[0], se = this.lines[s];
+		const sn = nodeAtLine(tool.root, s);
+		if (!sn || sn.depth < 2) return;
+		const top = topChild(tool, sn);
+		if (top && region.nodes.includes(top)) return;
+		const dest = region.nodes[0];
+		if (dest) {
+			const de = this.lines[dest.line];
+			this.host.apply((lines) => moveNode(lines, s, se, dest.line, de));
+			return;
+		}
+		const name = overlapText(region.sets.map((i) => v.m.sets[i].content));
+		const rl = tool.root.line, re = this.lines[rl];
+		this.host.apply((lines) => {
+			const r = addChild(lines, rl, re, name);
+			const at = r.select ?? rl;
+			return moveNode(r.lines, s, r.lines[s], at, r.lines[at]);
+		});
+	}
+
+	private addToRegion(sets: number[]) {
+		const tool = this.tool, v = this.venn;
+		if (!tool || !v) return;
+		const name = overlapText(sets.map((i) => v.m.sets[i].content));
+		const rl = tool.root.line, re = this.lines[rl];
+		this.host.apply((lines) => {
+			const r = addChild(lines, rl, re, name);
+			const at = r.select ?? rl;
+			this.freshOverlap = at;
+			return addChild(r.lines, at, r.lines[at], '');
+		});
+	}
+
 	private labelOf(content: string, isRoot: boolean): string {
 		if (isRoot) return displayText(content);
 		if (this.family === 'graph') {
@@ -945,6 +1136,7 @@ export class Diagram {
 			return displayText(e ? e.target : content);
 		}
 		if (this.family === 'matrix' && axisOf(content)) return axisText(content);
+		if (this.family === 'venn' && this.venn) return overlapLabel(displayText(content), this.venn.m.keys);
 		if (this.family === 'tree') return displayText(splitStance(content).text);
 		return displayText(content);
 	}
@@ -1052,7 +1244,8 @@ export class Diagram {
 		this.selected = sel;
 		if (!sel) this.actionsOpen = false;
 		this.canvas.querySelectorAll('.is-selected').forEach((e) => e.removeClass('is-selected'));
-		const el = !sel ? null
+		this.venn?.circles.forEach((c, i) => c.classList.toggle('is-drop-region', sel?.type === 'region' && sel.sets.includes(i)));
+		const el = !sel || sel.type === 'region' ? null
 			: sel.type === 'node' ? this.items.get(sel.key)?.el : this.edges.find((e) => e.line === sel.line)?.el;
 		if (el) {
 			el.addClass('is-selected');
@@ -1080,7 +1273,7 @@ export class Diagram {
 	private canMove(it: Item): boolean {
 		const fam = this.family;
 		const node = this.tool ? nodeAtLine(this.tool.root, it.lines[0]) : null;
-		return fam === 'graph' || (fam === 'tree' && !it.isRoot) || (fam === 'matrix' && !!node && node.depth >= 2);
+		return fam === 'graph' || (fam === 'tree' && !it.isRoot) || ((fam === 'matrix' || fam === 'venn') && !!node && node.depth >= 2);
 	}
 
 	private updateActions() {
@@ -1105,11 +1298,14 @@ export class Diagram {
 			const src = this.picking;
 			anchor = src;
 			const fam = this.family;
-			bar.createSpan({ cls: 'op-actions-note', text: fam === 'graph' ? w.pickConnect : fam === 'matrix' ? w.pickQuadrant : w.pickMove });
+			bar.createSpan({ cls: 'op-actions-note', text: fam === 'graph' ? w.pickConnect : fam === 'matrix' ? w.pickQuadrant : fam === 'venn' ? w.pickRegion : w.pickMove });
 			btn(w.actCancel, () => {
 				this.picking = null;
 				this.updateActions();
 			});
+		} else if (sel.type === 'region') {
+			anchor = { x: sel.x, y: sel.y, w: 0, h: 0 };
+			btn(w.actItem, () => this.addToRegion(sel.sets));
 		} else if (sel.type === 'edge') {
 			const e = this.edges.find((x) => x.line === sel.line);
 			if (!e) return bar.hide();
@@ -1125,7 +1321,7 @@ export class Diagram {
 			for (const key of ['tab', 'enter'] as const) {
 				const a = this.nextAction(it, key);
 				if (!a) continue;
-				const label = fam === 'matrix' ? w.actItem : a === 'sibling' ? w.actSibling : fam === 'graph' ? w.actLink : w.actChild;
+				const label = fam === 'venn' ? (it.isRoot ? w.actSet : w.actItem) : fam === 'matrix' ? w.actItem : a === 'sibling' ? w.actSibling : fam === 'graph' ? w.actLink : w.actChild;
 				if (seen.has(label)) continue;
 				seen.add(label);
 				btn(label, () => this.addNext(it, key));
@@ -1197,6 +1393,13 @@ export class Diagram {
 			this.setSelected(null);
 			return;
 		}
+		if (this.selected?.type === 'region') {
+			if ((key === 'Tab' || key === 'Enter') && !e.shiftKey) {
+				e.preventDefault();
+				this.addToRegion(this.selected.sets);
+			}
+			return;
+		}
 		if (edgeSel) {
 			if (key === 'F2' || key === 'Enter') {
 				e.preventDefault();
@@ -1256,6 +1459,14 @@ export class Diagram {
 
 	private nextAction(it: Item, key: 'tab' | 'enter'): 'child' | 'sibling' | null {
 		const fam = this.family;
+		if (fam === 'venn') {
+			const tool = this.tool!;
+			const n = nodeAtLine(tool.root, it.lines[0]);
+			if (!n) return null;
+			if (n === tool.root) return key === 'tab' && vennModel(tool).sets.length < MAX_SETS ? 'child' : null;
+			if (n.parent === tool.root) return key === 'tab' ? 'child' : null;
+			return 'sibling';
+		}
 		if (fam !== 'matrix') {
 			if (key === 'tab') return 'child';
 			return it.isRoot ? null : 'sibling';
@@ -1400,20 +1611,26 @@ export class Diagram {
 		const initial = it.isRoot ? rootEditable(content) : fam === 'graph' ? conceptTextIn(content, primary, it.key)
 			: fam === 'tree' ? splitStance(content).text : content;
 		const snapshot = this.lines;
-		const parentLine = nodeAtLine(tool.root, primary)?.parent?.line ?? null;
+		let parentLine = nodeAtLine(tool.root, primary)?.parent?.line ?? null;
+		let removeAt = primary;
+		if (isNew && parentLine != null && parentLine === this.freshOverlap) {
+			removeAt = parentLine;
+			parentLine = tool.root.line;
+		}
+		this.freshOverlap = null;
 		this.setSelected({ type: 'node', key: it.key });
 
 		this.inlineEdit(it.el, initial, (text, next) => {
 			if (text === null || (text === initial && next === 'none')) {
 				if (isNew && !initial) {
-					this.host.apply((lines) => ({ lines: removeNode(lines, primary, snapshot[primary]), select: parentLine }));
+					this.host.apply((lines) => ({ lines: removeNode(lines, removeAt, snapshot[removeAt]), select: parentLine }));
 				} else {
 					it.el.setText(this.labelOf(content, it.isRoot) || '　');
 				}
 				return;
 			}
 			if (text === '') {
-				if (isNew) this.host.apply((lines) => ({ lines: removeNode(lines, primary, snapshot[primary]), select: parentLine }));
+				if (isNew) this.host.apply((lines) => ({ lines: removeNode(lines, removeAt, snapshot[removeAt]), select: parentLine }));
 				else it.el.setText(this.labelOf(content, it.isRoot) || '　');
 				return;
 			}
@@ -1427,6 +1644,16 @@ export class Diagram {
 					else if (fam === 'tree') nc = splitStance(c).prefix + text;
 					else nc = text;
 					out = setContent(out, l, snapshot[l], nc);
+				}
+				const vm = fam === 'venn' ? vennModel(tool) : null;
+				if (vm && nodeAtLine(tool.root, primary)?.parent === tool.root && !vm.overlaps.some((o) => o.line === primary)) {
+					const same = vm.sets.filter((s) => setKey(s.content) === setKey(content));
+					const nth = same.length > 1 ? same.findIndex((s) => s.line === primary) : null;
+					for (const o of vm.overlaps) {
+						const oc = parseLine(snapshot[o.line]).content;
+						const nc = renameInOverlap(oc, content, text, nth, vm.keys);
+						if (nc !== oc) out = setContent(out, o.line, snapshot[o.line], nc);
+					}
 				}
 				if (next === 'child') {
 					const a = this.nextAction(it, 'tab');
@@ -1468,6 +1695,7 @@ export class Diagram {
 		const startX = e.clientX, startY = e.clientY;
 		let dragging = false;
 		let target: Item | null = null;
+		let region: VennRegion | null = null;
 		let ghost: SVGLineElement | null = null;
 		const canDrag = e.pointerType === 'mouse' && this.canMove(it);
 
@@ -1499,6 +1727,12 @@ export class Diagram {
 				target = t && t !== it ? t : null;
 				markDrop(target, true);
 			}
+			const reg = !t && this.family === 'venn' ? this.vennRegionAt(p) : null;
+			if (reg !== region) {
+				this.markRegion(region, false);
+				region = reg;
+				this.markRegion(region, true);
+			}
 		};
 		const onUp = () => {
 			window.removeEventListener('pointermove', onMove);
@@ -1512,7 +1746,9 @@ export class Diagram {
 			it.el.removeClass('is-drag-source');
 			ghost?.remove();
 			markDrop(target, false);
+			this.markRegion(region, false);
 			if (target) this.drop(it, target);
+			else if (region) this.dropToRegion(it, region);
 			else this.updateActions();
 		};
 		const onCancel = () => {
@@ -1523,6 +1759,7 @@ export class Diagram {
 			it.el.removeClass('is-drag-source');
 			ghost?.remove();
 			markDrop(target, false);
+			this.markRegion(region, false);
 			this.updateActions();
 		};
 		window.addEventListener('pointermove', onMove);
@@ -1534,6 +1771,14 @@ export class Diagram {
 		const fam = this.family;
 		const s = src.lines[0], d = dst.lines[0];
 		const se = this.lines[s], de = this.lines[d];
+		if (fam === 'venn') {
+			const tool = this.tool!;
+			const dn = nodeAtLine(tool.root, d);
+			const top = dn && topChild(tool, dn);
+			const r = top && this.venn ? regionOfTop(this.venn.m, top) : null;
+			if (r) this.dropToRegion(src, r);
+			return;
+		}
 		if (fam === 'matrix') {
 			const tool = this.tool!;
 			const dn = nodeAtLine(tool.root, d);

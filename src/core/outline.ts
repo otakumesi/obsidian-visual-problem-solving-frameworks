@@ -6,6 +6,7 @@ export const KINDS = {
 	'cycle': { family: 'tree', name: 'Cycle' },
 	'concept-map': { family: 'graph', name: 'Concept map' },
 	'matrix': { family: 'matrix', name: '2×2 matrix' },
+	'venn': { family: 'venn', name: 'Venn diagram' },
 } as const;
 export type ToolKind = keyof typeof KINDS;
 export type Family = (typeof KINDS)[ToolKind]['family'];
@@ -303,7 +304,7 @@ export interface ConceptEdge {
 
 export interface Problem {
 	line: number;
-	kind: 'badLabel' | 'noTarget' | 'noSource' | 'extraQuadrant';
+	kind: 'badLabel' | 'noTarget' | 'noSource' | 'extraQuadrant' | 'extraSet' | 'badOverlap' | 'dupSet';
 }
 
 export interface ConceptGraph {

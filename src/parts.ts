@@ -53,6 +53,10 @@ function defaultParts(): Part[] {
 			root: s.impactEffortRoot, children: s.impactEffortChildren },
 		{ id: 'swot', kind: 'matrix', name: s.swotName, desc: s.swotDesc, icon: 'layout-grid',
 			root: s.swotRoot, children: s.swotChildren },
+		{ id: 'venn', kind: 'venn', name: s.vennName, desc: s.vennDesc, icon: 'blend',
+			root: s.vennRoot, children: s.vennChildren },
+		{ id: 'venn-3', kind: 'venn', name: s.venn3Name, desc: s.venn3Desc, icon: 'blend',
+			root: s.venn3Root, children: s.venn3Children },
 	];
 }
 
@@ -96,4 +100,6 @@ export const COMMAND_NAMES: Record<string, string> = {
 	'eisenhower': 'Insert Eisenhower matrix',
 	'impact-effort': 'Insert impact–effort matrix',
 	'swot': 'Insert SWOT analysis',
+	'venn': 'Insert Venn diagram',
+	'venn-3': 'Insert Venn diagram with three sets',
 };

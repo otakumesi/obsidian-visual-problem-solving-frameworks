@@ -11,7 +11,8 @@ var KINDS = {
   "circles": { family: "tree", name: "Concentric circles" },
   "cycle": { family: "tree", name: "Cycle" },
   "concept-map": { family: "graph", name: "Concept map" },
-  "matrix": { family: "matrix", name: "2\xD72 matrix" }
+  "matrix": { family: "matrix", name: "2\xD72 matrix" },
+  "venn": { family: "venn", name: "Venn diagram" }
 };
 var TOOL_KINDS = Object.keys(KINDS);
 var familyOf = (kind) => KINDS[kind].family;
@@ -356,11 +357,97 @@ function matrixModel(tool) {
   };
 }
 
+// src/core/venn.ts
+var SEP = String.raw`\s+(?:&&|＆＆|∩)\s+`;
+var SEP_RE = new RegExp(SEP);
+var SEP_SPLIT_RE = new RegExp(`(${SEP})`);
+var MAX_SETS = 3;
+var setKey = (content) => displayText(content).trim().replace(/\s+/g, " ").toLowerCase();
+function splitOverlap(content, keys) {
+  const raw = content.trim().split(SEP_SPLIT_RE);
+  if (raw.length < 3) return null;
+  const parts = raw.filter((_, i) => i % 2 === 0), seps = raw.filter((_, i) => i % 2 === 1);
+  if (!keys) return { names: parts.map((p) => p.trim()), seps };
+  const join2 = (i, j) => parts.slice(i, j + 1).reduce((a, p, k) => k ? a + seps[i + k - 1] + p : p, "");
+  const names = [], out = [];
+  for (let i = 0; i < parts.length; ) {
+    let j = parts.length - 1;
+    while (j > i && !keys.has(setKey(join2(i, j)))) j--;
+    names.push(join2(i, j).trim());
+    if (j + 1 < parts.length) out.push(seps[j]);
+    i = j + 1;
+  }
+  return names.length >= 2 ? { names, seps: out } : null;
+}
+var regionId = (sets) => sets.join("+");
+function vennModel(tool) {
+  const sets = [];
+  const extra = [];
+  const bad = [];
+  const overlaps = [];
+  const kids = tool.root.children;
+  const setsUnder = (known) => (c) => {
+    const k = new Set(known);
+    k.delete(setKey(c.content));
+    return !splitOverlap(c.content, k)?.names.some((p) => k.has(setKey(p)));
+  };
+  const keysOf = (f) => new Set(kids.filter(f).map((c) => setKey(c.content)));
+  const isSet = setsUnder(keysOf(setsUnder(keysOf((c) => !splitOverlap(c.content)))));
+  const keys = keysOf(isSet);
+  for (const c of kids) {
+    if (!isSet(c)) overlaps.push({ node: c, parts: splitOverlap(c.content, keys)?.names ?? [c.content] });
+    else if (sets.length < MAX_SETS) sets.push(c);
+    else extra.push(c);
+  }
+  const index = /* @__PURE__ */ new Map();
+  const dup = [];
+  sets.forEach((s, i) => {
+    const k = setKey(s.content);
+    if (!k) return;
+    const list = index.get(k);
+    if (list) {
+      list.push(i);
+      dup.push(s);
+    } else index.set(k, [i]);
+  });
+  const n = sets.length;
+  const regions = [];
+  for (let mask = 1; mask < 1 << n; mask++) {
+    const ids = [...Array(n).keys()].filter((i) => mask & 1 << i);
+    regions.push({ sets: ids, nodes: ids.length === 1 ? [sets[ids[0]]] : [], items: [] });
+  }
+  regions.sort((a, b) => a.sets.length - b.sets.length || regionId(a.sets).localeCompare(regionId(b.sets)));
+  const byId = new Map(regions.map((r) => [regionId(r.sets), r]));
+  for (const o of overlaps) {
+    const used = /* @__PURE__ */ new Map();
+    const ids = [...new Set(o.parts.map((p) => {
+      const k = setKey(p), list = index.get(k);
+      if (!list) return -1;
+      const u = used.get(k) ?? 0;
+      used.set(k, u + 1);
+      return list[Math.min(u, list.length - 1)];
+    }))].sort((a, b) => a - b);
+    const r = ids.length >= 2 && !ids.includes(-1) ? byId.get(regionId(ids)) : void 0;
+    if (r) r.nodes.push(o.node);
+    else bad.push(o.node);
+  }
+  for (const r of regions) r.items = r.nodes.flatMap((x) => x.children);
+  return { sets, regions, extra, bad, dup, overlaps: overlaps.map((o) => o.node), keys };
+}
+
 // src/core/problems.ts
 function buildProblems(tool) {
   const fam = familyOf(tool.kind);
   if (fam === "graph") return buildConceptGraph(tool).problems;
   if (fam === "matrix") return matrixModel(tool).extra.map((n) => ({ line: n.line, kind: "extraQuadrant" }));
+  if (fam === "venn") {
+    const m = vennModel(tool);
+    return [
+      ...m.extra.map((n) => ({ line: n.line, kind: "extraSet" })),
+      ...m.bad.map((n) => ({ line: n.line, kind: "badOverlap" })),
+      ...m.dup.map((n) => ({ line: n.line, kind: "dupSet" }))
+    ].sort((a, b) => a.line - b.line);
+  }
   return [];
 }
 
@@ -373,10 +460,12 @@ var ja = {
   hintTree: "Tab \u5B50 \xB7 Enter \u5144\u5F1F \xB7 F2 \u66F8\u304D\u63DB\u3048 \xB7 Del \u6D88\u3059 \xB7 \u30C9\u30E9\u30C3\u30B0 \u4ED8\u3051\u66FF\u3048",
   hintGraph: "Tab \u7DDA\u3092\u8DB3\u3059 \xB7 Enter \u96A3\u306B\u8DB3\u3059 \xB7 F2 \u66F8\u304D\u63DB\u3048 \xB7 Del \u6D88\u3059 \xB7 \u30C9\u30E9\u30C3\u30B0 \u3064\u306A\u3050",
   hintMatrix: "Tab\u30FBEnter \u9805\u76EE\u3092\u8DB3\u3059 \xB7 F2 \u66F8\u304D\u63DB\u3048 \xB7 Del \u6D88\u3059 \xB7 \u30C9\u30E9\u30C3\u30B0 \u67A0\u3092\u79FB\u308B",
+  hintVenn: "Tab\u30FBEnter \u9805\u76EE\u3092\u8DB3\u3059 \xB7 F2 \u66F8\u304D\u63DB\u3048 \xB7 Del \u6D88\u3059 \xB7 \u30C9\u30E9\u30C3\u30B0 \u9818\u57DF\u3092\u79FB\u308B",
   actChild: "\uFF0B\u5B50",
   actSibling: "\uFF0B\u96A3",
   actLink: "\uFF0B\u7DDA",
   actItem: "\uFF0B\u9805\u76EE",
+  actSet: "\uFF0B\u96C6\u5408",
   actRename: "\u66F8\u304D\u63DB\u3048",
   actMove: "\u79FB\u3059",
   actConnect: "\u3064\u306A\u3050",
@@ -385,6 +474,7 @@ var ja = {
   pickMove: "\u79FB\u3059\u5148\u3092\u30BF\u30C3\u30D7",
   pickConnect: "\u3064\u306A\u3050\u5148\u3092\u30BF\u30C3\u30D7",
   pickQuadrant: "\u79FB\u3059\u5148\u306E\u67A0\u3092\u30BF\u30C3\u30D7",
+  pickRegion: "\u79FB\u3059\u5148\u306E\u9818\u57DF\u3092\u30BF\u30C3\u30D7",
   zoomOut: "\u5C0F\u3055\u304F",
   zoomReset: "\u5143\u306E\u5927\u304D\u3055",
   zoomIn: "\u5927\u304D\u304F",
@@ -428,6 +518,14 @@ var ja = {
   swotRoot: "\u5BFE\u8C61",
   swotChildren: ["x: \u5F79\u306B\u7ACB\u3064 \u2192 \u5BB3\u306B\u306A\u308B", "y: \u5185\u90E8 \u2192 \u5916\u90E8", "\u5F37\u307F", "\u5F31\u307F", "\u6A5F\u4F1A", "\u8105\u5A01"],
   missingQuadrant: "\uFF08\u67A0\u304C\u306A\u3044\uFF09",
+  vennName: "Venn diagram",
+  vennDesc: "2\u3064\u306E\u96C6\u5408\u3068\u3001\u305D\u306E\u91CD\u306A\u308A\u306B\u9805\u76EE\u3092\u5206\u3051\u308B\u3002\u91CD\u306A\u308A\u306F\u300CA && B\u300D\u306E\u5B50\u306B\u66F8\u304F",
+  vennRoot: "\u6BD4\u8F03",
+  vennChildren: ["A", "- A \u3060\u3051\u306E\u3053\u3068", "B", "- B \u3060\u3051\u306E\u3053\u3068", "A && B", "- \u4E21\u65B9\u306B\u5F53\u3066\u306F\u307E\u308B\u3053\u3068"],
+  venn3Name: "Venn diagram (3 sets)",
+  venn3Desc: "3\u3064\u306E\u96C6\u5408\u3068\u3001\u305D\u306E\u91CD\u306A\u308A\u306B\u9805\u76EE\u3092\u5206\u3051\u308B",
+  venn3Root: "\u30C6\u30FC\u30DE",
+  venn3Children: ["A", "B", "C", "A && B && C", "- 3\u3064\u3059\u3079\u3066\u306B\u5F53\u3066\u306F\u307E\u308B\u3053\u3068"],
   loopKind: { R: "\u5F37\u3081\u5408\u3046\u30EB\u30FC\u30D7", B: "\u91E3\u308A\u5408\u3046\u30EB\u30FC\u30D7", none: "\u30EB\u30FC\u30D7\uFF08\u7B26\u53F7\u306E\u306A\u3044\u7DDA\u3092\u542B\u3080\uFF09" },
   problemsTitle: (n) => `\u66F8\u304D\u65B9\u306E\u5D29\u308C ${n} \u4EF6\uFF1A`,
   unansweredTitle: (n) => `\u7B54\u3048\u3066\u3044\u306A\u3044\u53CD\u8AD6 ${n} \u4EF6\uFF1A`,
@@ -436,7 +534,10 @@ var ja = {
     badLabel: "\u95A2\u4FC2\u306F\u300CA - (\u95A2\u4FC2) -> B\u300D\u306E\u5F62\u3067\u66F8\u304F\u3002\u56F3\u3067\u306F\u3001\u884C\u5168\u4F53\u30921\u3064\u306E\u6982\u5FF5\u306B\u3057\u3066\u3044\u307E\u3059",
     noTarget: "\u77E2\u5370\u306E\u5148\u306B\u6982\u5FF5\u304C\u306A\u3044",
     noSource: "\u77E2\u5370\u306E\u5143\u306B\u6982\u5FF5\u304C\u306A\u3044\uFF08\u884C\u306E\u982D\u306B\u66F8\u304F\u304B\u3001\u6982\u5FF5\u306E\u4E0B\u306B\u5165\u308C\u308B\uFF09",
-    extraQuadrant: "\u67A0\u306F4\u3064\u307E\u3067\u30025\u3064\u76EE\u304B\u3089\u306F\u56F3\u306B\u51FA\u3057\u3066\u3044\u307E\u305B\u3093"
+    extraQuadrant: "\u67A0\u306F4\u3064\u307E\u3067\u30025\u3064\u76EE\u304B\u3089\u306F\u56F3\u306B\u51FA\u3057\u3066\u3044\u307E\u305B\u3093",
+    extraSet: "\u30D9\u30F3\u56F3\u306E\u96C6\u5408\u306F3\u3064\u307E\u3067\u30024\u3064\u76EE\u304B\u3089\u306F\u56F3\u306B\u51FA\u3057\u3066\u3044\u307E\u305B\u3093",
+    badOverlap: "\u91CD\u306A\u308A\u306F\u300CA && B\u300D\u306E\u5F62\u3067\u3001\u3053\u306E\u56F3\u306E\u96C6\u5408\u30922\u3064\u304B3\u3064\u66F8\u304F\u3002\u56F3\u306B\u306F\u51FA\u3057\u3066\u3044\u307E\u305B\u3093",
+    dupSet: "\u540C\u3058\u540D\u524D\u306E\u96C6\u5408\u304C\u307B\u304B\u306B\u3082\u3042\u308B\u3002\u91CD\u306A\u308A\u304C\u3069\u3061\u3089\u3092\u6307\u3059\u304B\u5206\u304B\u308A\u306B\u304F\u3044\u306E\u3067\u3001\u540D\u524D\u3092\u5909\u3048\u3066\u304F\u3060\u3055\u3044"
   },
   issueTreeDesc: "\u554F\u3044\u3092\u3001\u7B54\u3048\u306E\u5019\u88DC\u306B\u5206\u3051\u3066\u3044\u304F\u6728",
   issueTreeRoot: "\u554F\u3044",
@@ -483,10 +584,12 @@ var en = {
   hintTree: "Tab child \xB7 Enter sibling \xB7 F2 rename \xB7 Del delete \xB7 Drag to move",
   hintGraph: "Tab add a link \xB7 Enter add next \xB7 F2 rename \xB7 Del delete \xB7 Drag to connect",
   hintMatrix: "Tab/Enter add item \xB7 F2 rename \xB7 Del delete \xB7 Drag to another quadrant",
+  hintVenn: "Tab/Enter add item \xB7 F2 rename \xB7 Del delete \xB7 Drag to another region",
   actChild: "+ Child",
   actSibling: "+ Sibling",
   actLink: "+ Link",
   actItem: "+ Item",
+  actSet: "+ Set",
   actRename: "Rename",
   actMove: "Move",
   actConnect: "Connect",
@@ -495,6 +598,7 @@ var en = {
   pickMove: "Tap the new parent",
   pickConnect: "Tap the concept to connect to",
   pickQuadrant: "Tap the quadrant to move to",
+  pickRegion: "Tap the region to move to",
   zoomOut: "Zoom out",
   zoomReset: "Actual size",
   zoomIn: "Zoom in",
@@ -538,6 +642,14 @@ var en = {
   swotRoot: "Subject",
   swotChildren: ["x: Helpful \u2192 Harmful", "y: Internal \u2192 External", "Strengths", "Weaknesses", "Opportunities", "Threats"],
   missingQuadrant: "(no quadrant)",
+  vennName: "Venn diagram",
+  vennDesc: 'Sort items into two sets and their overlap. Write the overlap as an "A && B" child',
+  vennRoot: "Comparison",
+  vennChildren: ["A", "- Only in A", "B", "- Only in B", "A && B", "- In both"],
+  venn3Name: "Venn diagram (3 sets)",
+  venn3Desc: "Sort items into three sets and their overlaps",
+  venn3Root: "Topic",
+  venn3Children: ["A", "B", "C", "A && B && C", "- In all three"],
   loopKind: { R: "Reinforcing loop", B: "Balancing loop", none: "Loop (has unsigned links)" },
   unansweredTitle: (n) => `${n} unanswered objection${n === 1 ? "" : "s"}:`,
   problemsTitle: (n) => `${n} line${n === 1 ? "" : "s"} to fix:`,
@@ -546,7 +658,10 @@ var en = {
     badLabel: 'write a relation as "A - (relation) -> B". The diagram shows the whole line as one concept',
     noTarget: "the arrow points to no concept",
     noSource: "the arrow comes from no concept (write one before it, or put the line under a concept)",
-    extraQuadrant: "a matrix has four quadrants. The fifth and later are not shown"
+    extraQuadrant: "a matrix has four quadrants. The fifth and later are not shown",
+    extraSet: "a Venn diagram has up to three sets. The fourth and later are not shown",
+    badOverlap: `write an overlap as "A && B", naming two or three of this diagram's sets. It is not shown`,
+    dupSet: "another set has the same name, so it is hard to tell which one an overlap means. Rename one of them"
   },
   issueTreeDesc: "Break a question down into possible answers",
   issueTreeRoot: "Question",
@@ -745,9 +860,29 @@ function describeMatrix(tool) {
     findings
   };
 }
+function describeVenn(tool) {
+  const m = vennModel(tool);
+  const name = (i) => label(m.sets[i]);
+  const outline = [`${m.sets.length} set${m.sets.length === 1 ? "" : "s"}: ${m.sets.map(label).join(", ")}. Children are sets, or overlaps written "A && B"; their children are the items in that region`];
+  for (const r of m.regions) {
+    const title = r.sets.length === 1 ? `only ${name(r.sets[0])}` : r.sets.map(name).join(" && ");
+    const where = r.nodes.length ? `  (line ${r.nodes.map((n) => L(n.line)).join(", ")})` : "  (no bullet yet)";
+    outline.push(`  - [${title}]${r.items.length ? "" : " empty"}${where}`);
+    outline.push(...outlineOf(r.items, 2));
+  }
+  const findings = [];
+  return {
+    outline,
+    data: {
+      sets: m.sets.map((s) => ({ line: L(s.line), text: label(s) })),
+      regions: m.regions.map((r) => ({ sets: r.sets.map(name), lines: r.nodes.map((n) => L(n.line)), items: r.items.map(toItem) }))
+    },
+    findings
+  };
+}
 function describe(tool, parsed) {
   const fam = KINDS[tool.kind].family;
-  const part = fam === "graph" ? describeGraph(tool) : fam === "matrix" ? describeMatrix(tool) : describeTree(tool);
+  const part = fam === "graph" ? describeGraph(tool) : fam === "matrix" ? describeMatrix(tool) : fam === "venn" ? describeVenn(tool) : describeTree(tool);
   const w = t();
   const findings = [
     ...buildProblems(tool).map((p) => ({ line: L(p.line), level: "problem", message: w.problem[p.kind] })),

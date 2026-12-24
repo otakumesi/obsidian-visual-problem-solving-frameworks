@@ -7,6 +7,7 @@ import {
 	type OutlineNode, type ParsedLine, type Tool,
 } from '../src/core/outline.ts';
 import { axisText, matrixModel } from '../src/core/matrix.ts';
+import { vennModel } from '../src/core/venn.ts';
 import { buildProblems } from '../src/core/problems.ts';
 import { setLang, t } from '../src/i18n.ts';
 
@@ -202,9 +203,30 @@ function describeMatrix(tool: Tool): Pick<DiagramReport, 'outline' | 'data' | 'f
 	};
 }
 
+function describeVenn(tool: Tool): Pick<DiagramReport, 'outline' | 'data' | 'findings'> {
+	const m = vennModel(tool);
+	const name = (i: number) => label(m.sets[i]);
+	const outline = [`${m.sets.length} set${m.sets.length === 1 ? '' : 's'}: ${m.sets.map(label).join(', ')}. Children are sets, or overlaps written "A && B"; their children are the items in that region`];
+	for (const r of m.regions) {
+		const title = r.sets.length === 1 ? `only ${name(r.sets[0])}` : r.sets.map(name).join(' && ');
+		const where = r.nodes.length ? `  (line ${r.nodes.map((n) => L(n.line)).join(', ')})` : '  (no bullet yet)';
+		outline.push(`  - [${title}]${r.items.length ? '' : ' empty'}${where}`);
+		outline.push(...outlineOf(r.items, 2));
+	}
+	const findings: Finding[] = [];
+	return {
+		outline,
+		data: {
+			sets: m.sets.map((s) => ({ line: L(s.line), text: label(s) })),
+			regions: m.regions.map((r) => ({ sets: r.sets.map(name), lines: r.nodes.map((n) => L(n.line)), items: r.items.map(toItem) })),
+		},
+		findings,
+	};
+}
+
 function describe(tool: Tool, parsed: ParsedLine[]): DiagramReport {
 	const fam = KINDS[tool.kind].family;
-	const part = fam === 'graph' ? describeGraph(tool) : fam === 'matrix' ? describeMatrix(tool) : describeTree(tool);
+	const part = fam === 'graph' ? describeGraph(tool) : fam === 'matrix' ? describeMatrix(tool) : fam === 'venn' ? describeVenn(tool) : describeTree(tool);
 	const w = t();
 	const findings: Finding[] = [
 		...buildProblems(tool).map((p) => ({ line: L(p.line), level: 'problem' as const, message: w.problem[p.kind] })),

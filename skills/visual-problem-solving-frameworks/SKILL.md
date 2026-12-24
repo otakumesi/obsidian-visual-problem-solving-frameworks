@@ -1,6 +1,6 @@
 ---
 name: visual-problem-solving-frameworks
-description: Use while writing or revising notes in an Obsidian vault that has the Visual Problem-Solving Frameworks plugin, to add a small diagram where a structure would help the reader think, and whenever the user asks for, or a note already has, one of its diagrams. The plugin draws bullet lists tagged #diagram/<kind> (the prefix can be changed) as an issue tree, logic tree, 5 whys, argument map, fishbone (Ishikawa), funnel, concentric circles (circle of control), cycle (PDCA), concept map, causal loop diagram or 2×2 matrix (Eisenhower, impact–effort, SWOT). Also use it to read, summarize, critique, fix or extend such a diagram, even if the user doesn't name the plugin.
+description: Use while writing or revising notes in an Obsidian vault that has the Visual Problem-Solving Frameworks plugin, to add a small diagram where a structure would help the reader think, and whenever the user asks for, or a note already has, one of its diagrams. The plugin draws bullet lists tagged #diagram/<kind> (the prefix can be changed) as an issue tree, logic tree, 5 whys, argument map, fishbone (Ishikawa), funnel, concentric circles (circle of control), cycle (PDCA), concept map, causal loop diagram, 2×2 matrix (Eisenhower, impact–effort, SWOT) or Venn diagram. Also use it to read, summarize, critique, fix or extend such a diagram, even if the user doesn't name the plugin.
 ---
 
 # Visual Problem-Solving Frameworks
@@ -43,6 +43,7 @@ When you add one to a piece of writing:
 | What repeats, in what order? | `cycle` | steps around a circle, the root in the middle | Steps, clockwise from the top; the last leads back to the first | Notes outside the step |
 | How do these things affect each other? Is there feedback? | `concept-map` | network of concepts | One link (or concept) per line | Optional: a line under a concept links from it |
 | How do these options sort on two criteria? | `matrix` | 2×2 grid | Optional axes, then exactly four quadrants | Items inside the quadrant |
+| What do these two or three things share, and what is only in one? | `venn` | two or three overlapping circles | Two or three sets, and overlaps written `A && B` | Items in that region |
 
 Some frameworks are drawn through another kind: 5 whys and argument maps are issue trees, causal loop diagrams are concept maps, and Eisenhower, impact–effort and SWOT are 2×2 matrices.
 
@@ -141,9 +142,27 @@ A line the plugin can't read as a link becomes one concept with the whole text a
 
 Presets: Eisenhower (urgent and important), impact–effort (`x: Low effort → High effort`, `y: High impact → Low impact`; Quick wins, Major projects, Fill-ins, Thankless tasks) and SWOT (`x: Helpful → Harmful`, `y: Internal → External`; Strengths, Weaknesses, Opportunities, Threats).
 
+### Venn diagram
+
+```
+- Job offers #diagram/venn
+	- Company A
+		- Higher pay
+	- Company B
+		- Remote work
+	- Company A && Company B
+		- Room to decide
+```
+
+- **Each child of the root is a region, and items go one level under the region they belong to.** A set's own items are the ones in that set only.
+- Write an overlap as the set names joined by ` && `, with spaces around it (`∩` and full-width `＆＆` also work): `A && B`, or `A && B && C` for the middle of three. The names must match the sets exactly, apart from case. A single `&` or `＆`, as in `R&D` or `Research ＆ Development`, is part of the name. A set name that contains ` && ` or ` ∩ ` still works: overlaps are matched against the set names first. Avoid giving two sets the same name; the diagram reports it.
+- Use two or three sets. A fourth is not drawn, and an overlap that names something other than two or three of the sets is not drawn either; both are reported as problems.
+- Write each item once, in the one region it belongs to, not under every set that contains it.
+- An overlap with nothing in it needs no bullet. Renaming a set in the diagram also renames it in the overlaps.
+
 ## Reading and critiquing a diagram
 
-Read the bullets with the shape in mind, not as a plain list: the level of an item and its order carry the meaning (a matrix item's position, a funnel's stage order, a cycle's direction). The checker prints each item's role, such as `[bone 2, below]`, `[stage 3, keeps 21% of stage 2]` or `[top right]`, the links and loops of a concept map, and the unanswered objections of an argument map.
+Read the bullets with the shape in mind, not as a plain list: the level of an item and its order carry the meaning (a matrix item's position, a funnel's stage order, a cycle's direction). The checker prints each item's role, such as `[bone 2, below]`, `[stage 3, keeps 21% of stage 2]`, `[top right]` or `[only Company A]`, the links and loops of a concept map, and the unanswered objections of an argument map.
 
 Useful questions for a critique: in an issue tree, do the children of each item overlap or leave something out? In an argument map, which objections are unanswered? In a causal loop diagram, which loops reinforce and which balance, and is every link signed? In a funnel, where is the biggest drop?
 
