@@ -265,6 +265,10 @@ Add `-a claude-code` (or `codex`, `cursor`, …) to choose which agents get it, 
 
 To install it by hand, copy the folder `skills/visual-problem-solving-frameworks` into your agent's skills folder: for example `~/.claude/skills/` for Claude Code, or `.agents/skills/` in a project for agents that read that shared folder. Agents differ in where they look, so check your agent's documentation. For an agent without skills, point it at `SKILL.md`, for example from your `AGENTS.md`.
 
+## Requests and contributions
+
+If there's a diagram or framework you'd like, or something doesn't work, please open an [issue](https://github.com/otakumesi/obsidian-visual-problem-solving-frameworks/issues). It helps to say where you'd use it and how you'd like to write it as bullets. Pull requests are welcome too; see "Build and test" below for how to run the plugin.
+
 ## Build and test
 
 ```

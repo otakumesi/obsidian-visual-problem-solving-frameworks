@@ -267,6 +267,10 @@ npx skills add otakumesi/obsidian-visual-problem-solving-frameworks
 
 手で入れるときは、`skills/visual-problem-solving-frameworks` のフォルダを、エージェントのスキルのフォルダにコピーする。たとえば Claude Code なら `~/.claude/skills/`、共通の `.agents/skills/` を読むエージェントならプロジェクトの `.agents/skills/`。置き場所はエージェントごとに違うので、それぞれの説明を確かめる。スキルを読まないエージェントには、`AGENTS.md` などに `SKILL.md` の場所を書いておく。
 
+## 要望と貢献
+
+欲しい図やフレームワーク、うまく動かないところがあれば、[Issue](https://github.com/otakumesi/obsidian-visual-problem-solving-frameworks/issues) で気軽に知らせてほしい。どんな場面で使いたいか、箇条書きでどう書けるとうれしいかが添えてあると助かる。Pull request も歓迎。動かし方は下の「ビルドとテスト」にある。
+
 ## ビルドとテスト
 
 ```
