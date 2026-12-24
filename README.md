@@ -122,7 +122,7 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
   - Tools
 
 - Literature screening #diagram/funnel  ← a funnel: children are stages, top to bottom
-  - Found by search [1000]          ← a [count] in a stage shows the share kept (↓ 12%); the diagram drops the brackets
+  - Found by search [1000]          ← a [count] shows the share kept (↓ 12%); other numbers, such as years, are part of the name
     - Database: Scopus           ← grandchildren are listed beside the stage
   - Kept after abstracts [120]
   - Kept after full text [25]
@@ -258,7 +258,7 @@ To find them, and only while **Other notes** is on, the plugin reads the notes i
 
 ### When something is written wrong
 
-The diagram draws what it can, and a bar above it lists the lines to fix, with the reason. Click one to jump to the line. It catches relations it can't read (`A - (makes) B` becomes a single concept), arrows missing one end, a fifth quadrant in a 2×2 matrix, a fourth set in a Venn diagram, and an overlap that doesn't name two or three of the sets.
+The diagram draws what it can, and a bar above it lists the lines to fix, with the reason. Click one to jump to the line. It catches relations it can't read (`A - (makes) B` becomes a single concept), arrows missing one end, a fifth quadrant in a 2×2 matrix, a fourth set in a Venn diagram, an overlap that doesn't name two or three of the sets, and funnel counts written without square brackets.
 
 When the note is open in an editor, diagram edits go through the editor, so Cmd+Z undoes them, even while the focus is in a diagram inside the editor.
 

@@ -305,7 +305,7 @@ export interface ConceptEdge {
 
 export interface Problem {
 	line: number;
-	kind: 'badLabel' | 'noTarget' | 'noSource' | 'extraQuadrant' | 'extraSet' | 'badOverlap' | 'dupSet';
+	kind: 'badLabel' | 'noTarget' | 'noSource' | 'extraQuadrant' | 'extraSet' | 'badOverlap' | 'dupSet' | 'bareCount';
 }
 
 export interface ConceptGraph {
@@ -381,11 +381,15 @@ function toNumber(s: string): number | null {
 }
 
 export function stageNumber(text: string): number | null {
-	const shown = displayText(text);
-	const counts = [...shown.matchAll(COUNT_RE_G)];
-	if (counts.length) return toNumber(counts[counts.length - 1][1]);
-	const ms = shown.match(/\d[\d,]*(?:\.\d+)?/g);
-	return ms ? toNumber(ms[ms.length - 1]) : null;
+	const counts = [...displayText(text).matchAll(COUNT_RE_G)];
+	return counts.length ? toNumber(counts[counts.length - 1][1]) : null;
+}
+
+export function bareCountStages(tool: Tool): OutlineNode[] {
+	const stages = tool.root.children;
+	if (stages.some((s) => stageNumber(s.content) != null)) return [];
+	const bare = stages.filter((s) => /\d$/.test(displayText(s.content)));
+	return bare.length >= 2 ? bare : [];
 }
 
 export function stageText(content: string): string {

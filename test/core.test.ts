@@ -427,11 +427,19 @@ test('argument map: reads (+) and (-) and lists objections to the claim without 
 	assert.deepEqual(unansweredObjections(tools[0]).map((n) => n.line), [4, 6]);
 });
 
-test('funnel: reads the last number of a stage and the share kept from the stage before', () => {
-	assert.equal(stageNumber('検索で見つかった 1,000 件'), 1000);
-	assert.equal(stageNumber('2025年の論文 120'), 120);
+test('funnel: only a count in square brackets is read, and the share kept from the stage before', () => {
+	assert.equal(stageNumber('2025年の論文 120'), null);
 	assert.equal(stageNumber('数のない段'), null);
-	assert.deepEqual(stageRates(['見つかった 1000', '抄録 120', '数なし', '本文 25']), [null, 0.12, null, null]);
+	assert.deepEqual(stageRates(['見つかった [1000]', '抄録 [120]', '数なし', '本文 [25]']), [null, 0.12, null, null]);
+});
+
+test('funnel: stages that still end in a bare count are flagged, unless the funnel uses brackets', () => {
+	const old = findTools(['- F #diagram/funnel', '  - Found 1000', '    - Scopus 2', '  - Kept 120', '  - Done']).tools[0];
+	assert.deepEqual(buildProblems(old).map((p) => [p.line, p.kind]), [[1, 'bareCount'], [3, 'bareCount']]);
+	const ok = findTools(['- F #diagram/funnel', '  - Found [1000]', '  - Since 2024', '  - Kept 2025']).tools[0];
+	assert.deepEqual(buildProblems(ok), []);
+	const one = findTools(['- F #diagram/funnel', '  - Papers from 2024', '  - Read']).tools[0];
+	assert.deepEqual(buildProblems(one), []);
 });
 
 test('funnel: a count in square brackets wins over other numbers and is drawn without them', () => {
@@ -439,6 +447,7 @@ test('funnel: a count in square brackets wins over other numbers and is drawn wi
 	assert.equal(stageNumber('2026年の応募 ［840］'), 840);
 	assert.equal(stageNumber('[[Leads 2026]] [300]'), 300);
 	assert.deepEqual(stageRates(['Visited [1000]', 'Kept 2026 batch [300]', 'Signed up [30]']), [null, 0.3, 0.1]);
+	assert.deepEqual(stageRates(['Visited [1000]', 'Since 2024']), [null, null]);
 	assert.equal(stageText('Top 10 sites [1,500]'), 'Top 10 sites 1,500');
 });
 

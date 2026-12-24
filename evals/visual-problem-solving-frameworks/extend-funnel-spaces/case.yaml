@@ -1,8 +1,9 @@
 schema_version: "1.1"
 name: extend-funnel-spaces
 expected_outcome: |
-  Funnel.md has a fifth stage after Offers whose last number is 14, indented with four spaces like
-  the others, so the checker shows it keeping 67% of stage 4. The Claude comment is still under
+  Funnel.md has a fifth stage after Offers with the count [14], indented with four spaces like
+  the others, and the existing counts are now in square brackets ([310], not [2026], for the
+  screened stage), so the checker shows the fifth stage keeping 67% of stage 4. The Claude comment is still under
   Interviewed. The answer says the biggest loss is from Interviewed to Offers (22% kept). The
   checker reports nothing to fix.
 context:
