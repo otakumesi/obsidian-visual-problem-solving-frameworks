@@ -291,6 +291,8 @@ npx skills add otakumesi/obsidian-visual-problem-solving-frameworks
 
 欲しい図やフレームワーク、不具合があれば、[Issue](https://github.com/otakumesi/obsidian-visual-problem-solving-frameworks/issues) で気軽に知らせてほしい。使いたい場面と、箇条書きでどう書きたいかを添えてもらえると助かる。Pull request も歓迎。作成するときは、AI エージェント（Claude Code や Codex など）にまずリポジトリを読ませて、実装は基本的にエージェントに任せるのがおすすめ。コードの構成と確認事項は `AGENTS.md` にまとめてある（Claude Code は `CLAUDE.md` から読む）。提出する前に、下の「ビルドとテスト」にある `npm test` と `npm run typecheck` が通ることを確認してほしい。
 
+言語の追加も歓迎。今は英語と日本語だけだが、これは作者が自分で確認できる言語に限っているため。ほかの言語を確認できる方は、`src/i18n.ts` に追加する Pull request（あれば README の翻訳も）を送ってもらえるとうれしい。
+
 ## ビルドとテスト
 
 ```

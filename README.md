@@ -289,6 +289,8 @@ To install it by hand, copy the folder `skills/visual-problem-solving-frameworks
 
 If there's a diagram or framework you'd like, or something doesn't work, please open an [issue](https://github.com/otakumesi/obsidian-visual-problem-solving-frameworks/issues). It helps to say where you'd use it and how you'd like to write it as bullets. Pull requests are welcome too. We recommend having an AI coding agent (such as Claude Code or Codex) read the repository first and then write most of the change; `AGENTS.md` (loaded by Claude Code through `CLAUDE.md`) tells it how the code is laid out and what to check. Before opening one, please check that `npm test` and `npm run typecheck` pass (see "Build and test" below).
 
+New languages are welcome as well. The plugin only comes in English and Japanese because those are the languages I can check myself; if you can check another, a pull request that adds it to `src/i18n.ts` (and, if you like, a translated README) would be great.
+
 ## Build and test
 
 ```
