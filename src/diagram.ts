@@ -1,6 +1,6 @@
 import { Graph, layout } from '@dagrejs/dagre';
 import {
-	type Tool, type OutlineNode, type Family, flatten, displayText, rootEditable, rootContent, parseEdgeLine, formatEdgeLine, renameInLine, conceptTextIn, keyIn, conceptKey, findLoops, mergeExternal, type ExternalMap, type ExternalRef, stageRates, splitStance, unansweredObjections, type Problem,
+	type Tool, type OutlineNode, type Family, flatten, displayText, stageText, rootEditable, rootContent, parseEdgeLine, formatEdgeLine, renameInLine, conceptTextIn, keyIn, conceptKey, findLoops, mergeExternal, type ExternalMap, type ExternalRef, stageRates, splitStance, unansweredObjections, type Problem,
 	buildConceptGraph, nodeAtLine, parseLine, familyOf, KINDS,
 } from './core/outline.ts';
 import { matrixModel, axisOf, axisText, quadrantOf } from './core/matrix.ts';
@@ -354,7 +354,7 @@ export class Diagram {
 	private treeItems(tool: Tool, cls: (n: OutlineNode) => string | null): Map<OutlineNode, Item> {
 		const nodes = flatten(tool.root);
 		const els = nodes.map((n) => {
-			const el = this.makeNodeEl(displayText(n.content), n === tool.root);
+			const el = this.makeNodeEl(tool.kind === 'funnel' && n.depth === 1 ? stageText(n.content) : displayText(n.content), n === tool.root);
 			const c = cls(n);
 			if (c) el.addClass(c);
 			return el;

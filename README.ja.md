@@ -61,10 +61,10 @@
 
 ```
 - Signup funnel #diagram/funnel
-  - Visited the site 10000
-  - Started signing up 1800
-  - Finished signing up 900
-  - Active after a week 400
+  - Visited the site [10000]
+  - Started signing up [1800]
+  - Finished signing up [900]
+  - Active after a week [400]
 ```
 
 ![Funnel](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/funnel.png)
@@ -124,10 +124,10 @@
   - 道具
 
 - 文献の絞り込み #diagram/funnel     ← 漏斗。子が上から下への段
-  - 検索で見つかった 1000      ← 段に数を書くと、前の段からの通過率（↓ 12%）を表示する
+  - 検索で見つかった [1000]    ← 段に [数] を書くと、前の段からの通過率（↓ 12%）を表示する。図では括弧を外して表示する
     - データベース: Scopus   ← 孫は、段の横に並ぶ
-  - 抄録で残った 120
-  - 本文で残った 25
+  - 抄録で残った [120]
+  - 本文で残った [25]
 
 - 自分にできること #diagram/circles  ← 同心円。子が内側から外側への輪
   - 変えられる

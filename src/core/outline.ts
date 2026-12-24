@@ -373,11 +373,23 @@ export function buildConceptGraph(tool: Tool): ConceptGraph {
 	return { nodes: [...nodes.values()], edges, problems };
 }
 
-export function stageNumber(text: string): number | null {
-	const ms = displayText(text).match(/\d[\d,]*(?:\.\d+)?/g);
-	if (!ms) return null;
-	const n = Number(ms[ms.length - 1].replace(/,/g, ''));
+const COUNT_RE_G = /[[［]\s*(\d[\d,]*(?:\.\d+)?)\s*[\]］]/g;
+
+function toNumber(s: string): number | null {
+	const n = Number(s.replace(/,/g, ''));
 	return Number.isFinite(n) ? n : null;
+}
+
+export function stageNumber(text: string): number | null {
+	const shown = displayText(text);
+	const counts = [...shown.matchAll(COUNT_RE_G)];
+	if (counts.length) return toNumber(counts[counts.length - 1][1]);
+	const ms = shown.match(/\d[\d,]*(?:\.\d+)?/g);
+	return ms ? toNumber(ms[ms.length - 1]) : null;
+}
+
+export function stageText(content: string): string {
+	return displayText(content).replace(COUNT_RE_G, '$1');
 }
 
 export function stageRates(stages: string[]): (number | null)[] {

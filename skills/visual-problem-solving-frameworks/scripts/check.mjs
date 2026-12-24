@@ -257,11 +257,17 @@ function buildConceptGraph(tool) {
   tool.root.children.forEach((c) => visit(c, rootKey));
   return { nodes: [...nodes.values()], edges, problems };
 }
-function stageNumber(text) {
-  const ms = displayText(text).match(/\d[\d,]*(?:\.\d+)?/g);
-  if (!ms) return null;
-  const n = Number(ms[ms.length - 1].replace(/,/g, ""));
+var COUNT_RE_G = /[[［]\s*(\d[\d,]*(?:\.\d+)?)\s*[\]］]/g;
+function toNumber(s) {
+  const n = Number(s.replace(/,/g, ""));
   return Number.isFinite(n) ? n : null;
+}
+function stageNumber(text) {
+  const shown = displayText(text);
+  const counts = [...shown.matchAll(COUNT_RE_G)];
+  if (counts.length) return toNumber(counts[counts.length - 1][1]);
+  const ms = shown.match(/\d[\d,]*(?:\.\d+)?/g);
+  return ms ? toNumber(ms[ms.length - 1]) : null;
 }
 function stageRates(stages) {
   const ns = stages.map(stageNumber);
@@ -550,9 +556,9 @@ var ja = {
   fishboneDesc: "\u7D50\u679C\u306E\u539F\u56E0\u3092\u3001\u5206\u985E\u3054\u3068\u306E\u9AA8\u306B\u4E26\u3079\u308B\u56F3\uFF08\u7279\u6027\u8981\u56E0\u56F3\uFF09",
   fishboneRoot: "\u7D50\u679C",
   fishboneChildren: ["\u4EBA", "- \u539F\u56E0", "\u65B9\u6CD5", "\u9053\u5177", "\u74B0\u5883"],
-  funnelDesc: "\u4E0A\u304B\u3089\u4E0B\u3078\u6BB5\u3054\u3068\u306B\u7D5E\u308A\u8FBC\u3080\u56F3\u3002\u6BB5\u306B\u6570\u3092\u66F8\u304F\u3068\u3001\u901A\u904E\u7387\u3092\u8868\u793A\u3059\u308B",
+  funnelDesc: "\u4E0A\u304B\u3089\u4E0B\u3078\u6BB5\u3054\u3068\u306B\u7D5E\u308A\u8FBC\u3080\u56F3\u3002\u6BB5\u306B [\u6570] \u3092\u66F8\u304F\u3068\u3001\u901A\u904E\u7387\u3092\u8868\u793A\u3059\u308B",
   funnelRoot: "\u6587\u732E\u306E\u7D5E\u308A\u8FBC\u307F",
-  funnelChildren: ["\u691C\u7D22\u3067\u898B\u3064\u304B\u3063\u305F 1000", "- \u30C7\u30FC\u30BF\u30D9\u30FC\u30B9: Scopus", "\u6284\u9332\u3067\u6B8B\u3063\u305F 120", "\u672C\u6587\u3067\u6B8B\u3063\u305F 25"],
+  funnelChildren: ["\u691C\u7D22\u3067\u898B\u3064\u304B\u3063\u305F [1000]", "- \u30C7\u30FC\u30BF\u30D9\u30FC\u30B9: Scopus", "\u6284\u9332\u3067\u6B8B\u3063\u305F [120]", "\u672C\u6587\u3067\u6B8B\u3063\u305F [25]"],
   circlesDesc: "\u5185\u5074\u304B\u3089\u5916\u5074\u3078\u8F2A\u3092\u91CD\u306D\u308B\u56F3\uFF08\u81EA\u5206\u3067\u5909\u3048\u3089\u308C\u308B\u3053\u3068\u30FB\u5F71\u97FF\u3067\u304D\u308B\u3053\u3068\u30FB\u5909\u3048\u3089\u308C\u306A\u3044\u3053\u3068 \u306A\u3069\uFF09",
   circlesRoot: "\u81EA\u5206\u306B\u3067\u304D\u308B\u3053\u3068",
   circlesChildren: ["\u5909\u3048\u3089\u308C\u308B", "- \u81EA\u5206\u306E\u884C\u52D5", "\u5F71\u97FF\u3067\u304D\u308B", "- \u30C1\u30FC\u30E0\u306E\u6C7A\u3081\u65B9", "\u5909\u3048\u3089\u308C\u306A\u3044", "- \u5929\u6C17"],
@@ -683,9 +689,9 @@ var en = {
   fishboneDesc: "Sort the causes of an effect onto one bone per category (Ishikawa diagram)",
   fishboneRoot: "Effect",
   fishboneChildren: ["People", "- Cause", "Methods", "Tools", "Environment"],
-  funnelDesc: "Narrow down stage by stage. Put a number in a stage to see how much is kept",
+  funnelDesc: "Narrow down stage by stage. Put a [count] in a stage to see how much is kept",
   funnelRoot: "Literature screening",
-  funnelChildren: ["Found by search 1000", "- Database: Scopus", "Kept after abstracts 120", "Kept after full text 25"],
+  funnelChildren: ["Found by search [1000]", "- Database: Scopus", "Kept after abstracts [120]", "Kept after full text [25]"],
   circlesDesc: "Rings from the inside out (what you control, what you influence, what you cannot change, \u2026)",
   circlesRoot: "Circles of control",
   circlesChildren: ["Control", "- My actions", "Influence", "- How the team decides", "Concern", "- The weather"],

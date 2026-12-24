@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	findTools, flatten, displayText, buildConceptGraph, findLoops, mergeExternal, linkTarget, stageNumber, stageRates, splitStance, unansweredObjections, parseEdgeLine, formatEdgeLine, renameInLine, nodeAtLine,
+	findTools, flatten, displayText, buildConceptGraph, findLoops, mergeExternal, linkTarget, stageNumber, stageRates, stageText, splitStance, unansweredObjections, parseEdgeLine, formatEdgeLine, renameInLine, nodeAtLine,
 	rootEditable, rootContent, parseLine, setHiddenPrefixes, setTagBase, familyOf,
 } from '../src/core/outline.ts';
 import { matrixModel, axisText, quadrantOf } from '../src/core/matrix.ts';
@@ -432,6 +432,14 @@ test('funnel: reads the last number of a stage and the share kept from the stage
 	assert.equal(stageNumber('2025年の論文 120'), 120);
 	assert.equal(stageNumber('数のない段'), null);
 	assert.deepEqual(stageRates(['見つかった 1000', '抄録 120', '数なし', '本文 25']), [null, 0.12, null, null]);
+});
+
+test('funnel: a count in square brackets wins over other numbers and is drawn without them', () => {
+	assert.equal(stageNumber('Top 10 sites [1,500]'), 1500);
+	assert.equal(stageNumber('2026年の応募 ［840］'), 840);
+	assert.equal(stageNumber('[[Leads 2026]] [300]'), 300);
+	assert.deepEqual(stageRates(['Visited [1000]', 'Kept 2026 batch [300]', 'Signed up [30]']), [null, 0.3, 0.1]);
+	assert.equal(stageText('Top 10 sites [1,500]'), 'Top 10 sites 1,500');
 });
 
 test('parts turned off in settings are left out of menus', async () => {

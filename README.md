@@ -61,10 +61,10 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
 
 ```
 - Signup funnel #diagram/funnel
-  - Visited the site 10000
-  - Started signing up 1800
-  - Finished signing up 900
-  - Active after a week 400
+  - Visited the site [10000]
+  - Started signing up [1800]
+  - Finished signing up [900]
+  - Active after a week [400]
 ```
 
 ![Funnel](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/funnel.png)
@@ -122,10 +122,10 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
   - Tools
 
 - Literature screening #diagram/funnel  ← a funnel: children are stages, top to bottom
-  - Found by search 1000            ← a number in a stage shows the share kept (↓ 12%)
+  - Found by search [1000]          ← a [count] in a stage shows the share kept (↓ 12%); the diagram drops the brackets
     - Database: Scopus           ← grandchildren are listed beside the stage
-  - Kept after abstracts 120
-  - Kept after full text 25
+  - Kept after abstracts [120]
+  - Kept after full text [25]
 
 - Circles of control #diagram/circles  ← concentric circles: children are rings, inside out
   - Control
