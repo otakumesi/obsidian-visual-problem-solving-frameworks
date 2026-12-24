@@ -287,7 +287,7 @@ To install it by hand, copy the folder `skills/visual-problem-solving-frameworks
 
 ## Requests and contributions
 
-If there's a diagram or framework you'd like, or something doesn't work, please open an [issue](https://github.com/otakumesi/obsidian-visual-problem-solving-frameworks/issues). It helps to say where you'd use it and how you'd like to write it as bullets. Pull requests are welcome too; see "Build and test" below for how to run the plugin.
+If there's a diagram or framework you'd like, or something doesn't work, please open an [issue](https://github.com/otakumesi/obsidian-visual-problem-solving-frameworks/issues). It helps to say where you'd use it and how you'd like to write it as bullets. Pull requests are welcome too. We recommend having an AI coding agent (such as Claude Code or Codex) read the repository first and then write most of the change. Before opening one, please check that `npm test` and `npm run typecheck` pass (see "Build and test" below).
 
 ## Build and test
 
