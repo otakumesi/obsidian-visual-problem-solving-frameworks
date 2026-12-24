@@ -155,6 +155,8 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
     - Room to decide         ← an overlap joins the set names with &&
 ```
 
+`#diagram/logic-tree` is drawn the same way as an issue tree, for those who know it as a logic tree.
+
 A Venn overlap can also join the names with `∩` instead of `&&`, with a space on each side (full-width `＆＆` also works). A set name may contain `&` or `＆`, such as `R&D` or `Research ＆ Development`.
 
 Concept map lines don't have to be nested, but nesting saves typing: a line under a concept can leave out the start of its link, which then starts from that concept: `- (contains) -> Oxygen` or `-> Oxygen` under `- Water`, or just `- Oxygen` for an unnamed link. You can also write arrows as `→ ← ↔ —` and brackets as full-width `（ ）`. Lines added from the diagram use `-`, `->` and `( )`, which are easy to type on any keyboard.

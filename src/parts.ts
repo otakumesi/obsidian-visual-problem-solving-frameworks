@@ -8,6 +8,7 @@ export interface Part {
 	desc: string;
 	icon: string;
 	root: string;
+	keywords?: string[];
 
 	children: string[];
 }
@@ -28,7 +29,7 @@ function defaultParts(): Part[] {
 	const s = t();
 	return [
 		{ id: 'issue-tree', kind: 'issue-tree', name: 'Issue tree', desc: s.issueTreeDesc, icon: 'git-fork',
-			root: s.issueTreeRoot, children: s.issueTreeChildren },
+			root: s.issueTreeRoot, children: s.issueTreeChildren, keywords: ['logic-tree'] },
 		{ id: 'five-whys', kind: 'issue-tree', name: '5 Whys', desc: s.fiveWhysDesc, icon: 'git-commit-vertical',
 			root: s.fiveWhysRoot, children: s.fiveWhysChildren },
 		{ id: 'argument-map', kind: 'issue-tree', name: 'Argument map', desc: s.argumentDesc, icon: 'scale',

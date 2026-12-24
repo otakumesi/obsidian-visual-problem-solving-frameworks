@@ -27,7 +27,8 @@ export class ToolTagSuggest extends EditorSuggest<Part> {
 
 	getSuggestions(ctx: EditorSuggestContext): Part[] {
 		const q = ctx.query.toLowerCase();
-		return parts().filter((p) => p.kind.startsWith(q) || p.id.startsWith(q) || p.name.toLowerCase().includes(q));
+		return parts().filter((p) => p.kind.startsWith(q) || p.id.startsWith(q) || p.name.toLowerCase().includes(q)
+			|| !!p.keywords?.some((k) => k.startsWith(q)));
 	}
 
 	renderSuggestion(part: Part, el: HTMLElement) {

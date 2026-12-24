@@ -116,7 +116,7 @@ function describeTree(tool: Tool): Pick<DiagramReport, 'outline' | 'data' | 'fin
 	const data: Record<string, unknown> = { items: kids.map(toItem) };
 	let tag: (n: OutlineNode, i: number) => string = () => '';
 	const head: string[] = [];
-	if (tool.kind === 'issue-tree') {
+	if (tool.kind === 'issue-tree' || tool.kind === 'logic-tree') {
 		const open = unansweredObjections(tool);
 		data.unansweredObjections = open.map((n) => ({ line: L(n.line), text: label(n) }));
 		head.push('children break the root down; (+) marks a reason, (-) an objection to its parent');

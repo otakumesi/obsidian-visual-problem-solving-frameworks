@@ -6,6 +6,7 @@ import { parseArgs } from "node:util";
 // src/core/outline.ts
 var KINDS = {
   "issue-tree": { family: "tree", name: "Issue tree" },
+  "logic-tree": { family: "tree", name: "Logic tree" },
   "fishbone": { family: "tree", name: "Fishbone" },
   "funnel": { family: "tree", name: "Funnel" },
   "circles": { family: "tree", name: "Concentric circles" },
@@ -543,7 +544,7 @@ var ja = {
     badOverlap: "\u91CD\u306A\u308A\u306F\u300CA && B\u300D\u306E\u5F62\u3067\u3001\u3053\u306E\u56F3\u306E\u96C6\u5408\u30922\u3064\u304B3\u3064\u66F8\u304F\u3002\u56F3\u306B\u306F\u51FA\u3057\u3066\u3044\u307E\u305B\u3093",
     dupSet: "\u540C\u3058\u540D\u524D\u306E\u96C6\u5408\u304C\u307B\u304B\u306B\u3082\u3042\u308B\u3002\u91CD\u306A\u308A\u304C\u3069\u3061\u3089\u3092\u6307\u3059\u304B\u5206\u304B\u308A\u306B\u304F\u3044\u306E\u3067\u3001\u540D\u524D\u3092\u5909\u3048\u3066\u304F\u3060\u3055\u3044"
   },
-  issueTreeDesc: "\u554F\u3044\u3092\u3001\u7B54\u3048\u306E\u5019\u88DC\u306B\u5206\u3051\u3066\u3044\u304F\u6728",
+  issueTreeDesc: "\u554F\u3044\u3092\u3001\u7B54\u3048\u306E\u5019\u88DC\u306B\u5206\u3051\u3066\u3044\u304F\u6728\uFF08\u30ED\u30B8\u30C3\u30AF\u30C4\u30EA\u30FC\uFF09",
   issueTreeRoot: "\u554F\u3044",
   issueTreeChildren: ["\u8AD6\u70B91", "\u8AD6\u70B92"],
   fishboneDesc: "\u7D50\u679C\u306E\u539F\u56E0\u3092\u3001\u5206\u985E\u3054\u3068\u306E\u9AA8\u306B\u4E26\u3079\u308B\u56F3\uFF08\u7279\u6027\u8981\u56E0\u56F3\uFF09",
@@ -671,7 +672,7 @@ var en = {
     badOverlap: `write an overlap as "A && B", naming two or three of this diagram's sets. It is not shown`,
     dupSet: "another set has the same name, so it is hard to tell which one an overlap means. Rename one of them"
   },
-  issueTreeDesc: "Break a question down into possible answers",
+  issueTreeDesc: "Break a question down into possible answers (a logic tree)",
   issueTreeRoot: "Question",
   issueTreeChildren: ["Issue 1", "Issue 2"],
   fishboneDesc: "Sort the causes of an effect onto one bone per category (Ishikawa diagram)",
@@ -783,7 +784,7 @@ function describeTree(tool) {
   const data = { items: kids.map(toItem) };
   let tag = () => "";
   const head = [];
-  if (tool.kind === "issue-tree") {
+  if (tool.kind === "issue-tree" || tool.kind === "logic-tree") {
     const open = unansweredObjections(tool);
     data.unansweredObjections = open.map((n) => ({ line: L(n.line), text: label(n) }));
     head.push("children break the root down; (+) marks a reason, (-) an objection to its parent");
