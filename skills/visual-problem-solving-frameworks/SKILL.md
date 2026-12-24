@@ -1,6 +1,6 @@
 ---
 name: visual-problem-solving-frameworks
-description: Use while writing or revising notes in an Obsidian vault that has the Visual Problem-Solving Frameworks plugin, to add a small diagram where a structure would help the reader think, and whenever the user asks for, or a note already has, one of its diagrams. The plugin draws bullet lists tagged #diagram/<kind> (the prefix can be changed) as an issue tree, logic tree, 5 whys, argument map, fishbone (Ishikawa), funnel, concentric circles (circle of control), cycle (PDCA), concept map, causal loop diagram, 2×2 matrix (Eisenhower, impact–effort, SWOT) or Venn diagram. Also use it to read, summarize, critique, fix or extend such a diagram, even if the user doesn't name the plugin.
+description: Use while writing or revising notes in an Obsidian vault that has the Visual Problem-Solving Frameworks plugin, to add a small diagram where a structure would help the reader think, and whenever the user asks for, or a note already has, one of its diagrams. The plugin draws bullet lists tagged #diagram/<kind> (the prefix can be changed) as an issue tree, logic tree, 5 whys, argument map, fishbone (Ishikawa), funnel, concentric circles (circle of control), cycle (PDCA), concept map, causal loop diagram, 2×2 matrix (Eisenhower, impact–effort, SWOT) or Venn diagram (3C analysis). Also use it to read, summarize, critique, fix or extend such a diagram, even if the user doesn't name the plugin.
 ---
 
 # Visual Problem-Solving Frameworks
@@ -45,7 +45,7 @@ When you add one to a piece of writing:
 | How do these options sort on two criteria? | `matrix` | 2×2 grid | Optional axes, then exactly four quadrants | Items inside the quadrant |
 | What do these two or three things share, and what is only in one? | `venn` | two or three overlapping circles | Two or three sets, and overlaps written `A && B` | Items in that region |
 
-Some frameworks are drawn through another kind: 5 whys and argument maps are issue trees, causal loop diagrams are concept maps, and Eisenhower, impact–effort and SWOT are 2×2 matrices.
+Some frameworks are drawn through another kind: 5 whys and argument maps are issue trees, causal loop diagrams are concept maps, Eisenhower, impact–effort and SWOT are 2×2 matrices, and a 3C analysis is a Venn diagram of customer, competitor and company, where the customer-and-company overlap is what customers want that competitors don't offer.
 
 ## How to work
 

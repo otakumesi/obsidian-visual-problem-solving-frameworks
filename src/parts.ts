@@ -57,6 +57,8 @@ function defaultParts(): Part[] {
 			root: s.vennRoot, children: s.vennChildren },
 		{ id: 'venn-3', kind: 'venn', name: s.venn3Name, desc: s.venn3Desc, icon: 'blend',
 			root: s.venn3Root, children: s.venn3Children },
+		{ id: 'three-cs', kind: 'venn', name: s.threeCsName, desc: s.threeCsDesc, icon: 'blend',
+			root: s.threeCsRoot, children: s.threeCsChildren },
 	];
 }
 
@@ -102,4 +104,5 @@ export const COMMAND_NAMES: Record<string, string> = {
 	'swot': 'Insert SWOT analysis',
 	'venn': 'Insert Venn diagram',
 	'venn-3': 'Insert Venn diagram with three sets',
+	'three-cs': 'Insert 3C analysis',
 };
