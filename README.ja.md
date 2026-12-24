@@ -2,31 +2,94 @@
 
 [English](README.md) | 日本語
 
-問題解決のフレームワークを、箇条書きから図にして描く。`#diagram/issue-tree`・`#diagram/fishbone`・`#diagram/funnel`・`#diagram/circles`・`#diagram/cycle`・`#diagram/concept-map`・`#diagram/matrix` を付けた箇条書きを図にする。ノートに残るのは箇条書きだけで、図はそれを描いたもの。図で操作すると、箇条書きが書き換わる。
+箇条書きに `#diagram/issue-tree` のようなタグを付けると、ノートの中でそのまま図になる Obsidian プラグイン。Issue tree・Fishbone（特性要因図）・Funnel（漏斗）・Concentric circles（同心円）・Cycle（循環図）・Concept map（因果ループ図にもなる）・2×2 matrix を描ける。
 
-Obsidian 1.13 以降で動く（パソコンとスマホ）。版 0.1.3 から、設定は 1.13 で入った Obsidian の設定の仕組みで作っていて、設定の検索に出る。古い Obsidian では、版 0.1.2 が 1.8.7 から動く。
+図の項目はクリックやキーで直せて、直すと元の箇条書きが書き換わる。ノートに残るのは箇条書きだけで、図はそれを描いたもの。プラグインを外しても、ノートはふつうの箇条書きとして読める。
 
-**Issue tree**：根拠 `(+)` と反論 `(-)` の印つき。答えていない反論を図の上に出す
+パソコンでもスマホでも動く（Obsidian 1.13 以降）。
+
+たとえば、ノートにこう書くと
+
+```
+- Launch in Japan? #diagram/issue-tree
+  - (+) Strong demand in user surveys
+    - (-) The sample was small
+      - (-) A larger study agreed
+  - (+) A local partner is ready
+  - (-) Localization costs are high
+  - (-) Strict data rules
+    - (-) We already meet them
+```
+
+こう描かれる。`(+)` は根拠、`(-)` は反論の印で、まだ誰も答えていない反論は図の上に出る。
 
 ![Issue tree](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/issue-tree.png)
 
+## ほかの図
+
 **Concept map**：因果ループ図として。R は強め合うループ、B は釣り合うループ
+
+```
+- #diagram/concept-map
+  - Customers - (+) -> Word of mouth
+  - Word of mouth - (+) -> Customers
+  - Customers - (+) -> Support load
+  - Support load - (-) -> Service quality
+  - Service quality - (+) -> Customers
+```
 
 ![Concept map](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/concept-map.png)
 
 **Fishbone**
 
+```
+- Late deliveries #diagram/fishbone
+  - People
+    - New drivers
+      - Short training
+  - Process
+    - Manual route planning
+  - Equipment
+    - Old trucks
+  - Environment
+    - Traffic at peak hours
+```
+
 ![Fishbone](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/fishbone.png)
 
 **Funnel**：段ごとに、前の段から残った割合を出す
+
+```
+- Signup funnel #diagram/funnel
+  - Visited the site 10000
+  - Started signing up 1800
+  - Finished signing up 900
+  - Active after a week 400
+```
 
 ![Funnel](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/funnel.png)
 
 **2×2 matrix**（Eisenhower）
 
+```
+- This week #diagram/matrix
+  - x: Urgent → Not urgent
+  - y: Important → Not important
+  - Do
+    - Fix the payment bug
+    - Reply to the investor
+  - Schedule
+    - Plan the Q3 roadmap
+    - Write the hiring guide
+  - Delegate
+    - Book the venue
+  - Delete
+    - Reformat old slides
+```
+
 ![2×2 matrix](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/matrix.png)
 
-画像は英語の設定で撮ったもの。
+画像は英語の設定で撮ったもの。箇条書きの例も、画像に合わせて英語で書いている。
 
 ## 書き方
 
@@ -86,7 +149,7 @@ Obsidian 1.13 以降で動く（パソコンとスマホ）。版 0.1.3 から�
   - やめる
 ```
 
-入れ子にしなくても書ける。入れ子にすると、概念の下の行は線の元を省ける（その概念から線を引く）：`- 水` の下に `- (含む) -> 酸素` か `-> 酸素`、名前のない線なら `- 酸素` だけ。矢印は `→ ← ↔ —` でもよく、括弧は全角の `（ ）` でもよい。図から書き足すときは、どのキーボードでも打ちやすい `-`、`->`、`( )` で書く。
+入れ子にしなくても書ける。入れ子にすると、下の行では線を出す側の概念を書かずに済む（親の概念から線が出る）：`- 水` の下に `- (含む) -> 酸素` か `-> 酸素`、名前のない線なら `- 酸素` だけ。矢印は `→ ← ↔ —` でもよく、括弧は全角の `（ ）` でもよい。図の側で書き足した行は、どのキーボードでも打ちやすい `-`、`->`、`( )` で書かれる。
 
 差し込みの一覧には、5 Whys のひな形（「なぜ？」ごとに1段深くなる Issue tree）、因果ループ図のひな形、Blank 2×2 matrix（名前のない4つの枠）と、型として Eisenhower matrix・Impact–effort matrix・SWOT analysis もある。
 
@@ -97,45 +160,45 @@ Obsidian 1.13 以降で動く（パソコンとスマホ）。版 0.1.3 から�
 
 - 空の項目（`- ` だけの行）にカーソルを置くと、行の右端に「+」が出る。押すとフレームワークを選べる
 - `/` のあとに `framework` や `insert` と打つと、フレームワークのコマンドが出る（Obsidian の / コマンドを使う。コマンド名は言語の設定によらず英語）
-- 項目の中で ` #diagram/` と打つと、種類を補う。子がなければ、ひな形の子も足す
+- 項目の中で ` #diagram/` と打つと、種類の候補が出る。子がなければ、ひな形の子も足す
 
-「+」とコマンドで差し込むと、すぐ図になり、根の文字を書ける状態になる。
+「+」かコマンドで差し込むと、すぐ図になり、いちばん上の項目（根）をそのまま書き始められる。
 
 ## 見る場所
 
-- **編集画面の中**：項目にカーソルを置いてコマンド「Toggle diagram / bullets」を実行するか（キーは 設定 → ホットキー で割り当てる。最初は割り当てていない）、`#diagram/…` の行の右端のアイコンを押すと、その項目と下の行がその場で図になる。図の「箇条書きに戻す」で戻る。図にした状態は、Obsidian を開いているあいだノートごとに覚える
+- **編集画面の中**：項目にカーソルを置いてコマンド「Toggle diagram / bullets」を実行するか（キーは 設定 → ホットキー で割り当てる。最初は何も割り当てていない）、`#diagram/…` の行の右端のアイコンを押すと、その項目と下の行がその場で図になる。図の「箇条書きに戻す」で戻る。図にした状態は、Obsidian を開いているあいだノートごとに覚える
 - **閲覧モード・ホバーのプレビュー**：その場で図になる。「箇条書きで見る／図で見る」で切り替える
-- **横のペイン**（コマンド「Open diagram pane」）：開いているノートの図。箇条書きを書くと図が変わり、図の項目を押すとエディタのカーソルがその行へ動く。普段は開かない
+- **横のペイン**（コマンド「Open diagram pane」）：開いているノートの図。箇条書きを書くと図が変わり、図の項目を押すとエディタのカーソルがその行へ動く。自分で開くまでは出ない
 
 ## 設定
 
-- **図に出さない項目**：この言葉で始まる項目は、下の行ごと図に出さない。1行に1つ。既定は空
-- **空の行に + ボタンを出す**：中身のない箇条書きの行の右に、フレームワークを差し込む `+` ボタンを出す。邪魔なら消せる。消しても、`/` のコマンドと `#diagram/` の補完では差し込める。既定はオン
-- **メニューに出すフレームワーク**：`+` のメニュー・`/` のコマンド・`#diagram/` の補完に出すフレームワークを、オンとオフで選ぶ。ドラッグで並びも変えられる（「並びを戻す」のボタンで、種類のすぐ後ろにそのひな形が続く既定の並びに戻る）。外しても、すでに書いた図はそのまま描く
-- **タグの頭**：フレームワークの印のタグ。既定の `diagram` なら `#diagram/issue-tree` のように書く。すでに使っているタグとぶつかるときは変える
+- **図に出さない項目**：この言葉で始まる項目は、下の行ごと図に出さない。1行に1つ。最初は空
+- **空の行に + ボタンを出す**：中身のない箇条書きの行の右に、フレームワークを差し込む `+` ボタンを出す。邪魔なら消せる。消しても、`/` のコマンドと `#diagram/` の補完では差し込める。最初はオン
+- **メニューに出すフレームワーク**：`+` のメニュー・`/` のコマンド・`#diagram/` の補完に出すフレームワークを、オンとオフで選ぶ。ドラッグで並びも変えられる（「並びを戻す」のボタンで、種類のすぐ後ろにそのひな形が続く最初の並びに戻る）。外しても、すでに書いた図はそのまま描く
+- **タグの頭**：フレームワークの印のタグ。最初の `diagram` なら `#diagram/issue-tree` のように書く。すでに使っているタグとぶつかるときは変える
 - **言語**：自動（Obsidian の表示言語に合わせる）・English・日本語。図・ボタン・お知らせの言葉が変わる（開いている図は、描き直したときに変わる）。コマンド名は英語のまま
 
 ## 図での操作
 
-| 操作 | 木の仲間（Issue tree・Fishbone・Funnel・Concentric circles・Cycle） | Concept map |
+| 操作 | 木の形の図（Issue tree・Fishbone・Funnel・Concentric circles・Cycle） | Concept map |
 |---|---|---|
 | クリック | 選ぶ（横のペインでは、エディタのカーソルも動く） | 同じ |
 | Tab / Enter | 子を足す / 兄弟を足す | その概念から線を足す / 次の行を足す |
 | F2・ダブルクリック | 書き換える | 概念を書き換える（同じ概念の全部の行） |
-| 矢印のことばをダブルクリック | — | ことばを書き換える |
+| 関係の名前をダブルクリック | — | 関係の名前を書き換える |
 | Del | 子ごと消す | その概念を書いた行と、つながる線の行を消す（下の行は残る） |
 | ドラッグして別の項目へ | その下へ動かす | 線でつなぐ（`元 -> 先` の1行を足す） |
 | 矢印キー | 箇条書きの並びでたどる | 同じ |
 
 2×2 matrix では、枠で Tab を押すとその枠に項目を足し、項目で Tab か Enter を押すと次の項目を足す。項目を別の枠へドラッグすると、その枠へ移る。
 
-項目をクリックかタップすると、横に操作の小さな吹き出しが出る。子や隣（線、項目）を足す・書き換える・移す（Concept map ではつなぐ）・消すを選べる。移すときは「移す」を押してから、移す先の親・概念・枠をクリックかタップする。スマホやタブレットでは、これで書き換える（スワイプは、いつもどおり図を動かす）。マウスなら、ドラッグでも動かせる。
+項目をクリックかタップすると、横に小さな操作の吹き出しが出る。子や次の項目を足す（Concept map では線や次の行を足す）・書き換える・移す（Concept map ではつなぐ）・消す、から選べる。移すときは「移す」を押してから、移す先の親・概念・枠をクリックかタップする。スマホやタブレットでは、これで書き換える（スワイプは、いつもどおり図を動かす）。マウスなら、ドラッグでも動かせる。
 
 [Outliner](https://github.com/vslinko/obsidian-outliner) プラグインと合わせると便利。箇条書きの側で、項目を子ごと上下に動かす・字下げを変える・枝を折りたたむ、が楽になる。図は箇条書きから描くので、直すたびに描き直される。
 
 ### 根拠と反論（Argument map）
 
-Issue tree で、項目の頭に `(+)` と書くと根拠、`(-)` と書くと反論になる（全角の `（＋）` `（－）` でもよい）。根拠には青、反論には赤の印が付く。主張への反論のうち、下に `(-)`（反論への反論）がないものは、まだ答えていない反論として点線で囲み、図の上の帯に一覧で出す。反論の下の `(-)` は反論への反論で、主張の側に立つので、それ自体は一覧に出さない。図で名前を書き換えても、印は残る。差し込みの一覧に「Argument map」のひな形がある。
+Issue tree で、項目の頭に `(+)` と書くと根拠、`(-)` と書くと反論になる（全角の `（＋）` `（－）` でもよい）。根拠には青、反論には赤の印が付く。主張への反論のうち、下に `(-)`（反論への反論）がないものは、まだ答えていない反論として点線で囲み、図の上の帯に一覧で出す。反論への反論は主張の味方なので、それ自体は一覧に出ない。図で名前を書き換えても、印は残る。差し込みの一覧に「Argument map」のひな形がある。
 
 ```
 - 週4日勤務にすべき #diagram/issue-tree
@@ -153,13 +216,13 @@ Issue tree で、項目の頭に `(+)` と書くと根拠、`(-)` と書くと�
 - **B1・B2…** 釣り合うループ。全部の線に符号があり、`-` が奇数本
 - **↻1・↻2…** 符号のない線を含むループ
 
-印に触れると、そのループの線と概念が目立つ。押すと、目立たせたままになる。印は30個まで。
+印にマウスを乗せると、そのループの線と概念が目立つ。押すと、目立たせたままになる。印は30個まで。
 
 ### ノートをまたいだ概念
 
 概念を `[[酸素]]` や `[[酸素|O2]]` のようにリンクだけで書くと、同じノートへリンクしている concept map のあいだで、同じ概念になる。concept map の上の **他のノート** を押すと、他のノートの concept map がその概念に引いている線も描く。その線と箱は点線で、ここでは書き換えられない。押すと、書いてあるノートのその行を開く。描くのは、共通の概念に触れている線だけで、他の図の残りは描かない。
 
-そのため、**他のノート** が入っているあいだだけ、Vault の中で concept map のタグが付いたノートを読む。読んだものは Vault の外に出さない（このプラグインは、ネットにつながない）。
+そのため、**他のノート** がオンのあいだだけ、Vault の中で concept map のタグが付いたノートを読む。読んだものは Vault の外に出さない（このプラグインは、ネットにつながない）。
 
 ### 書き方が崩れているとき
 
@@ -167,26 +230,30 @@ Issue tree で、項目の頭に `(+)` と書くと根拠、`(-)` と書くと�
 
 エディタが開いていれば、エディタの書き換えとして入るので Cmd+Z で戻せる（編集画面の中の図にフォーカスがあるときも効く）。
 
+## 動く環境
+
+Obsidian 1.13 以降の、パソコンとスマホで動く。バージョン 0.1.3 からは、設定を Obsidian 1.13 で入った仕組みで作っているので、設定の検索にも出る。Obsidian 1.8.7〜1.12 では、そこで動くバージョン 0.1.2 が自動で入る。
+
 ## AI エージェント向け
 
-このリポジトリには、エージェントのスキル [`skills/visual-problem-solving-frameworks/`](skills/visual-problem-solving-frameworks/SKILL.md) が入っている。`SKILL.md` の形のスキルを読む AI エージェント（Claude Code・Codex・Gemini CLI・Cursor・GitHub Copilot など）が、ノートを書くときにこの図を使うための説明。構造があるとわかりやすい箇所や、頼まれたときに小さな図を足し、ノートにある図を読み・直す。ノートをこのプラグインと同じ仕組みで読み、図ごとの組み立てと直すべき行を出すチェック用のスクリプトも付いている。スクリプトに要るのは Node.js 18 以降だけ:
+このリポジトリには、エージェントのスキル [`skills/visual-problem-solving-frameworks/`](skills/visual-problem-solving-frameworks/SKILL.md) が入っている。`SKILL.md` の形のスキルを読む AI エージェント（Claude Code・Codex・Gemini CLI・Cursor・GitHub Copilot など）に入れると、エージェントがノートを書くときにこの図を使えるようになる。構造があるとわかりやすい箇所や頼まれたときに小さな図を足したり、ノートにある図を読んで直したりする。ノートをこのプラグインと同じ仕組みで読んで、図の組み立てと直すべき行を出すチェック用のスクリプトも付いている。スクリプトに要るのは Node.js 18 以降だけ:
 
 ```
 node skills/visual-problem-solving-frameworks/scripts/check.mjs path/to/note.md
 ```
 
-入れるときは、`skills/visual-problem-solving-frameworks` のフォルダを、エージェントのスキルのフォルダに写す。たとえば Claude Code なら `~/.claude/skills/`、共通の `.agents/skills/` を読むエージェントならプロジェクトの `.agents/skills/`。置き場所はエージェントごとに違うので、それぞれの説明を確かめる。スキルを読まないエージェントには、`AGENTS.md` などから `SKILL.md` を指す。
+入れるときは、`skills/visual-problem-solving-frameworks` のフォルダを、エージェントのスキルのフォルダにコピーする。たとえば Claude Code なら `~/.claude/skills/`、共通の `.agents/skills/` を読むエージェントならプロジェクトの `.agents/skills/`。置き場所はエージェントごとに違うので、それぞれの説明を確かめる。スキルを読まないエージェントには、`AGENTS.md` などに `SKILL.md` の場所を書いておく。
 
-## 作る・試す
+## ビルドとテスト
 
 ```
-npm run dev        # dist/ にソースマップ付きで作り、変更を見張って作り直す
-npm run build      # 公開用（圧縮）の main.js・manifest.json・styles.css を dist/ に
-npm run build:skill  # スキルのチェック用スクリプト（skills/…/scripts/check.mjs）を tools/check.ts から作り直す。npm run build でも作り直す
-npm test           # 書き換えの関数の試験
+npm run dev        # dist/ にソースマップ付きでビルドし、変更があるたびにビルドし直す
+npm run build      # 公開用（圧縮）の main.js・manifest.json・styles.css を dist/ にビルドする
+npm run build:skill  # スキルのチェック用スクリプト（skills/…/scripts/check.mjs）を tools/check.ts からビルドし直す。npm run build でもビルドされる
+npm test           # 書き換えの関数のテスト
 npm run typecheck
 ```
 
-公開するときは `npm version patch`（か minor・major）を実行してタグを push する。GitHub の仕組みがビルドして、Release の下書きを作る。
+公開するときは `npm version patch`（か minor・major）を実行してタグを push する。GitHub Actions がビルドして、Release の下書きを作る。
 
-`harness/index.html` は、Obsidian なしで図だけを試すページ。`npm run harness` で作り、`python3 -m http.server` で開く。
+`harness/index.html` は、Obsidian なしで図だけを試せるページ。`npm run harness` で作り、`python3 -m http.server` で開く。

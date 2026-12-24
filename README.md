@@ -2,27 +2,90 @@
 
 English | [日本語](README.ja.md)
 
-Turns bullet lists into problem-solving frameworks, drawn as diagrams. It draws bullets tagged `#diagram/issue-tree`, `#diagram/fishbone`, `#diagram/funnel`, `#diagram/circles`, `#diagram/cycle`, `#diagram/concept-map` or `#diagram/matrix` as diagrams. The bullets stay the source of truth: every edit you make in a diagram is written back as an edit to the bullets.
+An Obsidian plugin that turns a bullet list into a diagram, right in your note. Add a tag such as `#diagram/issue-tree` to a bullet, and it becomes an issue tree, fishbone, funnel, concentric circles, cycle, concept map (which also makes causal loop diagrams) or 2×2 matrix.
 
-Requires Obsidian 1.13 or later, on desktop and mobile. From version 0.1.3 the settings use Obsidian's settings API from 1.13, so they appear in the settings search. If you are on an older Obsidian, version 0.1.2 still works from 1.8.7.
+You can edit a diagram by clicking and typing, and every edit is written back to the bullets. The bullets stay the source of truth: nothing else is saved in your note, so without the plugin it still reads as an ordinary list.
 
-**Issue tree** with reasons `(+)` and objections `(-)`; the unanswered objection is listed above the diagram
+Works on desktop and mobile (Obsidian 1.13 or later).
+
+For example, write this in a note:
+
+```
+- Launch in Japan? #diagram/issue-tree
+  - (+) Strong demand in user surveys
+    - (-) The sample was small
+      - (-) A larger study agreed
+  - (+) A local partner is ready
+  - (-) Localization costs are high
+  - (-) Strict data rules
+    - (-) We already meet them
+```
+
+and it is drawn like this. `(+)` marks a reason and `(-)` an objection, and the objection nobody has answered yet is listed above the diagram.
 
 ![Issue tree](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/issue-tree.png)
 
+## More diagrams
+
 **Concept map** as a causal loop diagram: R marks a reinforcing loop, B a balancing loop
+
+```
+- #diagram/concept-map
+  - Customers - (+) -> Word of mouth
+  - Word of mouth - (+) -> Customers
+  - Customers - (+) -> Support load
+  - Support load - (-) -> Service quality
+  - Service quality - (+) -> Customers
+```
 
 ![Concept map](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/concept-map.png)
 
 **Fishbone**
 
+```
+- Late deliveries #diagram/fishbone
+  - People
+    - New drivers
+      - Short training
+  - Process
+    - Manual route planning
+  - Equipment
+    - Old trucks
+  - Environment
+    - Traffic at peak hours
+```
+
 ![Fishbone](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/fishbone.png)
 
 **Funnel** with the share kept from each stage to the next
 
+```
+- Signup funnel #diagram/funnel
+  - Visited the site 10000
+  - Started signing up 1800
+  - Finished signing up 900
+  - Active after a week 400
+```
+
 ![Funnel](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/funnel.png)
 
 **2×2 matrix** (Eisenhower)
+
+```
+- This week #diagram/matrix
+  - x: Urgent → Not urgent
+  - y: Important → Not important
+  - Do
+    - Fix the payment bug
+    - Reply to the investor
+  - Schedule
+    - Plan the Q3 roadmap
+    - Write the hiring guide
+  - Delegate
+    - Book the venue
+  - Delete
+    - Reformat old slides
+```
 
 ![2×2 matrix](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/matrix.png)
 
@@ -164,6 +227,10 @@ To find them, the plugin reads the notes in your vault that carry the concept ma
 The diagram draws what it can, and a bar above it lists the lines to fix, with the reason. Click one to jump to the line. It catches a relation the diagram cannot read (`A - (makes) B`, so the whole line becomes one concept), an arrow with nothing at one end, and a fifth quadrant in a 2×2 matrix.
 
 When the note is open in an editor, edits go through the editor, so Cmd+Z undoes them (also while focus is in an in-editor diagram).
+
+## Requirements
+
+Obsidian 1.13 or later, on desktop and mobile. From version 0.1.3 the settings use the settings API added in Obsidian 1.13, so they also appear in the settings search. On Obsidian 1.8.7 to 1.12, Obsidian installs version 0.1.2, which works there.
 
 ## For AI agents
 
