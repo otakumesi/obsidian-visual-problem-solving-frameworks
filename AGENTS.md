@@ -4,6 +4,18 @@ An Obsidian plugin that draws tagged bullet lists (`- Title #diagram/<kind>`) as
 
 Working agreements (how to decide, when to stop and ask, how to report): use your own if your setup has them; otherwise read `AGENTS.base.md`.
 
+## What it should feel like
+
+Weigh every feature and fix against these; they come from how the plugin is used day to day.
+
+- **In place.** The diagram replaces its bullets right where they are, toggled by one command or click, and every edit flows back to the bullets. The side pane is an extra, closed until opened. Tagged bullets fit an outliner workflow (the Outliner plugin pairs well).
+- **Little to type.** Inserting or toggling a framework never needs the tag typed in full: completion, the + menu and commands do it. Each thing has one way to write it (plus the full-width forms a Japanese input method produces); prefer removing an alternative to adding one.
+- **Quiet.** Help appears when asked for (a tooltip on click, nothing on display), a button is a bare icon at the line's right end, and every typing aid can be switched off.
+- **Fits.** Boxes grow with their text and never clip it, a diagram is as small as its content allows, and it works on a phone.
+- **Extend before adding.** A framework with the shape of an existing kind becomes a template, preset, feature or alias of that kind (5 Whys, argument map, SWOT, 3C, logic tree); a new kind is for a new shape. Menus list each kind followed by its templates.
+- **Anyone's vault.** Defaults and examples assume nothing about one person's notes or setup.
+- **Plain words.** UI text and READMEs use everyday words in both languages. Command names are English only, so nobody switches language to call one.
+
 ## Layout
 
 - `src/core/`: pure logic (parsing, the model of each kind, line edits, problems). It imports nothing from `obsidian`, so `npm test` runs it under plain Node. Put new logic here when you can.
@@ -16,11 +28,11 @@ Working agreements (how to decide, when to stop and ask, how to report): use you
 
 - Diagram edits go through `host.apply((lines) => EditResult)` with the helpers in `src/core/edits.ts`. Each helper checks that the line still reads as expected and throws `StaleError` when the note changed underneath, so the note is only ever written this way.
 - Build tags with `getTagBase()` and `toolTag(kind)`: the `diagram` prefix is a user setting. Likewise the config folder is `app.vault.configDir`, whatever it is named.
-- Every string a user sees lives in `src/i18n.ts`, in both `ja` and `en`; `type Strings = typeof ja` turns a missing English key into a type error. Command names stay English.
+- Every string a user sees lives in `src/i18n.ts`, in both `ja` and `en`; `type Strings = typeof ja` turns a missing English key into a type error.
 - Accept what a Japanese input method types (full-width `（ ）`, `（＋）`, `＆＆`), and write ASCII (`( )`, `->`, `&&`) when the diagram adds lines.
 - Code, test names and commit messages are English, and names carry the meaning in place of comments. `README.ja.md` and the `ja` strings are Japanese.
 - The community directory checks every release with `eslint-plugin-obsidianmd`: reach the DOM through `activeDocument` and `createEl`/`createDiv`, and write output in `tools/` with `process.stdout`. Its four current warnings are intentional: the Node imports in `tools/check.ts`, and `keyCode === 229` in `diagram.ts`, which catches the iOS Japanese input method's confirming Enter.
-- `minAppVersion` is 1.13.0, and settings are declared only through `getSettingDefinitions`, so they show up in Obsidian's settings search.
+- `minAppVersion` is 1.13.0 and may move forward whenever a newer API helps; settings are declared only through `getSettingDefinitions`, so they show up in Obsidian's settings search.
 
 ## Adding a framework
 
