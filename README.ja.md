@@ -2,7 +2,7 @@
 
 [English](README.md) | 日本語
 
-問題解決のフレームワークを、箇条書きから図にして描く。`#diagram/issue-tree`・`#diagram/fishbone`・`#diagram/funnel`・`#diagram/circles`・`#diagram/cycle`・`#diagram/concept-map`・`#diagram/matrix` を付けた箇条書きを図にする。箇条書きが正本で、図での操作は箇条書きの書き換えになる。
+問題解決のフレームワークを、箇条書きから図にして描く。`#diagram/issue-tree`・`#diagram/fishbone`・`#diagram/funnel`・`#diagram/circles`・`#diagram/cycle`・`#diagram/concept-map`・`#diagram/matrix` を付けた箇条書きを図にする。ノートに残るのは箇条書きだけで、図はそれを描いたもの。図で操作すると、箇条書きが書き換わる。
 
 Obsidian 1.13 以降で動く（パソコンとスマホ）。版 0.1.3 から、設定は 1.13 で入った Obsidian の設定の仕組みで作っていて、設定の検索に出る。古い Obsidian では、版 0.1.2 が 1.8.7 から動く。
 
