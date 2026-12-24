@@ -6,7 +6,7 @@ An Obsidian plugin that turns a bullet list into a diagram, right in your note. 
 
 You can edit a diagram by clicking and typing, and every edit is written back to the bullets. The bullets stay the source of truth: nothing else is saved in your note, so without the plugin it still reads as an ordinary list.
 
-Works on desktop and mobile (Obsidian 1.13 or later).
+Works on desktop and mobile (Obsidian 1.13 or later). Install it from [the community plugin directory](https://community.obsidian.md/plugins/visual-problem-solving-frameworks), or in Obsidian under Settings → Community plugins → Browse by searching for "Visual Problem-Solving Frameworks".
 
 For example, write this in a note:
 

@@ -6,7 +6,7 @@
 
 図の項目はクリックやキー操作で編集でき、編集すると元の箇条書きが書き換わる。ノートに保存されるのは箇条書きだけで、図はそれを描画したもの。プラグインを外しても、ノートはふつうの箇条書きとして読める。
 
-パソコンでもスマホでも動く（Obsidian 1.13 以降）。
+パソコンでもスマホでも動く（Obsidian 1.13 以降）。[コミュニティプラグインのページ](https://community.obsidian.md/plugins/visual-problem-solving-frameworks)か、Obsidian の 設定 → コミュニティプラグイン → 閲覧 で「Visual Problem-Solving Frameworks」を検索してインストールする。
 
 たとえば、ノートにこう書くと
 
