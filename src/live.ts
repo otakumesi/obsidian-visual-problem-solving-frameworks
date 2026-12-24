@@ -11,6 +11,11 @@ import { t } from './i18n.ts';
 const toggleEffect = StateEffect.define<number>();
 
 const setShownEffect = StateEffect.define<number[]>();
+const refreshEffect = StateEffect.define<null>();
+
+export function refreshButtons(view: EditorView) {
+	view.dispatch({ effects: refreshEffect.of(null) });
+}
 
 const remembered = new Map<string, Set<string>>();
 
@@ -340,6 +345,11 @@ export function setAddButtonShown(v: boolean) {
 	addButtonShown = v;
 }
 
+let rootButtonShown = true;
+export function setRootButtonShown(v: boolean) {
+	rootButtonShown = v;
+}
+
 const EMPTY_BULLET = /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+$/;
 
 const buttonsPlugin = ViewPlugin.fromClass(class {
@@ -348,7 +358,7 @@ const buttonsPlugin = ViewPlugin.fromClass(class {
 		this.decorations = this.build(view);
 	}
 	update(u: ViewUpdate) {
-		const touched = u.transactions.some((tr) => tr.effects.some((e) => e.is(toggleEffect) || e.is(setShownEffect)));
+		const touched = u.transactions.some((tr) => tr.effects.some((e) => e.is(toggleEffect) || e.is(setShownEffect) || e.is(refreshEffect)));
 		if (u.docChanged || u.selectionSet || u.focusChanged || touched) this.decorations = this.build(u.view);
 	}
 	build(view: EditorView): DecorationSet {
@@ -365,7 +375,7 @@ const buttonsPlugin = ViewPlugin.fromClass(class {
 				ranges.push(Decoration.widget({ widget: new AddButton(), side: 1 }).range(addAt));
 				addAt = null;
 			}
-			if (shown.includes(root.from)) continue;
+			if (!rootButtonShown || shown.includes(root.from)) continue;
 			ranges.push(Decoration.widget({ widget: new RootButton(root.from), side: 1 }).range(root.to));
 		}
 		if (addAt != null) ranges.push(Decoration.widget({ widget: new AddButton(), side: 1 }).range(addAt));

@@ -200,7 +200,10 @@ When you insert with `+` or a command, the framework appears as a diagram right 
 ## Settings
 
 - **Items to keep out of diagrams**: items starting with one of these words, and the lines under them, are left out of diagrams. One per line. Empty by default
-- **Show the + button on empty bullets**: shows a `+` button at the right of an empty bullet line, which opens the framework menu. Turn it off if it gets in the way; the `/` commands and `#diagram/` completion still insert frameworks. On by default
+- **Typing aids**: turn off any that get in the way. All are on by default
+  - **Complete the tag**: typing `#diagram/` on a bullet lists the frameworks you can insert. Turned off, Obsidian's usual tag completion shows instead
+  - **Show the + button on empty bullets**: a `+` button at the right of an empty bullet line opens the framework menu. The `/` commands still insert frameworks without it
+  - **Show the diagram icon on tagged lines**: an icon at the right end of a `#diagram/…` line turns it into a diagram. The command "Toggle diagram / bullets" still does this without it
 - **Frameworks in menus**: turn frameworks on or off in the `+` menu, the `/` commands and `#diagram/` completion, and change their order by dragging (the "Reset order" button brings back the default: each kind followed by its templates). Turning one off doesn't affect diagrams you have already written
 - **Tag prefix**: the tag that marks a framework. With the default, `diagram`, you write `#diagram/issue-tree`. Change it if `#diagram/` clashes with tags you already use
 - **Language**: Auto (follows Obsidian's display language), English or 日本語. This changes the words in diagrams, buttons and notices (open diagrams change when they are redrawn). Command names stay in English

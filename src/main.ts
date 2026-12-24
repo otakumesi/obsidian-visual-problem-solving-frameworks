@@ -3,10 +3,10 @@ import { EditorView } from '@codemirror/view';
 import { PartsView, VIEW_TYPE } from './view.ts';
 import { disposeDiagrams } from './diagram.ts';
 import { processInline } from './inline.ts';
-import { insertPart, liveExtension, setAddButtonShown, showPartsMenu, toggleAtCursor } from './live.ts';
+import { insertPart, liveExtension, refreshButtons, setAddButtonShown, setRootButtonShown, showPartsMenu, toggleAtCursor } from './live.ts';
 import { COMMAND_NAMES, allParts, isPartShown, setHiddenParts, setPartOrder } from './parts.ts';
 import { setHiddenPrefixes, setTagBase, TAG_BASE_RE } from './core/outline.ts';
-import { ToolTagSuggest } from './suggest.ts';
+import { ToolTagSuggest, setTagSuggestShown } from './suggest.ts';
 import { resolveLang, setLang, t, type LangSetting } from './i18n.ts';
 
 interface Settings {
@@ -19,10 +19,12 @@ interface Settings {
 	hiddenParts: string[];
 
 	showAddButton: boolean;
+	showTagSuggest: boolean;
+	showRootButton: boolean;
 
 	partOrder: string[];
 }
-const DEFAULTS: Settings = { language: 'auto', hiddenPrefixes: [], tagBase: 'diagram', hiddenParts: [], partOrder: [], showAddButton: true };
+const DEFAULTS: Settings = { language: 'auto', hiddenPrefixes: [], tagBase: 'diagram', hiddenParts: [], partOrder: [], showAddButton: true, showTagSuggest: true, showRootButton: true };
 
 function normalizeTagBase(v: string): string {
 	return v.trim().replace(/^#/, '').replace(/\/$/, '');
@@ -80,6 +82,8 @@ export default class OutlinePartsPlugin extends Plugin {
 		setHiddenParts(this.settings.hiddenParts);
 		setPartOrder(this.settings.partOrder);
 		setAddButtonShown(this.settings.showAddButton);
+		setTagSuggestShown(this.settings.showTagSuggest);
+		setRootButtonShown(this.settings.showRootButton);
 	}
 
 	async saveSettings() {
@@ -144,6 +148,10 @@ class PartsSettingTab extends PluginSettingTab {
 	private async save() {
 		await this.plugin.saveSettings();
 		this.plugin.applyOutline();
+		this.app.workspace.iterateAllLeaves((leaf) => {
+			const cm = (leaf.view as { editor?: { cm?: EditorView } }).editor?.cm;
+			if (cm) refreshButtons(cm);
+		});
 	}
 
 	private async resetOrder() {
@@ -181,8 +189,12 @@ class PartsSettingTab extends PluginSettingTab {
 				},
 			},
 			{
-				name: w.settingAddButton, desc: w.settingAddButtonDesc,
-				control: { type: 'toggle', key: 'showAddButton' },
+				type: 'group', heading: w.settingAssist,
+				items: [
+					{ name: w.settingTagSuggest, desc: w.settingTagSuggestDesc, control: { type: 'toggle', key: 'showTagSuggest' } },
+					{ name: w.settingAddButton, desc: w.settingAddButtonDesc, control: { type: 'toggle', key: 'showAddButton' } },
+					{ name: w.settingRootButton, desc: w.settingRootButtonDesc, control: { type: 'toggle', key: 'showRootButton' } },
+				],
 			},
 			{ name: w.settingParts, desc: w.settingPartsDesc },
 			{
@@ -204,6 +216,8 @@ class PartsSettingTab extends PluginSettingTab {
 		if (key === 'language') return s.language;
 		if (key === 'tagBase') return s.tagBase;
 		if (key === 'showAddButton') return s.showAddButton;
+		if (key === 'showTagSuggest') return s.showTagSuggest;
+		if (key === 'showRootButton') return s.showRootButton;
 		return undefined;
 	}
 
@@ -222,6 +236,10 @@ class PartsSettingTab extends PluginSettingTab {
 			s.tagBase = base;
 		} else if (key === 'showAddButton') {
 			s.showAddButton = Boolean(value);
+		} else if (key === 'showTagSuggest') {
+			s.showTagSuggest = Boolean(value);
+		} else if (key === 'showRootButton') {
+			s.showRootButton = Boolean(value);
 		} else if (key === 'language') {
 			s.language = value as LangSetting;
 			await this.plugin.saveSettings();

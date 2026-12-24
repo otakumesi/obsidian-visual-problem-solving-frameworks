@@ -4,12 +4,18 @@ import {
 import { getTagBase, parseLine, toolTag } from './core/outline.ts';
 import { parts, templateLines, type Part } from './parts.ts';
 
+let tagSuggestShown = true;
+export function setTagSuggestShown(v: boolean) {
+	tagSuggestShown = v;
+}
+
 export class ToolTagSuggest extends EditorSuggest<Part> {
 	constructor(app: App) {
 		super(app);
 	}
 
 	onTrigger(cursor: EditorPosition, editor: Editor): EditorSuggestTriggerInfo | null {
+		if (!tagSuggestShown) return null;
 		const line = editor.getLine(cursor.line);
 		if (!parseLine(line).bullet) return null;
 		const head = `#${getTagBase()}/`;
