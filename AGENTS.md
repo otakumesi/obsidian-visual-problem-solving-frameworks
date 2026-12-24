@@ -14,7 +14,7 @@ Weigh every feature and fix against these; they come from how the plugin is used
 - **Fits.** Boxes grow with their text and never clip it, a diagram is as small as its content allows, and it works on a phone.
 - **Extend before adding.** A framework with the shape of an existing kind becomes a template, preset, feature or alias of that kind (5 Whys, argument map, SWOT, 3C, logic tree); a new kind is for a new shape. Menus list each kind followed by its templates.
 - **Anyone's vault.** Defaults and examples assume nothing about one person's notes or setup.
-- **Natural words.** UI text and READMEs use the words a native speaker would write in that place, in either language. Formal wording is fine; a term that reads as coined or out of place is the problem (正本 for "source of truth" was one: no Japanese writer, academic or not, says it). Command names are English only, so nobody switches language to call one.
+- **Natural Japanese, plain English.** Judge Japanese wording by whether it is natural, not by whether it is hard or soft: use the word a native speaker would write in that place, as Japanese software UIs and docs do. A coined or borrowed term reads wrong however formal it is (正本 for "source of truth": nobody writes it, in academic writing either), and so does spelling out in soft words what one usual word says (書き換える, 消す, やめる where 編集, 削除, キャンセル are the words). English stays plain, since many readers are not native speakers. Command names are English only, so nobody switches language to call one.
 
 ## Layout
 
