@@ -21,7 +21,7 @@ For example, write this in a note:
     - (-) We already meet them
 ```
 
-and it is drawn like this. `(+)` marks a reason and `(-)` an objection, and the objection nobody has answered yet is listed above the diagram.
+and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objection nobody has answered yet is listed above the diagram.
 
 ![Issue tree](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/issue-tree.png)
 
@@ -57,7 +57,7 @@ and it is drawn like this. `(+)` marks a reason and `(-)` an objection, and the 
 
 ![Fishbone](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/fishbone.png)
 
-**Funnel** with the share kept from each stage to the next
+**Funnel** showing how many make it from each stage to the next
 
 ```
 - Signup funnel #diagram/funnel
@@ -147,33 +147,33 @@ and it is drawn like this. `(+)` marks a reason and `(-)` an objection, and the 
   - Delete
 ```
 
-Nesting is optional in a concept map. A line under a concept may leave out where its link starts, and the link then starts at that concept: `- (contains) -> Oxygen` or `-> Oxygen` under `- Water`, or just `- Oxygen` for an unnamed link. Arrows may also be written `→ ← ↔ —`, and brackets as full-width `（ ）`; the diagram writes `-`, `->` and `( )`, which are easy to type on any keyboard.
+Concept map lines don't have to be nested, but nesting saves typing: a line under a concept can leave out the start of its link, which then starts from that concept: `- (contains) -> Oxygen` or `-> Oxygen` under `- Water`, or just `- Oxygen` for an unnamed link. You can also write arrows as `→ ← ↔ —` and brackets as full-width `（ ）`. Lines added from the diagram use `-`, `->` and `( )`, which are easy to type on any keyboard.
 
 The insert menu also has a 5 Whys template (an issue tree that goes one level deeper per "why?"), a causal loop template, a blank 2×2 matrix (four unnamed quadrants) and presets: Eisenhower matrix, impact–effort matrix and SWOT analysis.
 
-- Items starting with a word you list in the settings are not drawn. Use it for lines that belong in the bullets but not in the picture, such as comments from other people or tools (for example, items starting with `💬`). They stay in the bullets and move together with their item
-- Block IDs at the end of a line (`^abc123`) are kept through edits
+- Items starting with a word you list in the settings are not drawn. Use this for lines that belong in the bullets but not in the picture, such as comments from other people or tools (for example, items starting with `💬`). They stay in the bullets and move with the item they belong to
+- Block IDs at the end of a line (`^abc123`) survive edits
 
 ## Inserting a framework
 
 - Put the cursor on an empty item (a line with only `- `) and a `+` appears at the right edge of the line. Click it to pick a framework
 - Type `/` and then `framework` or `insert` to find the commands (uses Obsidian's slash commands; command names are always in English)
-- Inside an item, type ` #diagram/` to complete the kind. If the item has no children yet, template children are added too
+- Inside an item, type ` #diagram/` to get suggestions for the kind. If the item has no children yet, template children are added too
 
-Inserting with `+` or a command shows the framework as a diagram right away, ready for you to type the root text.
+When you insert with `+` or a command, the framework appears as a diagram right away, ready for you to type the root item.
 
 ## Where diagrams appear
 
-- **In the editor**: put the cursor on an item and run the command "Toggle diagram / bullets" (assign a hotkey in Settings → Hotkeys; the plugin sets none by default), or click the icon at the right end of a `#diagram/…` line. The item and the lines under it turn into a diagram in place. "Back to bullets" in the diagram turns it back. Which items are shown as diagrams is remembered per note while Obsidian is open
-- **Reading view and hover preview**: drawn in place. Switch with "Show as bullets / Show as diagram"
-- **Side pane** (command "Open diagram pane"): the diagram of the open note. It follows the bullets as you type, and clicking an item moves the editor cursor to its line. Closed by default
+- **In the editor**: put the cursor on an item and run the command "Toggle diagram / bullets" (assign a hotkey in Settings → Hotkeys; the plugin sets none by default), or click the icon at the right end of a `#diagram/…` line. The item and the lines under it turn into a diagram in place. "Back to bullets" in the diagram turns it back. Each note remembers which items you turned into diagrams until you close Obsidian
+- **Reading view and hover preview**: diagrams are drawn in place. Switch with "Show as bullets / Show as diagram"
+- **Side pane** (command "Open diagram pane"): the diagram of the open note. It follows the bullets as you type, and clicking an item moves the editor cursor to its line. Not shown until you open it
 
 ## Settings
 
-- **Items to keep out of diagrams**: items starting with one of these words are not drawn, nor the lines under them. One per line. Empty by default
-- **Show the + button on empty bullets**: on an empty bullet line, a `+` button at the right opens the framework menu. Turn it off if it gets in the way; the `/` commands and `#diagram/` completion still insert frameworks. On by default
-- **Frameworks in menus**: turn frameworks on or off in the `+` menu, the `/` commands and `#diagram/` completion, and change their order by dragging (the "Reset order" button brings back the default: each kind followed by its templates). Diagrams you have already written are still drawn
-- **Tag prefix**: the tag that marks a framework. `diagram` (the default) means `#diagram/issue-tree`. Change it if `#diagram/` clashes with tags you already use
+- **Items to keep out of diagrams**: items starting with one of these words, and the lines under them, are left out of diagrams. One per line. Empty by default
+- **Show the + button on empty bullets**: shows a `+` button at the right of an empty bullet line, which opens the framework menu. Turn it off if it gets in the way; the `/` commands and `#diagram/` completion still insert frameworks. On by default
+- **Frameworks in menus**: turn frameworks on or off in the `+` menu, the `/` commands and `#diagram/` completion, and change their order by dragging (the "Reset order" button brings back the default: each kind followed by its templates). Turning one off doesn't affect diagrams you have already written
+- **Tag prefix**: the tag that marks a framework. With the default, `diagram`, you write `#diagram/issue-tree`. Change it if `#diagram/` clashes with tags you already use
 - **Language**: Auto (follows Obsidian's display language), English or 日本語. This changes the words in diagrams, buttons and notices (open diagrams change when they are redrawn). Command names stay in English
 
 ## Working in a diagram
@@ -186,17 +186,17 @@ Inserting with `+` or a command shows the framework as a diagram right away, rea
 | Double-click an edge label | — | Edit the relation |
 | Del | Delete with its children | Delete the lines that name the concept or link to it (lines under them stay) |
 | Drag onto another item | Move under it | Connect them (adds a line `source -> target`) |
-| Arrow keys | Move along the outline order | Same |
+| Arrow keys | Move through items in outline order | Same |
 
 In a 2×2 matrix, Tab on a quadrant adds an item to it, Tab or Enter on an item adds the next item, and dragging an item onto another quadrant moves it there.
 
-Click or tap an item and a small bubble of actions appears next to it: add a child or a sibling (or a link, or an item), rename, move (connect, in a concept map) and delete. To move, press Move and then click or tap the new parent, concept or quadrant. This is how you edit on a phone or tablet, where swiping scrolls the diagram as usual; with a mouse you can also drag.
+Click or tap an item and a small bubble of actions appears next to it: add a child or a sibling (in a concept map, a link or the next line), rename, move (connect, in a concept map) and delete. To move, press Move and then click or tap the new parent, concept or quadrant. This is how you edit on a phone or tablet, where swiping scrolls the diagram as usual; with a mouse you can also drag.
 
 The [Outliner](https://github.com/vslinko/obsidian-outliner) plugin pairs well with this one: it lets you reshape the bullets themselves, for example moving an item up or down or changing its indent together with its children, and folding branches. The diagram follows the bullets, so it is redrawn after each change.
 
 ### Reasons and objections (argument map)
 
-In an issue tree, start an item with `(+)` for a reason or `(-)` for an objection (full-width `（＋）` and `（－）` also work). Reasons get a blue mark and objections a red one. An objection to the main claim with no `(-)` under it (no rebuttal yet) gets a dashed border, and a bar above the diagram lists these unanswered objections. A `(-)` under an objection is a rebuttal: it argues for the main claim, so it is never listed itself. Renaming an item in the diagram keeps its mark. The insert menu has an "Argument map" template.
+In an issue tree, start an item with `(+)` for a reason or `(-)` for an objection (full-width `（＋）` and `（－）` also work). Reasons get a blue mark and objections a red one. An objection to the main claim with no `(-)` under it (no rebuttal yet) gets a dashed border, and a bar above the diagram lists these unanswered objections. A `(-)` under an objection is a rebuttal: it argues for the main claim, so it isn't listed itself. Renaming an item in the diagram keeps its mark. The insert menu has an "Argument map" template.
 
 ```
 - We should move to a four-day week #diagram/issue-tree
@@ -218,15 +218,15 @@ Hover a badge to highlight its links and concepts; click it to keep them highlig
 
 ### Concepts shared across notes
 
-Write a concept as a whole link, such as `[[Oxygen]]` or `[[Oxygen|O2]]`, and it becomes the same concept in every concept map that links to the same note. Press **Other notes** in a concept map's toolbar to also draw the links that other notes' concept maps make to these concepts. They are dashed and can't be edited here; click one to open the note where it is written. Only the links that touch a shared concept are drawn, not the rest of the other map.
+Write a concept as just a link, such as `[[Oxygen]]` or `[[Oxygen|O2]]`, and it becomes the same concept in every concept map that links to the same note. Press **Other notes** in a concept map's toolbar to also draw the links that other notes' concept maps make to these concepts. They are dashed and can't be edited here; click one to open the note where it is written. Only the links that touch a shared concept are drawn, not the rest of the other map.
 
-To find them, the plugin reads the notes in your vault that carry the concept map tag, only while **Other notes** is on. Nothing leaves your vault: the plugin makes no network requests.
+To find them, and only while **Other notes** is on, the plugin reads the notes in your vault that have the concept map tag. Nothing leaves your vault: the plugin makes no network requests.
 
 ### When something is written wrong
 
-The diagram draws what it can, and a bar above it lists the lines to fix, with the reason. Click one to jump to the line. It catches a relation the diagram cannot read (`A - (makes) B`, so the whole line becomes one concept), an arrow with nothing at one end, and a fifth quadrant in a 2×2 matrix.
+The diagram draws what it can, and a bar above it lists the lines to fix, with the reason. Click one to jump to the line. It catches relations it can't read (`A - (makes) B` becomes a single concept), arrows missing one end, and a fifth quadrant in a 2×2 matrix.
 
-When the note is open in an editor, edits go through the editor, so Cmd+Z undoes them (also while focus is in an in-editor diagram).
+When the note is open in an editor, diagram edits go through the editor, so Cmd+Z undoes them, even while the focus is in a diagram inside the editor.
 
 ## Requirements
 
@@ -252,6 +252,6 @@ npm test           # tests for the edit functions
 npm run typecheck
 ```
 
-To release, run `npm version patch` (or minor/major) and push the tag. The GitHub workflow builds it and makes a draft release.
+To release, run `npm version patch` (or minor/major) and push the tag. GitHub Actions builds it and makes a draft release.
 
 `harness/index.html` is a page for trying the diagrams without Obsidian. Build it with `npm run harness` and open it with `python3 -m http.server`.
