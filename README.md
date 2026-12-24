@@ -240,7 +240,16 @@ This repository includes an agent skill, [`skills/visual-problem-solving-framewo
 node skills/visual-problem-solving-frameworks/scripts/check.mjs path/to/note.md
 ```
 
-To install the skill, copy the folder `skills/visual-problem-solving-frameworks` into your agent's skills folder: for example `~/.claude/skills/` for Claude Code, or `.agents/skills/` in a project for agents that read that shared folder. Agents differ in where they look, so check your agent's documentation. For an agent without skills, point it at `SKILL.md`, for example from your `AGENTS.md`.
+To install the skill with the [skills](https://github.com/vercel-labs/skills) CLI (Node.js 22.20 or later), run this in your vault's folder, so that agents working in the vault pick it up:
+
+```
+cd path/to/your/vault
+npx skills add otakumesi/obsidian-visual-problem-solving-frameworks
+```
+
+Add `-a claude-code` (or `codex`, `cursor`, …) to choose which agents get it, and `-g` to install it for all your folders instead of only this vault. Run `npx skills update` later to get a newer version.
+
+To install it by hand, copy the folder `skills/visual-problem-solving-frameworks` into your agent's skills folder: for example `~/.claude/skills/` for Claude Code, or `.agents/skills/` in a project for agents that read that shared folder. Agents differ in where they look, so check your agent's documentation. For an agent without skills, point it at `SKILL.md`, for example from your `AGENTS.md`.
 
 ## Build and test
 

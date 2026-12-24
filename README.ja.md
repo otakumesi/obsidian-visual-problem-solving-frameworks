@@ -242,7 +242,16 @@ Obsidian 1.13 以降の、パソコンとスマホで動く。バージョン 0.
 node skills/visual-problem-solving-frameworks/scripts/check.mjs path/to/note.md
 ```
 
-入れるときは、`skills/visual-problem-solving-frameworks` のフォルダを、エージェントのスキルのフォルダにコピーする。たとえば Claude Code なら `~/.claude/skills/`、共通の `.agents/skills/` を読むエージェントならプロジェクトの `.agents/skills/`。置き場所はエージェントごとに違うので、それぞれの説明を確かめる。スキルを読まないエージェントには、`AGENTS.md` などに `SKILL.md` の場所を書いておく。
+[skills](https://github.com/vercel-labs/skills) の CLI（Node.js 22.20 以降）で入れるなら、Vault のフォルダで次を実行する。Vault の中で作業するエージェントが、このスキルを使うようになる:
+
+```
+cd path/to/your/vault
+npx skills add otakumesi/obsidian-visual-problem-solving-frameworks
+```
+
+入れるエージェントは `-a claude-code`（や `codex`・`cursor` など）で選べる。`-g` を付けると、この Vault だけでなく、どのフォルダでも使えるように入る。新しい版にするときは `npx skills update`。
+
+手で入れるときは、`skills/visual-problem-solving-frameworks` のフォルダを、エージェントのスキルのフォルダにコピーする。たとえば Claude Code なら `~/.claude/skills/`、共通の `.agents/skills/` を読むエージェントならプロジェクトの `.agents/skills/`。置き場所はエージェントごとに違うので、それぞれの説明を確かめる。スキルを読まないエージェントには、`AGENTS.md` などに `SKILL.md` の場所を書いておく。
 
 ## ビルドとテスト
 
