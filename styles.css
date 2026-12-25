@@ -392,7 +392,7 @@
 .op-actions button:first-of-type { border-top-left-radius: inherit; border-bottom-left-radius: inherit; }
 .op-actions button:last-of-type { border-top-right-radius: inherit; border-bottom-right-radius: inherit; }
 .op-actions button:active { background: color-mix(in srgb, currentColor 15%, transparent); }
-.op-actions button.mod-warning { color: var(--text-error); background: transparent; }
+.op-actions button.mod-warning { color: color-mix(in srgb, rgb(255, 110, 110) 70%, var(--tooltip-color, var(--text-normal))); background: transparent; }
 .op-actions-note { align-self: center; padding: 0 12px; opacity: 0.75; white-space: nowrap; }
 
 .op-kpi-op { color: var(--text-accent); font-weight: 600; margin-right: 6px; }
