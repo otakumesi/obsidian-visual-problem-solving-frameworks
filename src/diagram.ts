@@ -1546,18 +1546,6 @@ export class Diagram {
 		});
 	}
 
-	private labelOf(content: string, isRoot: boolean): string {
-		if (isRoot) return displayText(content);
-		if (this.family === 'graph') {
-			const e = parseEdgeLine(content);
-			return displayText(e ? e.target : content);
-		}
-		if (this.family === 'matrix' && axisOf(content)) return axisText(content);
-		if (this.family === 'positioning') return axisOf(content) ? axisLabel(content) : displayText(parsePosition(content)?.text ?? content);
-		if (this.family === 'venn' && this.venn) return overlapLabel(displayText(content), this.venn.m.keys);
-		if (this.family === 'tree') return displayText(splitStance(content).text);
-		return displayText(content);
-	}
 
 	private setSize(w: number, h: number) {
 		this.size = { w, h };
@@ -2050,19 +2038,21 @@ export class Diagram {
 		}
 		this.freshOverlap = null;
 		this.setSelected({ type: 'node', key: it.key });
+		const shown = Array.from(it.el.childNodes, (c) => c.cloneNode(true));
+		const restore = () => it.el.replaceChildren(...shown);
 
 		this.inlineEdit(it.el, initial, (text, next) => {
 			if (text === null || (text === initial && next === 'none')) {
 				if (isNew && !initial) {
 					this.host.apply((lines) => ({ lines: removeNode(lines, removeAt, snapshot[removeAt]), select: parentLine }));
 				} else {
-					it.el.setText(this.labelOf(content, it.isRoot) || '　');
+					restore();
 				}
 				return;
 			}
 			if (text === '') {
 				if (isNew) this.host.apply((lines) => ({ lines: removeNode(lines, removeAt, snapshot[removeAt]), select: parentLine }));
-				else it.el.setText(this.labelOf(content, it.isRoot) || '　');
+				else restore();
 				return;
 			}
 			this.host.apply((lines) => {
