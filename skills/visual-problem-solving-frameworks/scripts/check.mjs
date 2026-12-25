@@ -604,6 +604,10 @@ function gridLayout(n, fixed) {
 var LAYOUT_RE = /^layout\s*[:：]\s*(.*)$/i;
 var COLUMNS_RE = /^([1-9])\s*(?:columns?|cols?|列)$/;
 var TOLERANCE2 = 5e-3;
+function columnsOf(name) {
+  const m = COLUMNS_RE.exec(name);
+  return m ? Number(m[1]) : null;
+}
 function layoutName(content) {
   const m = LAYOUT_RE.exec(displayText(content));
   return m ? m[1].trim().toLowerCase() : null;
@@ -617,9 +621,9 @@ function canvasModel(tool) {
   const layoutLine = kids.find((k) => layoutName(k.content) != null) ?? null;
   const name = layoutLine ? layoutName(layoutLine.content) : null;
   const blocksIn = kids.filter((k) => k !== layoutLine);
-  const columns = name ? COLUMNS_RE.exec(name) : null;
+  const columns = name ? columnsOf(name) : null;
   const known = name == null || name === "" || name in LAYOUTS || !!columns;
-  const base = name && LAYOUTS[name] ? LAYOUTS[name] : gridLayout(blocksIn.length, columns ? Number(columns[1]) : void 0);
+  const base = name && LAYOUTS[name] ? LAYOUTS[name] : gridLayout(blocksIn.length, columns ?? void 0);
   const blocks = blocksIn.slice(0, base.slots.length).map((node, i) => ({ node, slot: base.slots[i], total: blockTotal(node) }));
   const extra = blocksIn.slice(base.slots.length);
   const extraSlots = extra.map((_, i) => s(0, base.rows + i, base.cols, 1));
@@ -698,6 +702,9 @@ var ja = {
   zoomReset: "\u5143\u306E\u30B5\u30A4\u30BA",
   zoomIn: "\u62E1\u5927",
   otherNotes: "\u4ED6\u306E\u30CE\u30FC\u30C8",
+  layoutMenu: "\u30EC\u30A4\u30A2\u30A6\u30C8",
+  layoutAuto: "\u81EA\u52D5",
+  layoutColumns: (n) => `${n}\u5217`,
   otherNotesDesc: "[[\u30EA\u30F3\u30AF]] \u3067\u66F8\u3044\u305F\u6982\u5FF5\u306B\u3064\u3044\u3066\u3001\u4ED6\u306E\u30CE\u30FC\u30C8\u306E concept map \u306B\u3042\u308B\u7DDA\u3082\u8868\u793A\u3059\u308B",
   fromNote: (path) => `${path.replace(/\.md$/, "")} \u304B\u3089\u3002\u62BC\u3059\u3068\u305D\u306E\u30CE\u30FC\u30C8\u3092\u958B\u304F`,
   backToBullets: "\u7B87\u6761\u66F8\u304D\u306B\u623B\u3059",
@@ -921,6 +928,9 @@ var en = {
   zoomReset: "Actual size",
   zoomIn: "Zoom in",
   otherNotes: "Other notes",
+  layoutMenu: "Layout",
+  layoutAuto: "Automatic",
+  layoutColumns: (n) => `${n} column${n === 1 ? "" : "s"}`,
   otherNotesDesc: "Also show links from concept maps in other notes for concepts written as [[links]]",
   fromNote: (path) => `From ${path.replace(/\.md$/, "")}. Click to open it`,
   backToBullets: "Back to bullets",

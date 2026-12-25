@@ -649,3 +649,14 @@ test('a canvas places blocks by its layout line, totals values and checks the ba
 	assert.deepEqual(buildProblems(tools[4]), []);
 	assert.equal(canvasModel(findTools(['- W #diagram/canvas', '\t- layout: 3列', '\t- A']).tools[0]).layout.cols, 3);
 });
+
+test('setFirstChild adds, changes or removes a canvas layout line, and moveSibling reorders blocks', async () => {
+	const { setFirstChild, moveSibling } = await import('../src/core/edits.ts');
+	const L = ['- C #diagram/canvas', '\t- A', '\t\t- a1', '\t- B', '\t- D'];
+	const added = setFirstChild(L, 0, L[0], null, '', 'layout: 2 columns').lines;
+	assert.deepEqual(added.slice(0, 3), ['- C #diagram/canvas', '\t- layout: 2 columns', '\t- A']);
+	assert.equal(setFirstChild(added, 0, added[0], 1, added[1], 'layout: kpt').lines[1], '\t- layout: kpt');
+	assert.deepEqual(setFirstChild(added, 0, added[0], 1, added[1], null).lines, L);
+	assert.deepEqual(moveSibling(L, 1, L[1], 3, L[3], true).lines, ['- C #diagram/canvas', '\t- B', '\t- A', '\t\t- a1', '\t- D']);
+	assert.deepEqual(moveSibling(L, 4, L[4], 1, L[1], false).lines, ['- C #diagram/canvas', '\t- D', '\t- A', '\t\t- a1', '\t- B']);
+});

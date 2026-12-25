@@ -39,6 +39,11 @@ const LAYOUT_RE = /^layout\s*[:：]\s*(.*)$/i;
 const COLUMNS_RE = /^([1-9])\s*(?:columns?|cols?|列)$/;
 const TOLERANCE = 0.005;
 
+export function columnsOf(name: string): number | null {
+	const m = COLUMNS_RE.exec(name);
+	return m ? Number(m[1]) : null;
+}
+
 export function layoutName(content: string): string | null {
 	const m = LAYOUT_RE.exec(displayText(content));
 	return m ? m[1].trim().toLowerCase() : null;
@@ -72,9 +77,9 @@ export function canvasModel(tool: Tool): CanvasModel {
 	const layoutLine = kids.find((k) => layoutName(k.content) != null) ?? null;
 	const name = layoutLine ? layoutName(layoutLine.content) : null;
 	const blocksIn = kids.filter((k) => k !== layoutLine);
-	const columns = name ? COLUMNS_RE.exec(name) : null;
+	const columns = name ? columnsOf(name) : null;
 	const known = name == null || name === '' || name in LAYOUTS || !!columns;
-	const base = name && LAYOUTS[name] ? LAYOUTS[name] : gridLayout(blocksIn.length, columns ? Number(columns[1]) : undefined);
+	const base = name && LAYOUTS[name] ? LAYOUTS[name] : gridLayout(blocksIn.length, columns ?? undefined);
 	const blocks: CanvasBlock[] = blocksIn.slice(0, base.slots.length).map((node, i) => ({ node, slot: base.slots[i], total: blockTotal(node) }));
 	const extra = blocksIn.slice(base.slots.length);
 	const extraSlots = extra.map((_, i) => s(0, base.rows + i, base.cols, 1));

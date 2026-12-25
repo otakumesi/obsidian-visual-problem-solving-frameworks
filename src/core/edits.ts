@@ -171,3 +171,44 @@ export function toTextChange(oldLines: string[], c: LineChange): TextChange {
 	}
 	return { from: { line: 0, ch: 0 }, to: last, text: c.lines.join('\n') };
 }
+
+export function setFirstChild(
+	lines: string[], parent: number, parentExpected: string, current: number | null, currentExpected: string, content: string | null,
+): EditResult {
+	check(lines, parent, parentExpected);
+	if (current != null) {
+		check(lines, current, currentExpected);
+		if (content == null) return { lines: removeLine(lines, current, currentExpected), select: parent };
+		return { lines: setContent(lines, current, currentExpected, content), select: parent };
+	}
+	if (content == null) return { lines, select: parent };
+	const parsed = lines.map(parseLine);
+	const out = lines.slice();
+	out.splice(parent + 1, 0, `${childIndent(parsed, parent)}- ${content}`);
+	return { lines: out, select: parent };
+}
+
+export function moveSibling(
+	lines: string[], line: number, expected: string, target: number, targetExpected: string, after: boolean,
+): EditResult {
+	check(lines, line, expected);
+	check(lines, target, targetExpected);
+	const parsed = lines.map(parseLine);
+	const end = subtreeEnd(parsed, line);
+	if (target >= line && target < end) throw new Error(words().moveIntoSelf);
+	const unit = indentUnit(parsed);
+	const unitW = indentWidth(unit) || 1;
+	const base = parsed[line].width;
+	const newBase = parsed[target].indentStr;
+	const block = lines.slice(line, end).map((l) => {
+		if (l.trim() === '') return '';
+		const lead = /^[ \t]*/.exec(l)![0];
+		const rel = Math.max(0, indentWidth(lead) - base);
+		return newBase + unit.repeat(Math.round(rel / unitW)) + l.slice(lead.length);
+	});
+	const rest = lines.slice(0, line).concat(lines.slice(end));
+	const t = target > line ? target - (end - line) : target;
+	const insertAt = after ? subtreeEnd(rest.map(parseLine), t) : t;
+	rest.splice(insertAt, 0, ...block);
+	return { lines: rest, select: insertAt };
+}

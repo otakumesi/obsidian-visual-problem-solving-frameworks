@@ -1,5 +1,5 @@
 import { Graph, layout } from '@dagrejs/dagre';
-import { Platform } from 'obsidian';
+import { Menu, Platform } from 'obsidian';
 import {
 	type Tool, type OutlineNode, type Family, flatten, displayText, stageText, rootEditable, rootContent, parseEdgeLine, formatEdgeLine, renameInLine, conceptTextIn, keyIn, conceptKey, findLoops, mergeExternal, type ExternalMap, type ExternalRef, stageRates, splitStance, unansweredObjections, type Problem,
 	buildConceptGraph, nodeAtLine, parseLine, familyOf, KINDS,
@@ -10,7 +10,7 @@ import {
 	MAX_SETS, type VennModel, type VennRegion, type Point,
 } from './core/venn.ts';
 import {
-	type EditResult, setContent, addChild, addSibling, removeNode, removeNodes, moveNode, removeLine, removeLinesOnly,
+	type EditResult, setContent, addChild, addSibling, removeNode, moveSibling, setFirstChild, removeNodes, moveNode, removeLine, removeLinesOnly,
 } from './core/edits.ts';
 import { t } from './i18n.ts';
 import { fitScale } from './core/zoom.ts';
@@ -18,7 +18,7 @@ import {
 	positioningModel, parsePosition, formatPosition, axisLabel, fraction, valueAt, pointOf, type PositioningModel,
 } from './core/positioning.ts';
 import { formatKpi, kpiModel, kpiValueText, parseKpi, type KpiItem } from './core/kpi.ts';
-import { blockOf, canvasModel } from './core/canvas.ts';
+import { blockOf, canvasModel, columnsOf } from './core/canvas.ts';
 import { buildProblems } from './core/problems.ts';
 
 function markDrop(it: { el: HTMLElement } | null, on: boolean) {
@@ -72,6 +72,13 @@ interface EdgeItem {
 }
 
 const kindName = (tool: Tool) => (tool.kind === 'matrix' ? t().matrixName : KINDS[tool.kind].name);
+const LAYOUT_NAMES: Record<string, string> = {
+	'business-model': 'Business model canvas',
+	'lean': 'Lean canvas',
+	'balance-sheet': 'Balance sheet',
+	'kpt': 'KPT',
+};
+
 const HINT: Record<Family, () => string> = {
 	tree: () => t().hintTree, graph: () => t().hintGraph, matrix: () => t().hintMatrix, venn: () => t().hintVenn, positioning: () => t().hintPositioning,
 };
@@ -231,7 +238,38 @@ export class Diagram {
 				else this.relayout();
 			});
 		}
+		this.layoutBtn = this.toolbar.createEl('button', { cls: 'op-layout-toggle', attr: { 'aria-label': t().layoutMenu } });
+		this.layoutBtn.addEventListener('click', (e) => this.showLayoutMenu(e));
 		extra?.(this.toolbar);
+	}
+
+	private layoutBtn: HTMLButtonElement | null = null;
+
+	private layoutLabel(name: string | null): string {
+		const w = t();
+		if (!name) return w.layoutAuto;
+		const n = columnsOf(name);
+		if (n) return w.layoutColumns(n);
+		return LAYOUT_NAMES[name] ?? name;
+	}
+
+	private showLayoutMenu(e: MouseEvent) {
+		const tool = this.tool;
+		if (!tool || tool.kind !== 'canvas') return;
+		const m = canvasModel(tool);
+		const current = m.layoutName ? (columnsOf(m.layoutName) ? `${columnsOf(m.layoutName)} columns` : m.layoutName) : null;
+		const menu = new Menu();
+		const choose = (value: string | null) => {
+			const root = tool.root.line, re = this.lines[root];
+			const ll = m.layoutLine?.line ?? null, le = ll != null ? this.lines[ll] : '';
+			this.host.apply((lines) => setFirstChild(lines, root, re, ll, le, value == null ? null : `layout: ${value}`));
+		};
+		const add = (value: string | null) => menu.addItem((i) => i.setTitle(this.layoutLabel(value)).setChecked(current === value).onClick(() => choose(value)));
+		add(null);
+		for (let n = 1; n <= 4; n++) add(`${n} columns`);
+		menu.addSeparator();
+		for (const name of ['business-model', 'lean', 'balance-sheet', 'kpt']) add(name);
+		menu.showAtMouseEvent(e);
 	}
 
 	private externalBtn: HTMLButtonElement | null = null;
@@ -316,6 +354,8 @@ export class Diagram {
 		this.el.dataset.kind = tool.kind;
 		this.el.dataset.family = familyOf(tool.kind);
 		this.externalBtn?.toggle(tool.kind === 'concept-map');
+		this.layoutBtn?.toggle(tool.kind === 'canvas');
+		if (tool.kind === 'canvas') this.layoutBtn?.setText(`${this.layoutLabel(canvasModel(tool).layoutName)} ▾`);
 		this.svg = activeDocument.createElementNS(SVG_NS, 'svg');
 		this.svg.classList.add('op-svg');
 		this.canvas.appendChild(this.svg);
@@ -2220,7 +2260,13 @@ export class Diagram {
 			const tool = this.tool;
 			const sn = nodeAtLine(tool.root, s), dn = nodeAtLine(tool.root, d);
 			const b = dn && blockOf(tool, dn);
-			if (!b || !sn || sn.parent === tool.root || sn === tool.root) return;
+			if (!b || !sn || sn === tool.root) return;
+			if (sn.parent === tool.root) {
+				if (sn === b) return;
+				const be = this.lines[b.line];
+				this.host.apply((lines) => moveSibling(lines, s, se, b.line, be, b.line > s));
+				return;
+			}
 			const be = this.lines[b.line];
 			this.host.apply((lines) => moveNode(lines, s, se, b.line, be));
 			return;
