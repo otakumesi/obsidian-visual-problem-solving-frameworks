@@ -52,6 +52,12 @@ const ja = {
 	zoomIn: '拡大',
 	otherNotes: '他のノート',
 	otherNotesDesc: '[[リンク]] で書いた概念について、他のノートの concept map にある線も表示する',
+	copyMenu: 'コピー',
+	copyMenuDesc: '図を、AI に渡す形でコピーする',
+	copyForAI: 'AI 用にコピー（読み方の説明つき）',
+	copyJSON: 'JSON でコピー',
+	copied: 'コピーしました',
+	kpiNeeded: (v: string) => `必要 ${v}`,
 	fromNote: (path: string) => `${path.replace(/\.md$/, '')} から。押すとそのノートを開く`,
 	backToBullets: '箇条書きに戻す',
 	showBullets: '箇条書きで表示',
@@ -249,6 +255,12 @@ const en: Strings = {
 	zoomIn: 'Zoom in',
 	otherNotes: 'Other notes',
 	otherNotesDesc: 'Also show links from concept maps in other notes for concepts written as [[links]]',
+	copyMenu: 'Copy',
+	copyMenuDesc: 'Copy the diagram in a form to give to an AI',
+	copyForAI: 'Copy for AI (with how to read it)',
+	copyJSON: 'Copy as JSON',
+	copied: 'Copied',
+	kpiNeeded: (v: string) => `needs ${v}`,
 	fromNote: (path: string) => `From ${path.replace(/\.md$/, '')}. Click to open it`,
 	backToBullets: 'Back to bullets',
 	showBullets: 'Show as bullets',
@@ -414,6 +426,10 @@ const en: Strings = {
 };
 
 const TABLE: Record<Lang, Strings> = { ja, en, 'zh-CN': zhCN, 'zh-TW': zhTW, ko };
+
+export function english(): Strings {
+	return en;
+}
 
 export function t(): Strings {
 	return TABLE[current];

@@ -21,6 +21,7 @@ const options = {
 	sourcemap: dev ? 'inline' : false,
 	minify: !dev,
 	treeShaking: true,
+	loader: { '.md': 'text' },
 	plugins: [{ name: 'copy-static', setup: (b) => b.onEnd(copyStatic) }],
 };
 if (dev) {

@@ -510,7 +510,8 @@ function positioningModel(tool) {
 
 // src/core/kpi.ts
 var OP_RE = /\s*[[［]\s*([×xX*＊+＋\-−－÷/／])\s*[\]］]\s*$/;
-var VALUE_RE = /\s*[[［]\s*([-−－]?[\d０-９][\d０-９,，]*(?:[.．][\d０-９]+)?)\s*([%％])?\s*[\]］]\s*$/;
+var VALUE_RE = /\s*[[［]\s*([=＝])?\s*([-−－]?[\d０-９][\d０-９,，]*(?:[.．][\d０-９]+)?)\s*([%％])?\s*[\]］]\s*$/;
+var PAIR_RE = /\s*[[［]\s*([=＝])?\s*([-−－]?[\d０-９][\d０-９,，]*(?:[.．][\d０-９]+)?)\s*([%％])?\s+([×xX*＊+＋\-−－÷/／])\s*[\]］]\s*$/;
 var TOLERANCE = 0.01;
 function toOp(c) {
   if ("\xD7xX*\uFF0A".includes(c)) return "\xD7";
@@ -523,23 +524,34 @@ function halfWidth(s) {
 }
 function parseKpi(content) {
   let text = displayText(content);
-  let op = null, written = null, percent = false;
+  let op = null, written = null, percent = false, valued = false;
+  const take = (shown, num, pct) => {
+    const n = Number(halfWidth(num));
+    if (!Number.isFinite(n)) return false;
+    valued = true;
+    if (!shown) {
+      percent = !!pct;
+      written = percent ? n / 100 : n;
+    }
+    return true;
+  };
   for (let i = 0; i < 2; i++) {
+    const pr = op || valued ? null : PAIR_RE.exec(text);
+    if (pr && take(pr[1], pr[2], pr[3])) {
+      op = toOp(pr[4]);
+      text = text.slice(0, pr.index);
+      break;
+    }
     const o = op ? null : OP_RE.exec(text);
     if (o) {
       op = toOp(o[1]);
       text = text.slice(0, o.index);
       continue;
     }
-    const v = written != null ? null : VALUE_RE.exec(text);
-    if (v) {
-      const n = Number(halfWidth(v[1]));
-      if (Number.isFinite(n)) {
-        percent = !!v[2];
-        written = percent ? n / 100 : n;
-        text = text.slice(0, v.index);
-        continue;
-      }
+    const v = valued ? null : VALUE_RE.exec(text);
+    if (v && take(v[1], v[2], v[3])) {
+      text = text.slice(0, v.index);
+      continue;
     }
     break;
   }
@@ -552,6 +564,19 @@ function combine(op, vs) {
   if (vs.slice(1).some((v) => v === 0)) return null;
   return vs.slice(1).reduce((a, b) => a / b, vs[0]);
 }
+function solve(op, target, vals, i) {
+  const others = vals.filter((_, j) => j !== i);
+  const rest = vals.slice(1).filter((_, j) => j + 1 !== i);
+  const sum = (vs) => vs.reduce((a, b) => a + b, 0);
+  const prod = (vs) => vs.reduce((a, b) => a * b, 1);
+  let r;
+  if (op === "+") r = target - sum(others);
+  else if (op === "\xD7") r = prod(others) === 0 ? NaN : target / prod(others);
+  else if (op === "\u2212") r = i === 0 ? target + sum(rest) : vals[0] - target - sum(rest);
+  else if (i === 0) r = target * prod(rest);
+  else r = target * prod(rest) === 0 ? NaN : vals[0] / (target * prod(rest));
+  return Number.isFinite(r) ? r : null;
+}
 function kpiModel(tool) {
   const items = /* @__PURE__ */ new Map();
   const visit = (n, childOp) => {
@@ -560,11 +585,20 @@ function kpiModel(tool) {
     const vals = kids.flatMap((k) => k.value == null ? [] : [k.value]);
     const computed = p.op && kids.length && vals.length === kids.length ? combine(p.op, vals) : null;
     const mismatch = computed != null && p.written != null && Math.abs(computed - p.written) > TOLERANCE * Math.max(Math.abs(p.written), Math.abs(computed));
-    const it = { node: n, ...p, childOp, computed, value: computed ?? p.written, mismatch };
+    const it = { node: n, ...p, childOp, computed, value: computed ?? p.written, mismatch, needed: null };
     items.set(n, it);
     return it;
   };
-  visit(tool.root, null);
+  const down = (it) => {
+    const kids = it.node.children.map((c) => items.get(c));
+    const target = it.computed == null ? it.written ?? it.needed : null;
+    const missing = kids.filter((k) => k.value == null);
+    if (it.op && target != null && missing.length === 1) {
+      missing[0].needed = solve(it.op, target, kids.map((k) => k.value), kids.indexOf(missing[0]));
+    }
+    kids.forEach(down);
+  };
+  down(visit(tool.root, null));
   const all = flatten(tool.root);
   return {
     items,
@@ -632,6 +666,12 @@ var zhCN = {
   zoomIn: "\u653E\u5927",
   otherNotes: "\u5176\u4ED6\u7B14\u8BB0",
   otherNotesDesc: "\u5BF9\u4E8E\u5199\u6210 [[\u94FE\u63A5]] \u7684\u6982\u5FF5\uFF0C\u4E5F\u663E\u793A\u5176\u4ED6\u7B14\u8BB0\u7684\u6982\u5FF5\u56FE\u4E2D\u7684\u8FDE\u7EBF",
+  copyMenu: "\u590D\u5236",
+  copyMenuDesc: "\u4EE5\u53EF\u4EA4\u7ED9 AI \u7684\u5F62\u5F0F\u590D\u5236\u56FE\u8868",
+  copyForAI: "\u590D\u5236\u7ED9 AI\uFF08\u9644\u8BFB\u6CD5\u8BF4\u660E\uFF09",
+  copyJSON: "\u590D\u5236\u4E3A JSON",
+  copied: "\u5DF2\u590D\u5236",
+  kpiNeeded: (v) => `\u9700\u8981 ${v}`,
   fromNote: (path) => `\u6765\u81EA ${path.replace(/\.md$/, "")}\u3002\u70B9\u51FB\u6253\u5F00\u8BE5\u7B14\u8BB0`,
   backToBullets: "\u8FD4\u56DE\u5217\u8868",
   showBullets: "\u4EE5\u5217\u8868\u663E\u793A",
@@ -841,6 +881,12 @@ var zhTW = {
   zoomIn: "\u653E\u5927",
   otherNotes: "\u5176\u4ED6\u7B46\u8A18",
   otherNotesDesc: "\u5C0D\u65BC\u5BEB\u6210 [[\u9023\u7D50]] \u7684\u6982\u5FF5\uFF0C\u4E5F\u986F\u793A\u5176\u4ED6\u7B46\u8A18\u7684\u6982\u5FF5\u5716\u4E2D\u7684\u9023\u7DDA",
+  copyMenu: "\u8907\u88FD",
+  copyMenuDesc: "\u4EE5\u53EF\u4EA4\u7D66 AI \u7684\u5F62\u5F0F\u8907\u88FD\u5716\u8868",
+  copyForAI: "\u8907\u88FD\u7D66 AI\uFF08\u9644\u8B80\u6CD5\u8AAA\u660E\uFF09",
+  copyJSON: "\u8907\u88FD\u70BA JSON",
+  copied: "\u5DF2\u8907\u88FD",
+  kpiNeeded: (v) => `\u9700\u8981 ${v}`,
   fromNote: (path) => `\u4F86\u81EA ${path.replace(/\.md$/, "")}\u3002\u9EDE\u9078\u5373\u53EF\u958B\u555F\u8A72\u7B46\u8A18`,
   backToBullets: "\u8FD4\u56DE\u6E05\u55AE",
   showBullets: "\u4EE5\u6E05\u55AE\u986F\u793A",
@@ -1050,6 +1096,12 @@ var ko = {
   zoomIn: "\uD655\uB300",
   otherNotes: "\uB2E4\uB978 \uB178\uD2B8",
   otherNotesDesc: "[[\uB9C1\uD06C]]\uB85C \uC4F4 \uAC1C\uB150\uC5D0 \uB300\uD574, \uB2E4\uB978 \uB178\uD2B8\uC758 \uAC1C\uB150\uB3C4\uC5D0 \uC788\uB294 \uC5F0\uACB0\uC120\uB3C4 \uD45C\uC2DC\uD569\uB2C8\uB2E4",
+  copyMenu: "\uBCF5\uC0AC",
+  copyMenuDesc: "\uB3C4\uD45C\uB97C AI\uC5D0 \uB118\uAE38 \uC218 \uC788\uB294 \uD615\uD0DC\uB85C \uBCF5\uC0AC\uD569\uB2C8\uB2E4",
+  copyForAI: "AI\uC6A9\uC73C\uB85C \uBCF5\uC0AC (\uC77D\uB294 \uBC95 \uD3EC\uD568)",
+  copyJSON: "JSON\uC73C\uB85C \uBCF5\uC0AC",
+  copied: "\uBCF5\uC0AC\uD588\uC2B5\uB2C8\uB2E4",
+  kpiNeeded: (v) => `\uD544\uC694 ${v}`,
   fromNote: (path) => `\uCD9C\uCC98: ${path.replace(/\.md$/, "")}. \uD074\uB9AD\uD558\uBA74 \uC774 \uB178\uD2B8\uB97C \uC5FD\uB2C8\uB2E4`,
   backToBullets: "\uBAA9\uB85D\uC73C\uB85C \uB3CC\uC544\uAC00\uAE30",
   showBullets: "\uBAA9\uB85D\uC73C\uB85C \uBCF4\uAE30",
@@ -1263,6 +1315,12 @@ var ja = {
   zoomIn: "\u62E1\u5927",
   otherNotes: "\u4ED6\u306E\u30CE\u30FC\u30C8",
   otherNotesDesc: "[[\u30EA\u30F3\u30AF]] \u3067\u66F8\u3044\u305F\u6982\u5FF5\u306B\u3064\u3044\u3066\u3001\u4ED6\u306E\u30CE\u30FC\u30C8\u306E concept map \u306B\u3042\u308B\u7DDA\u3082\u8868\u793A\u3059\u308B",
+  copyMenu: "\u30B3\u30D4\u30FC",
+  copyMenuDesc: "\u56F3\u3092\u3001AI \u306B\u6E21\u3059\u5F62\u3067\u30B3\u30D4\u30FC\u3059\u308B",
+  copyForAI: "AI \u7528\u306B\u30B3\u30D4\u30FC\uFF08\u8AAD\u307F\u65B9\u306E\u8AAC\u660E\u3064\u304D\uFF09",
+  copyJSON: "JSON \u3067\u30B3\u30D4\u30FC",
+  copied: "\u30B3\u30D4\u30FC\u3057\u307E\u3057\u305F",
+  kpiNeeded: (v) => `\u5FC5\u8981 ${v}`,
   fromNote: (path) => `${path.replace(/\.md$/, "")} \u304B\u3089\u3002\u62BC\u3059\u3068\u305D\u306E\u30CE\u30FC\u30C8\u3092\u958B\u304F`,
   backToBullets: "\u7B87\u6761\u66F8\u304D\u306B\u623B\u3059",
   showBullets: "\u7B87\u6761\u66F8\u304D\u3067\u8868\u793A",
@@ -1470,6 +1528,12 @@ var en = {
   zoomIn: "Zoom in",
   otherNotes: "Other notes",
   otherNotesDesc: "Also show links from concept maps in other notes for concepts written as [[links]]",
+  copyMenu: "Copy",
+  copyMenuDesc: "Copy the diagram in a form to give to an AI",
+  copyForAI: "Copy for AI (with how to read it)",
+  copyJSON: "Copy as JSON",
+  copied: "Copied",
+  kpiNeeded: (v) => `needs ${v}`,
   fromNote: (path) => `From ${path.replace(/\.md$/, "")}. Click to open it`,
   backToBullets: "Back to bullets",
   showBullets: "Show as bullets",
@@ -1751,7 +1815,8 @@ function describeTree(tool) {
       const parts = [
         k.op ? `children combined with ${k.op}` : "",
         k.written != null ? `written ${formatKpi(k.written, k.percent)}` : "",
-        k.op && n.children.length ? `computed ${k.computed != null ? formatKpi(k.computed) : "unknown"}` : ""
+        k.op && n.children.length ? `computed ${k.computed != null ? formatKpi(k.computed) : "unknown"}` : "",
+        k.value == null && k.needed != null ? `needs ${formatKpi(k.needed)} to reach its parent's target` : ""
       ].filter(Boolean);
       return parts.join(", ");
     };
@@ -1761,6 +1826,7 @@ function describeTree(tool) {
       op: k.op,
       written: k.written,
       computed: k.computed,
+      needed: k.needed,
       mismatch: k.mismatch
     }));
     head.push("an item ends in a value, [number] or [n%]; a parent ending in [\xD7], [+], [\u2212] or [\xF7] is computed from its children in order (\u2212 and \xF7 take the first child minus or divided by the rest)");

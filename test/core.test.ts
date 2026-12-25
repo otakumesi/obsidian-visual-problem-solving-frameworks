@@ -11,7 +11,9 @@ import {
 	StaleError, removeLine,
 } from '../src/core/edits.ts';
 import { buildProblems } from '../src/core/problems.ts';
-import { kpiModel, parseKpi, formatKpi, kpiValueText } from '../src/core/kpi.ts';
+import { kpiModel, parseKpi, formatKpi, kpiValueText, withComputed } from '../src/core/kpi.ts';
+import { exportForAI, exportJSON, skillGuide } from '../src/core/export.ts';
+import { readFileSync } from 'node:fs';
 import { fitScale } from '../src/core/zoom.ts';
 import { positioningModel, parsePosition, formatPosition, axisLabel, autoRange, fraction, valueAt } from '../src/core/positioning.ts';
 
@@ -587,6 +589,84 @@ test('a KPI tree computes each parent from its children in order', () => {
 	assert.equal(r.items.get(tools[2].root)!.computed, null);
 	assert.equal(kpiValueText(r.items.get(tools[2].root)!), '= ?');
 	assert.deepEqual(r.unknown.map((n) => n.line), [10]);
+});
+
+test('a KPI parent can hold a target and its operator in one pair of brackets, and = marks a value only shown', () => {
+	assert.deepEqual(parseKpi('Revenue #diagram/kpi-tree [18,000,000 ×]'), { text: 'Revenue', op: '×', written: 18000000, percent: false });
+	assert.deepEqual(parseKpi('Rate ［２％ x］'), { text: 'Rate', op: '×', written: 0.02, percent: true });
+	assert.deepEqual(parseKpi('Profit [500 -]'), { text: 'Profit', op: '−', written: 500, percent: false });
+	assert.deepEqual(parseKpi('Revenue [=1,500,000 ×] #diagram/kpi-tree'), { text: 'Revenue', op: '×', written: null, percent: false });
+	assert.deepEqual(parseKpi('Revenue [=1,500,000] [×]'), { text: 'Revenue', op: '×', written: null, percent: false });
+});
+
+test('a KPI target shows until its children add up, and the one missing child shows what it needs', () => {
+	const { tools } = findTools([
+		'- Revenue #diagram/kpi-tree [18,000,000 ×]',
+		'\t- Customers [+]',
+		'\t\t- New [1,000]',
+		'\t\t- Returning',
+		'\t- Average order value [3,000]',
+		'- Profit [500 −] #diagram/kpi-tree',
+		'\t- Sales',
+		'\t- Cost [400]',
+		'- Rate [0.1 ÷] #diagram/kpi-tree',
+		'\t- Orders [10]',
+		'\t- Visits',
+		'- Plan [+] #diagram/kpi-tree',
+		'\t- A',
+		'\t- B [1]',
+	]);
+	const at = (i: number, line: number) => kpiModel(tools[i]).items.get(nodeAtLine(tools[i].root, line)!)!;
+	assert.equal(kpiValueText(at(0, 0)), '18,000,000');
+	assert.equal(at(0, 1).needed, 6000);
+	assert.equal(kpiValueText(at(0, 1)), '');
+	assert.equal(at(0, 3).needed, 5000);
+	assert.equal(at(0, 4).needed, null);
+	assert.deepEqual(buildProblems(tools[0]), []);
+	assert.equal(at(1, 6).needed, 900);
+	assert.equal(at(2, 10).needed, 100);
+	assert.equal(at(3, 12).needed, null);
+});
+
+test('copying a diagram for an AI gives the skill\'s reading guide, the bullets with computed values and the problems', () => {
+	const skill = readFileSync(new URL('../skills/visual-problem-solving-frameworks/SKILL.md', import.meta.url), 'utf8');
+	for (const kind of ['issue-tree', 'kpi-tree', 'fishbone', 'funnel', 'circles', 'cycle', 'stages', 'pyramid', 'concept-map', 'matrix', 'venn', 'positioning'] as const) {
+		const g = skillGuide(skill, kind);
+		assert.match(g, /## Rules for every kind/);
+		assert.match(g, /## Reading and critiquing/);
+		assert.match(g, /\n### /, kind);
+		assert.doesNotMatch(g, /checker/i, kind);
+	}
+	const lines = [
+		'Intro',
+		'\t- Revenue [×] #diagram/kpi-tree',
+		'\t\t- Customers [+]',
+		'\t\t\t- New [120]',
+		'\t\t\t- Returning [380]',
+		'\t\t- Average order value [3,000]',
+		'\t\t- Margin',
+		'',
+		'- Profit [−] [500] #diagram/kpi-tree',
+		'\t- Sales [1,000]',
+		'\t- Cost [400]',
+	];
+	const { tools } = findTools(lines);
+	const k = kpiModel(tools[0]);
+	assert.equal(withComputed(lines[2], k.items.get(nodeAtLine(tools[0].root, 2)!)!), '\t\t- Customers [=500 +]');
+	const text = exportForAI(tools[0], lines, skill, () => 'msg');
+	assert.match(text, /### KPI tree/);
+	assert.doesNotMatch(text, /### Fishbone/);
+	assert.match(text, /<diagram>\n- Revenue \[×\] #diagram\/kpi-tree\n\t- Customers \[=500 \+\]\n\t\t- New \[120\]/);
+	assert.doesNotMatch(text, /problems:/);
+	const p = exportForAI(tools[1], lines, skill, () => 'differs');
+	assert.match(p, /- Line 1 \(- Profit \[−\] \[500\] #diagram\/kpi-tree\): differs/);
+	const j = JSON.parse(exportJSON(tools[0], lines, () => 'msg'));
+	assert.equal(j.kind, 'kpi-tree');
+	assert.equal(j.title, 'Revenue');
+	assert.equal(j.items[0].computed, 500);
+	assert.equal(j.items[0].children[1].value, 380);
+	assert.equal(j.items[2].needed, null);
+	assert.deepEqual(j.problems, []);
 });
 
 test('pyramid is a tree kind with one template, and the new funnel and KPI templates are in place', async () => {

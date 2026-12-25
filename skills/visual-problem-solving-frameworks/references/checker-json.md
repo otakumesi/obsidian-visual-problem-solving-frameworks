@@ -10,7 +10,7 @@ With `--json` the checker prints an array with one object per file. Line numbers
 |---|---|
 | issue-tree, kpi-tree, fishbone, funnel, pyramid, circles, cycle, stages | `items`: the root's children as `{ line, text, children }`, nested |
 | issue-tree | also `unansweredObjections`: `{ line, text }` |
-| kpi-tree | also `values`: `{ line, text, op, written, computed, mismatch }` for every item, where `op` is `"×"`, `"+"`, `"−"`, `"÷"` or `null`, `written` is the number in the item (`0.02` for `[2%]`) or `null`, and `computed` is the value worked out from the children, or `null` |
+| kpi-tree | also `values`: `{ line, text, op, written, computed, needed, mismatch }` for every item, where `op` is `"×"`, `"+"`, `"−"`, `"÷"` or `null`, `written` is the number in the item (`0.02` for `[2%]`) or `null`, `computed` is the value worked out from the children, or `null`, and `needed` is the value this item needs for its parent to reach the parent's written target, or `null` |
 | funnel | also `stages`: `{ line, text, keptFromPrevious }`, where `keptFromPrevious` is a fraction such as `0.21`, or `null` when there is no number to compare |
 | concept-map | `concepts`: `{ text, lines, isRoot }`; `links`: `{ from, to, label, dir, sign, line }`, where `dir` is `"forward"`, `"both"` or `"none"` (a `<-` link is turned around to point forward) and `sign` is `"+"`, `"-"` or `null`; `loops`: `{ name, polarity, concepts }`, where `polarity` is `"R"`, `"B"` or `null` |
 | matrix | `x` and `y`: the axis text or `null`; `quadrants`: four entries in the order top left, top right, bottom left, bottom right, each `{ position, line, text, children }`, or `null` when that quadrant is missing |

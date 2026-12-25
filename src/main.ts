@@ -1,11 +1,11 @@
-import { Plugin, PluginSettingTab, getLanguage, type App, type Editor, type SettingDefinitionItem } from 'obsidian';
+import { Notice, Plugin, PluginSettingTab, getLanguage, type App, type Editor, type SettingDefinitionItem } from 'obsidian';
 import { EditorView } from '@codemirror/view';
 import { PartsView, VIEW_TYPE } from './view.ts';
-import { disposeDiagrams } from './diagram.ts';
+import { copyText, disposeDiagrams } from './diagram.ts';
 import { processInline } from './inline.ts';
 import { insertPart, liveExtension, refreshButtons, setAddButtonShown, setRootButtonShown, showPartsMenu, toggleAtCursor } from './live.ts';
 import { COMMAND_NAMES, allParts, isPartShown, setHiddenParts, setPartOrder } from './parts.ts';
-import { setHiddenPrefixes, setTagBase, TAG_BASE_RE } from './core/outline.ts';
+import { findTools, getTagBase, setHiddenPrefixes, setTagBase, TAG_BASE_RE } from './core/outline.ts';
 import { ToolTagSuggest, setTagSuggestShown } from './suggest.ts';
 import { resolveLang, setLang, t, type LangSetting } from './i18n.ts';
 
@@ -125,6 +125,18 @@ export default class OutlinePartsPlugin extends Plugin {
 			});
 		}
 		this.addCommand({ id: 'open-view', name: 'Open diagram pane', callback: () => void this.openView() });
+		const copyAt = (ed: Editor, as: 'ai' | 'json') => {
+			const lines = ed.getValue().split('\n');
+			const line = ed.getCursor().line;
+			const tool = findTools(lines).tools.find((x) => line >= x.start && line < x.end);
+			if (!tool) {
+				new Notice(t().noToolAtCursor(getTagBase()));
+				return;
+			}
+			void navigator.clipboard.writeText(copyText(tool, lines, as)).then(() => new Notice(t().copied));
+		};
+		this.addCommand({ id: 'copy-for-ai', name: 'Copy diagram for AI', editorCallback: (ed) => copyAt(ed, 'ai') });
+		this.addCommand({ id: 'copy-as-json', name: 'Copy diagram as JSON', editorCallback: (ed) => copyAt(ed, 'json') });
 	}
 
 	async openView() {

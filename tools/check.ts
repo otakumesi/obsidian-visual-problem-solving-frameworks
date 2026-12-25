@@ -145,11 +145,12 @@ function describeTree(tool: Tool): Pick<DiagramReport, 'outline' | 'data' | 'fin
 		const show = (n: OutlineNode) => {
 			const k = m.items.get(n)!;
 			const parts = [k.op ? `children combined with ${k.op}` : '', k.written != null ? `written ${formatKpi(k.written, k.percent)}` : '',
-				k.op && n.children.length ? `computed ${k.computed != null ? formatKpi(k.computed) : 'unknown'}` : ''].filter(Boolean);
+				k.op && n.children.length ? `computed ${k.computed != null ? formatKpi(k.computed) : 'unknown'}` : '',
+				k.value == null && k.needed != null ? `needs ${formatKpi(k.needed)} to reach its parent's target` : ''].filter(Boolean);
 			return parts.join(', ');
 		};
 		data.values = [...m.items.values()].map((k) => ({
-			line: L(k.node.line), text: k.text, op: k.op, written: k.written, computed: k.computed, mismatch: k.mismatch,
+			line: L(k.node.line), text: k.text, op: k.op, written: k.written, computed: k.computed, needed: k.needed, mismatch: k.mismatch,
 		}));
 		head.push('an item ends in a value, [number] or [n%]; a parent ending in [×], [+], [−] or [÷] is computed from its children in order (− and ÷ take the first child minus or divided by the rest)');
 		head.push(`root: ${show(tool.root) || 'no value'}`);
