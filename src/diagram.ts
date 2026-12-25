@@ -149,6 +149,11 @@ export class Diagram {
 		this.scroller.addEventListener('pointerdown', (e) => {
 			if (e.target === this.scroller || e.target === this.canvas || e.target === this.sizer) {
 				if (this.placePickedBlock(e)) return;
+				const box = this.blockAt(this.toCanvas(e.clientX, e.clientY));
+				if (box && !this.editing) {
+					this.onNodePointerDown(e, box);
+					return;
+				}
 				const spot = this.family === 'positioning' && this.picking && !this.editing ? this.plotSpotAt(this.toCanvas(e.clientX, e.clientY)) : null;
 				if (spot) {
 					const src = this.picking!;
@@ -821,6 +826,16 @@ export class Diagram {
 		}
 		const root = tool.root.line;
 		this.host.apply((lines) => addChild(lines, root, lines[root], formatBlock('', hole).trim()));
+	}
+
+	private blockAt(p: { x: number; y: number }): Item | null {
+		const b = this.board;
+		if (!b || this.tool?.kind !== 'canvas') return null;
+		for (const bl of b.m.blocks) {
+			const r = this.slotRect(bl.slot);
+			if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) return this.items.get(String(bl.node.line)) ?? null;
+		}
+		return null;
 	}
 
 	private pickingBlock(): boolean {
