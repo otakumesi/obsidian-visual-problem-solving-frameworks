@@ -49,8 +49,6 @@ When you add one to a piece of writing:
 | What do these two or three things share, and what is only in one? | `venn` | two or three overlapping circles | Two or three sets, and overlaps written `A && B` | Items in that region |
 | Where does each item stand on two measures I can score? | `positioning` | points on two axes | Optional axes, up to four corner names, and points written `name [x, y]` | Not drawn |
 
-`logic-tree` is another name for `issue-tree` and is drawn the same way; prefer `issue-tree` unless the note already uses `logic-tree`.
-
 Some frameworks are drawn through another kind: 5 whys and argument maps are issue trees, causal loop diagrams are concept maps, Eisenhower, impact–effort and SWOT are 2×2 matrices, a 3C analysis is a Venn diagram of customer, competitor and company, where the customer-and-company overlap is what customers want that competitors don't offer, an OODA loop is a cycle, the marketing funnel and AARRR are funnels, the golden circle is concentric circles, the Ansoff matrix is a 2×2 matrix, and stakeholder maps, risk maps and the growth–share matrix (PPM) are positioning maps. Use a 2×2 matrix to sort items into four groups by judgment, and a positioning map when each item has a score on both axes.
 
 ## How to work

@@ -35,7 +35,7 @@ function defaultParts(): Part[] {
 		{ id: 'argument-map', kind: 'issue-tree', name: 'Argument map', desc: s.argumentDesc, icon: 'scale',
 			root: s.argumentRoot, children: s.argumentChildren },
 		{ id: 'kpi-tree', kind: 'kpi-tree', name: 'KPI tree', desc: s.kpiTreeDesc, icon: 'calculator',
-			root: s.kpiTreeRoot, children: s.kpiTreeChildren, keywords: ['metric-tree', 'driver-tree'] },
+			root: s.kpiTreeRoot, children: s.kpiTreeChildren, keywords: ['metric-tree', 'driver-tree', 'logic-tree'] },
 		{ id: 'concept-map', kind: 'concept-map', name: 'Concept map', desc: s.conceptMapDesc, icon: 'share-2',
 			root: '', children: s.conceptMapChildren },
 		{ id: 'causal-loop', kind: 'concept-map', name: 'Causal loop', desc: s.causalLoopDesc, icon: 'repeat',

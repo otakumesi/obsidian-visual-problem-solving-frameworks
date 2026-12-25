@@ -1,6 +1,5 @@
 export const KINDS = {
 	'issue-tree': { family: 'tree', name: 'Issue tree' },
-	'logic-tree': { family: 'tree', name: 'Logic tree' },
 	'kpi-tree': { family: 'tree', name: 'KPI tree' },
 	'fishbone': { family: 'tree', name: 'Fishbone' },
 	'funnel': { family: 'tree', name: 'Funnel' },

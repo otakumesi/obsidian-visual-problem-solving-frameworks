@@ -6,7 +6,6 @@ import { parseArgs } from "node:util";
 // src/core/outline.ts
 var KINDS = {
   "issue-tree": { family: "tree", name: "Issue tree" },
-  "logic-tree": { family: "tree", name: "Logic tree" },
   "kpi-tree": { family: "tree", name: "KPI tree" },
   "fishbone": { family: "tree", name: "Fishbone" },
   "funnel": { family: "tree", name: "Funnel" },
@@ -1090,7 +1089,7 @@ function describeTree(tool) {
   const data = { items: kids.map(toItem) };
   let tag = () => "";
   const head = [];
-  if (tool.kind === "issue-tree" || tool.kind === "logic-tree") {
+  if (tool.kind === "issue-tree") {
     const open = unansweredObjections(tool);
     data.unansweredObjections = open.map((n) => ({ line: L(n.line), text: label(n) }));
     head.push("children break the root down; (+) marks a reason, (-) an objection to its parent");
