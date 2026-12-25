@@ -1,7 +1,7 @@
 {
   "name": "obsidian-visual-problem-solving-frameworks",
   "version": "0.4.3",
-  "description": "Turn bullet lists into problem-solving frameworks (issue trees, concept maps with causal loops, fishbones, funnels, concentric circles, cycles, 2×2 matrices and Venn diagrams) and edit them from either the bullets or the diagram.",
+  "description": "Turn bullet lists into issue trees, concept maps with causal loops, fishbones, funnels, concentric circles, cycles, 2×2 matrices and Venn diagrams, and edit them from the bullets or the diagram.",
   "directories": {
     "test": "test"
   },
