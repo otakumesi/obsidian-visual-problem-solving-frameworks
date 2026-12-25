@@ -27,3 +27,5 @@ P.toggle = function (v: boolean) { this.style.display = v ? '' : 'none'; };
 (window as any).createDiv = (o?: Opts) => make('div', o);
 (Node.prototype as any).instanceOf = function (t: any) { return this instanceof t; };
 (globalThis as any).activeDocument = document;
+
+export const Platform = { isMobile: false };
