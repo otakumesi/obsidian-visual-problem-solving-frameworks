@@ -2026,7 +2026,8 @@ export class Diagram {
 				if (!a) continue;
 				const inBox = this.tool?.kind === 'canvas' && !it.isRoot;
 				const isBox = inBox && it.node?.parent === this.tool?.root;
-				const label = isBox ? (a === 'child' ? w.actItem : w.actBlock) : inBox && a === 'sibling' ? w.actItem : fam === 'venn' ? (it.isRoot ? w.actSet : w.actItem) : fam === 'matrix' || fam === 'positioning' ? w.actItem : a === 'sibling' ? w.actSibling : fam === 'graph' ? w.actLink : w.actChild;
+				if (isBox && a === 'sibling') continue;
+				const label = isBox ? w.actItem : inBox && a === 'sibling' ? w.actItem : fam === 'venn' ? (it.isRoot ? w.actSet : w.actItem) : fam === 'matrix' || fam === 'positioning' ? w.actItem : a === 'sibling' ? w.actSibling : fam === 'graph' ? w.actLink : w.actChild;
 				if (seen.has(label)) continue;
 				seen.add(label);
 				btn(label, () => this.addNext(it, key));
