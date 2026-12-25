@@ -1,6 +1,6 @@
 {
   "name": "obsidian-visual-problem-solving-frameworks",
-  "version": "0.6.0-experimental.9",
+  "version": "0.6.0-experimental.10",
   "description": "Turn bullet lists into issue trees, concept maps with causal loops, fishbones, funnels, concentric circles, cycles, 2×2 matrices and Venn diagrams, and edit them from the bullets or the diagram.",
   "directories": {
     "test": "test"
@@ -11,7 +11,7 @@
     "test": "node --test test/core.test.ts",
     "typecheck": "tsc --noEmit",
     "build:skill": "esbuild tools/check.ts --bundle --platform=node --format=esm --target=node18 --outfile=skills/visual-problem-solving-frameworks/scripts/check.mjs",
-    "harness": "esbuild harness/harness.ts --bundle --format=iife --alias:obsidian=./harness/shim.ts --outfile=harness/harness.js",
+    "harness": "esbuild harness/harness.ts --bundle --format=iife --alias:obsidian=./harness/shim.ts --loader:.md=text --outfile=harness/harness.js",
     "version": "node version-bump.mjs && git add manifest.json versions.json"
   },
   "author": "otakumesi",

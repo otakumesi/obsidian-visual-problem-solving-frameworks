@@ -138,6 +138,12 @@ let text = `- 売上が落ちた理由 #diagram/issue-tree
 	- Try [1-2, 2]
 		- レビューの担当を決める
 
+- 来期の売上 [18,000,000 ×] #diagram/kpi-tree
+	- 客数 [+]
+		- 新規 [1,000]
+		- リピーター
+	- 客単価 [3,000]
+
 - 採用の流れ #diagram/stages
 	- 応募
 		- Web のフォーム

@@ -1,6 +1,6 @@
 ---
 name: visual-problem-solving-frameworks
-description: Use while writing or revising notes in an Obsidian vault that has the Visual Problem-Solving Frameworks plugin, to add a small diagram where a structure would help the reader think, and whenever the user asks for, or a note already has, one of its diagrams. The plugin draws bullet lists tagged #diagram/<kind> (the prefix can be changed) as an issue tree, logic tree, 5 whys, argument map, KPI tree, fishbone (Ishikawa), funnel (marketing funnel, AARRR), pyramid (Maslow's hierarchy), concentric circles (circle of control, golden circle), cycle (PDCA, OODA), stages (a row of chevrons), concept map, causal loop diagram, 2×2 matrix (Eisenhower, impact–effort, SWOT, Ansoff), Venn diagram (3C analysis) or positioning map (stakeholder map, risk map, growth–share matrix / PPM). Also use it to read, summarize, critique, fix or extend such a diagram, even if the user doesn't name the plugin.
+description: Use while writing or revising notes in an Obsidian vault that has the Visual Problem-Solving Frameworks plugin, to add a small diagram where a structure would help the reader think, and whenever the user asks for, or a note already has, one of its diagrams. The plugin draws bullet lists tagged #diagram/<kind> (the prefix can be changed) as an issue tree, 5 whys, argument map, KPI tree, fishbone (Ishikawa), funnel (marketing funnel, AARRR), pyramid (Maslow's hierarchy), concentric circles (circle of control, golden circle), cycle (PDCA, OODA), stages (a row of chevrons), concept map, causal loop diagram, 2×2 matrix (Eisenhower, impact–effort, SWOT, Ansoff), Venn diagram (3C analysis) or positioning map (stakeholder map, risk map, growth–share matrix / PPM). Also use it to read, summarize, critique, fix or extend such a diagram, even if the user doesn't name the plugin.
 ---
 
 # Visual Problem-Solving Frameworks
@@ -100,7 +100,9 @@ For circles, the first child is the innermost ring (for example, what you contro
 
 ### KPI tree
 
-Each item ends in its value in square brackets, `[6,000]` or `[2%]`. A parent ends in an operator instead, `[×]`, `[+]`, `[−]` or `[÷]` (`[*]`, `[x]`, `[-]` and `[/]` also work), and the plugin computes it from its children in the order written: `[−]` and `[÷]` take the first child and subtract or divide by the rest, so write the minuend or the numerator first. Leave the parent's own value out unless it is an actual figure to compare: a written value that differs from the computed one by more than 1% is reported as a problem. Put nothing after the brackets on the same line, since the value must end the line.
+Each item ends in its value in square brackets, `[6,000]` or `[2%]`. A parent ends in an operator instead, `[×]`, `[+]`, `[−]` or `[÷]` (`[*]`, `[x]`, `[-]` and `[/]` also work), and the plugin computes it from its children in the order written: `[−]` and `[÷]` take the first child and subtract or divide by the rest, so write the minuend or the numerator first. Put nothing after the brackets on the same line, since the value must end the line.
+
+Leave the parent's own value out unless it is a figure to compare or a target to break down. Write it before the operator in the same brackets, `[18,000,000 ×]` (two brackets, `[18,000,000] [×]`, also work). Until every child has a value, the parent shows the value written, and when only one child lacks a value, that child shows the value it needs to reach it. Once all children have values, a written value that differs from the computed one by more than 1% is reported as a problem. A value after `=`, as in `[=1,500,000 ×]`, is only a note of the computed value: the plugin ignores it, so it never causes a problem.
 
 ```
 - Revenue [×] #diagram/kpi-tree
@@ -110,7 +112,9 @@ Each item ends in its value in square brackets, `[6,000]` or `[2%]`. A parent en
   - Average order value [3,000]
 ```
 
-The checker prints each item's written and computed value, and warns when a parent cannot be computed because a child has no value. Use a KPI tree when the numbers are known or estimated; for a breakdown without numbers, use an issue tree.
+The checker prints each item's written and computed value, and warns when a parent cannot be computed because a child has no value.
+
+Use a KPI tree when the numbers are known or estimated; for a breakdown without numbers, use an issue tree.
 
 ### Pyramid
 
@@ -145,7 +149,9 @@ Write one link per line, with a verb or short phrase as the label. The root's te
 
 For a causal loop diagram, name each concept as an amount that can rise or fall ("Coffee intake", "Sleep quality"), not as an event ("drinks coffee"). Label a link `(+)` when the two move in the same direction and `(-)` when they move in opposite directions. A loop with an even number of `-` links is reinforcing (R); an odd number is balancing (B). The plugin finds the loops and badges them R1, B1 and so on, or ↻ when a link in the loop has no sign.
 
-A line the plugin can't read as a link becomes one concept with the whole text as its name. Read the checker's list of links and make sure each line came out as the link you meant.
+A line the plugin can't read as a link becomes one concept with the whole text as its name.
+
+Read the checker's list of links and make sure each line came out as the link you meant.
 
 ### 2×2 matrix (Eisenhower, impact–effort, SWOT)
 
@@ -211,7 +217,9 @@ Presets: stakeholder map (above), risk map (`x: Likelihood low → high [1, 5]`,
 
 ## Reading and critiquing a diagram
 
-Read the bullets with the shape in mind, not as a plain list: the level of an item and its order carry the meaning (a matrix item's position, a funnel's stage order, a cycle's direction). The checker prints each item's role, such as `[bone 2, below]`, `[stage 3, keeps 21% of stage 2]`, `[top right]` or `[only Company A]`, the links and loops of a concept map, and the unanswered objections of an argument map.
+Read the bullets with the shape in mind, not as a plain list: the level of an item and its order carry the meaning (a matrix item's position, a funnel's stage order, a cycle's direction).
+
+The checker prints each item's role, such as `[bone 2, below]`, `[stage 3, keeps 21% of stage 2]`, `[top right]` or `[only Company A]`, the links and loops of a concept map, and the unanswered objections of an argument map.
 
 Useful questions for a critique: in an issue tree, do the children of each item overlap or leave something out? In an argument map, which objections are unanswered? In a causal loop diagram, which loops reinforce and which balance, and is every link signed? In a funnel, where is the biggest drop?
 

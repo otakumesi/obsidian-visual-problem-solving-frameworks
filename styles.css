@@ -398,6 +398,7 @@
 .op-kpi-op { color: var(--text-accent); font-weight: 600; margin-right: 6px; }
 .op-kpi-value { font-size: var(--font-ui-smaller); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .op-kpi-value.is-mismatch { color: var(--text-error); }
+.op-kpi-value.is-needed { color: var(--text-accent); font-style: italic; }
 .op-node.is-root .op-kpi-value { color: inherit; opacity: 0.85; }
 
 .op-canvas-block { fill: var(--background-primary-alt); stroke: var(--background-modifier-border); stroke-width: 1; }

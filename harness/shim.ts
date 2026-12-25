@@ -63,3 +63,7 @@ export class Menu {
 		document.body.appendChild(box);
 	}
 }
+
+export class Notice {
+	constructor(message: string) { (window as any).lastNotice = message; }
+}

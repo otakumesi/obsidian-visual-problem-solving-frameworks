@@ -1,5 +1,5 @@
 import { Graph, layout } from '@dagrejs/dagre';
-import { Menu, Platform } from 'obsidian';
+import { Menu, Notice, Platform } from 'obsidian';
 import {
 	type Tool, type OutlineNode, type Family, flatten, displayText, stageText, rootEditable, rootContent, parseEdgeLine, formatEdgeLine, renameInLine, conceptTextIn, keyIn, conceptKey, findLoops, mergeExternal, type ExternalMap, type ExternalRef, stageRates, splitStance, unansweredObjections, type Problem,
 	buildConceptGraph, nodeAtLine, parseLine, familyOf, KINDS,
@@ -12,7 +12,9 @@ import {
 import {
 	type EditResult, setContent, addChild, addSibling, removeNode, moveSibling, setFirstChild, removeNodes, moveNode, removeLine, removeLinesOnly,
 } from './core/edits.ts';
-import { t } from './i18n.ts';
+import { english, t } from './i18n.ts';
+import { exportForAI, exportJSON } from './core/export.ts';
+import skillText from '../skills/visual-problem-solving-frameworks/SKILL.md';
 import { fitScale } from './core/zoom.ts';
 import {
 	positioningModel, parsePosition, formatPosition, axisLabel, fraction, valueAt, pointOf, type PositioningModel,
@@ -69,6 +71,12 @@ interface EdgeItem {
 	line: number;
 	el: HTMLElement;
 	label: string;
+}
+
+export function copyText(tool: Tool, lines: string[], as: 'ai' | 'json'): string {
+	const en = english();
+	const msg = (p: Problem) => en.problem[p.kind];
+	return as === 'ai' ? exportForAI(tool, lines, skillText, msg) : exportJSON(tool, lines, msg);
 }
 
 type Side = 'left' | 'right' | 'top' | 'bottom';
@@ -256,7 +264,22 @@ export class Diagram {
 		}
 		this.layoutBtn = this.toolbar.createEl('button', { cls: 'op-layout-toggle', attr: { 'aria-label': t().layoutMenu } });
 		this.layoutBtn.addEventListener('click', (e) => this.showLayoutMenu(e));
+		const copy = this.toolbar.createEl('button', { text: t().copyMenu, cls: 'op-copy', attr: { 'aria-label': t().copyMenuDesc } });
+		copy.addEventListener('click', (e) => this.showCopyMenu(e));
 		extra?.(this.toolbar);
+	}
+
+	private showCopyMenu(e: MouseEvent) {
+		const menu = new Menu();
+		menu.addItem((i) => i.setTitle(t().copyForAI).setIcon('bot').onClick(() => void this.copy('ai')));
+		menu.addItem((i) => i.setTitle(t().copyJSON).setIcon('braces').onClick(() => void this.copy('json')));
+		menu.showAtMouseEvent(e);
+	}
+
+	async copy(as: 'ai' | 'json') {
+		if (!this.tool) return;
+		await navigator.clipboard.writeText(copyText(this.tool, this.lines, as));
+		new Notice(t().copied);
 	}
 
 	private layoutBtn: HTMLButtonElement | null = null;
@@ -432,6 +455,7 @@ export class Diagram {
 		if (k.childOp) el.prepend(createSpan({ cls: 'op-kpi-op', text: k.childOp }));
 		const v = kpiValueText(k);
 		if (v) el.createDiv({ cls: 'op-kpi-value' + (k.mismatch ? ' is-mismatch' : ''), text: v });
+		else if (k.value == null && k.needed != null) el.createDiv({ cls: 'op-kpi-value is-needed', text: t().kpiNeeded(formatKpi(k.needed)) });
 		return el;
 	}
 
