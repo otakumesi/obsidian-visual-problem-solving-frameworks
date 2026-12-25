@@ -14,6 +14,9 @@ import {
 } from './core/edits.ts';
 import { t } from './i18n.ts';
 import { fitScale } from './core/zoom.ts';
+import {
+	positioningModel, parsePosition, formatPosition, axisLabel, fraction, valueAt, pointOf, type PositioningModel,
+} from './core/positioning.ts';
 import { buildProblems } from './core/problems.ts';
 
 function markDrop(it: { el: HTMLElement } | null, on: boolean) {
@@ -68,7 +71,7 @@ interface EdgeItem {
 
 const kindName = (tool: Tool) => (tool.kind === 'matrix' ? t().matrixName : KINDS[tool.kind].name);
 const HINT: Record<Family, () => string> = {
-	tree: () => t().hintTree, graph: () => t().hintGraph, matrix: () => t().hintMatrix, venn: () => t().hintVenn,
+	tree: () => t().hintTree, graph: () => t().hintGraph, matrix: () => t().hintMatrix, venn: () => t().hintVenn, positioning: () => t().hintPositioning,
 };
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -123,6 +126,7 @@ export class Diagram {
 	private actionsOpen = false;
 	private actionsEl: HTMLElement;
 	private venn: { m: VennModel; centers: Point[]; r: number; circles: SVGCircleElement[] } | null = null;
+	private plot: { m: PositioningModel; left: number; top: number; w: number; h: number; dots: Map<string, SVGCircleElement> } | null = null;
 
 	constructor(parent: HTMLElement, private host: DiagramHost, extraButtons?: (bar: HTMLElement) => void) {
 		this.el = parent.createDiv({ cls: 'op-diagram' });
@@ -139,6 +143,14 @@ export class Diagram {
 		watch(this);
 		this.scroller.addEventListener('pointerdown', (e) => {
 			if (e.target === this.scroller || e.target === this.canvas || e.target === this.sizer) {
+				const spot = this.family === 'positioning' && this.picking && !this.editing ? this.plotSpotAt(this.toCanvas(e.clientX, e.clientY)) : null;
+				if (spot) {
+					const src = this.picking!;
+					this.picking = null;
+					this.setSelected({ type: 'node', key: src.key });
+					this.placePoint(src, spot);
+					return;
+				}
 				const region = this.family === 'venn' && !this.editing ? this.vennRegionAt(this.toCanvas(e.clientX, e.clientY)) : null;
 				if (region) {
 					const src = this.picking;
@@ -306,6 +318,7 @@ export class Diagram {
 		this.svg.classList.add('op-svg');
 		this.canvas.appendChild(this.svg);
 		this.venn = null;
+		this.plot = null;
 
 		const fam = familyOf(tool.kind);
 		if (tool.kind === 'fishbone') this.buildFishbone(tool);
@@ -315,6 +328,7 @@ export class Diagram {
 		else if (fam === 'tree') this.buildTree(tool);
 		else if (fam === 'graph') this.buildConcept(tool);
 		else if (fam === 'matrix') this.buildMatrix(tool);
+		else if (fam === 'positioning') this.buildPositioning(tool);
 		else this.buildVenn(tool);
 		if (this.fitWidth) this.fit();
 		this.applyScale();
@@ -984,6 +998,192 @@ export class Diagram {
 		this.setSize(maxX + PAD, maxY + PAD);
 	}
 
+	private buildPositioning(tool: Tool) {
+		const m = positioningModel(tool);
+		const PAD = 16, AXGAP = 8, CPAD = 8, LGAP = 6, TICKW = 30, TICKH = 16, MINW = 320, MINH = 240;
+		const entries: { node: OutlineNode; el: HTMLElement }[] = [];
+		const add = (node: OutlineNode, text: string, ...cls: string[]) => {
+			const el = this.makeNodeEl(text, node === tool.root);
+			if (cls.length) el.addClasses(cls);
+			entries.push({ node, el });
+			return el;
+		};
+		const rootEl = add(tool.root, displayText(tool.root.content));
+		const xEl = m.axisX ? add(m.axisX, axisLabel(m.axisX.content), 'op-axis', 'is-x') : null;
+		const yEl = m.axisY ? add(m.axisY, axisLabel(m.axisY.content), 'op-axis') : null;
+		const corners = m.corners.map((c) => c && add(c, displayText(c.content), 'op-quad-title', 'op-corner'));
+		const labels = m.points.map((p) => add(p.node, displayText(p.pos.text), 'op-chip', 'op-point-label'));
+		const measured = this.measure(entries.map((e) => e.el));
+		const size = new Map(entries.map((e, i) => [e.el, measured[i]]));
+		const sz = (el: HTMLElement) => size.get(el)!;
+
+		const cw = (i: number) => (corners[i] ? sz(corners[i]!).w : 0);
+		const ch = (i: number) => (corners[i] ? sz(corners[i]!).h : 0);
+		const W = Math.max(MINW, cw(0) + cw(1) + 3 * CPAD + 24, cw(2) + cw(3) + 3 * CPAD + 24, xEl ? sz(xEl).w : 0);
+		const H = Math.max(MINH, ch(0) + ch(2) + 3 * CPAD + 24, ch(1) + ch(3) + 3 * CPAD + 24);
+		const left = PAD + TICKW;
+		const top = PAD + sz(rootEl).h + 16 + (yEl ? sz(yEl).h + AXGAP / 2 : 0);
+
+		const pos = new Map<HTMLElement, { x: number; y: number }>();
+		pos.set(rootEl, { x: PAD, y: PAD });
+		if (yEl) pos.set(yEl, { x: left, y: top - sz(yEl).h - AXGAP / 2 });
+		if (xEl) pos.set(xEl, { x: left + (W - sz(xEl).w) / 2, y: top + H + TICKH + AXGAP / 2 });
+		corners.forEach((el, i) => {
+			if (!el) return;
+			const { w, h } = sz(el);
+			pos.set(el, { x: i % 2 ? left + W - CPAD - w : left + CPAD, y: i < 2 ? top + CPAD : top + H - CPAD - h });
+		});
+
+		const svgEl = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, cls: string) => {
+			const el = activeDocument.createElementNS(SVG_NS, tag);
+			for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+			el.classList.add(cls);
+			this.svg.appendChild(el);
+			return el;
+		};
+		svgEl('rect', { x: left, y: top, width: W, height: H, rx: 8 }, 'op-plot');
+		svgEl('line', { x1: left + W / 2, y1: top, x2: left + W / 2, y2: top + H }, 'op-midline');
+		svgEl('line', { x1: left, y1: top + H / 2, x2: left + W, y2: top + H / 2 }, 'op-midline');
+		const tick = (x: number, y: number, v: number, anchor: string) => {
+			svgEl('text', { x, y, 'text-anchor': anchor, 'dominant-baseline': 'middle' }, 'op-tick').textContent = String(v);
+		};
+		tick(left, top + H + TICKH / 2 + 2, m.rangeX.from, 'start');
+		tick(left + W, top + H + TICKH / 2 + 2, m.rangeX.to, 'end');
+		tick(left - 6, top + H, m.rangeY.from, 'end');
+		tick(left - 6, top, m.rangeY.to, 'end');
+
+		const maxSize = Math.max(0, ...m.points.map((p) => p.pos.size ?? 0));
+		const rects: { x: number; y: number; w: number; h: number }[] = corners.flatMap((el) => (el ? [{ ...pos.get(el)!, ...sz(el) }] : []));
+		const centers = m.points.map((p) => ({
+			x: left + fraction(p.pos.x, m.rangeX) * W,
+			y: top + (1 - fraction(p.pos.y, m.rangeY)) * H,
+			r: p.pos.size != null && maxSize > 0 ? Math.max(4, 26 * Math.sqrt(Math.max(0, p.pos.size) / maxSize)) : 5,
+		}));
+		centers.forEach((c) => rects.push({ x: c.x - c.r, y: c.y - c.r, w: 2 * c.r, h: 2 * c.r }));
+		const overlap = (a: { x: number; y: number; w: number; h: number }, b: typeof a) =>
+			Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+		const dots = new Map<string, SVGCircleElement>();
+		m.points.forEach((p, i) => {
+			const c = centers[i], el = labels[i], { w, h } = sz(el);
+			const options = [
+				{ x: c.x + c.r + LGAP, y: c.y - h / 2 },
+				{ x: c.x - c.r - LGAP - w, y: c.y - h / 2 },
+				{ x: c.x - w / 2, y: c.y - c.r - LGAP - h },
+				{ x: c.x - w / 2, y: c.y + c.r + LGAP },
+			];
+			const cost = (o: { x: number; y: number }) => {
+				const r = { ...o, w, h };
+				const hit = rects.reduce((a, b) => a + overlap(r, b), 0) - overlap(r, { x: c.x - c.r, y: c.y - c.r, w: 2 * c.r, h: 2 * c.r });
+				return hit + (o.x < PAD ? 1e6 : 0) + (o.y < top - h / 2 ? 1e6 : 0);
+			};
+			const best = options.reduce((a, b) => (cost(b) < cost(a) ? b : a));
+			pos.set(el, best);
+			rects.push({ ...best, w, h });
+			const dot = svgEl('circle', { cx: c.x, cy: c.y, r: c.r }, 'op-point');
+			if (p.pos.size != null) dot.classList.add('is-sized');
+			dot.dataset.key = String(p.node.line);
+			dots.set(String(p.node.line), dot);
+		});
+		this.plot = { m, left, top, w: W, h: H, dots };
+
+		let maxX = left + W, maxY = top + H + TICKH;
+		for (const e of entries) {
+			const p = pos.get(e.el)!;
+			const s = sz(e.el);
+			const it: Item = {
+				key: String(e.node.line), el: e.el, lines: [e.node.line], isRoot: e.node === tool.root, node: e.node,
+				x: p.x, y: p.y, w: s.w, h: s.h,
+			};
+			this.items.set(it.key, it);
+			this.placeEl(it);
+			maxX = Math.max(maxX, it.x + it.w);
+			maxY = Math.max(maxY, it.y + it.h);
+		}
+		for (const [key, dot] of dots) {
+			dot.addEventListener('pointerdown', (e) => {
+				const it = this.items.get(key);
+				if (it) this.onNodePointerDown(e, it);
+			});
+		}
+		this.setSize(maxX + PAD, maxY + PAD);
+	}
+
+	private plotSpotAt(p: Point): Point | null {
+		const pl = this.plot;
+		if (!pl) return null;
+		const M = 12;
+		if (p.x < pl.left - M || p.x > pl.left + pl.w + M || p.y < pl.top - M || p.y > pl.top + pl.h + M) return null;
+		return {
+			x: Math.max(pl.left, Math.min(pl.left + pl.w, p.x)),
+			y: Math.max(pl.top, Math.min(pl.top + pl.h, p.y)),
+		};
+	}
+
+	private placePoint(it: Item, p: Point) {
+		const pl = this.plot;
+		if (!pl) return;
+		const line = it.lines[0], expected = this.lines[line];
+		const pos = parsePosition(parseLine(expected).content);
+		if (!pos) return;
+		const x = valueAt((p.x - pl.left) / pl.w, pl.m.rangeX);
+		const y = valueAt(1 - (p.y - pl.top) / pl.h, pl.m.rangeY);
+		if (x === pos.x && y === pos.y) {
+			this.relayout();
+			return;
+		}
+		this.host.apply((lines) => ({ lines: setContent(lines, line, expected, formatPosition({ ...pos, x, y })), select: line }));
+	}
+
+	private dragPoint(e: PointerEvent, it: Item) {
+		e.stopPropagation();
+		const dot = this.plot?.dots.get(it.key);
+		const startX = e.clientX, startY = e.clientY;
+		const cx0 = Number(dot?.getAttribute('cx')), cy0 = Number(dot?.getAttribute('cy'));
+		let dragging = false;
+		let spot: Point | null = null;
+		const moveTo = (x: number, y: number) => {
+			dot?.setAttribute('cx', String(x));
+			dot?.setAttribute('cy', String(y));
+			it.el.style.left = `${it.x + x - cx0}px`;
+			it.el.style.top = `${it.y + y - cy0}px`;
+		};
+		const onMove = (ev: PointerEvent) => {
+			if (e.pointerType !== 'mouse') return;
+			if (!dragging && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 6) return;
+			if (!dragging) {
+				dragging = true;
+				this.actionsEl.hide();
+				this.el.addClass('is-dragging');
+				it.el.addClass('is-drag-source');
+			}
+			spot = this.plotSpotAt(this.toCanvas(ev.clientX, ev.clientY));
+			if (spot) moveTo(spot.x, spot.y);
+			else moveTo(cx0, cy0);
+		};
+		const end = (commit: boolean) => {
+			window.removeEventListener('pointermove', onMove);
+			window.removeEventListener('pointerup', onUp);
+			window.removeEventListener('pointercancel', onCancel);
+			if (!dragging) {
+				if (commit) this.tapItem(it);
+				return;
+			}
+			this.el.removeClass('is-dragging');
+			it.el.removeClass('is-drag-source');
+			if (commit && spot) {
+				this.placePoint(it, spot);
+				return;
+			}
+			moveTo(cx0, cy0);
+			this.updateActions();
+		};
+		const onUp = () => end(true);
+		const onCancel = () => end(false);
+		window.addEventListener('pointermove', onMove);
+		window.addEventListener('pointerup', onUp);
+		window.addEventListener('pointercancel', onCancel);
+	}
+
 	private buildVenn(tool: Tool) {
 		const m = vennModel(tool);
 		const PAD = 16, IGAP = 6, MARGIN = 8, LGAP = 8;
@@ -1153,6 +1353,7 @@ export class Diagram {
 			return displayText(e ? e.target : content);
 		}
 		if (this.family === 'matrix' && axisOf(content)) return axisText(content);
+		if (this.family === 'positioning') return axisOf(content) ? axisLabel(content) : displayText(parsePosition(content)?.text ?? content);
 		if (this.family === 'venn' && this.venn) return overlapLabel(displayText(content), this.venn.m.keys);
 		if (this.family === 'tree') return displayText(splitStance(content).text);
 		return displayText(content);
@@ -1290,6 +1491,7 @@ export class Diagram {
 	private canMove(it: Item): boolean {
 		const fam = this.family;
 		const node = this.tool ? nodeAtLine(this.tool.root, it.lines[0]) : null;
+		if (fam === 'positioning') return !!node && !!this.tool && !!pointOf(this.tool, node);
 		return fam === 'graph' || (fam === 'tree' && !it.isRoot) || ((fam === 'matrix' || fam === 'venn') && !!node && node.depth >= 2);
 	}
 
@@ -1315,7 +1517,7 @@ export class Diagram {
 			const src = this.picking;
 			anchor = src;
 			const fam = this.family;
-			bar.createSpan({ cls: 'op-actions-note', text: fam === 'graph' ? w.pickConnect : fam === 'matrix' ? w.pickQuadrant : fam === 'venn' ? w.pickRegion : w.pickMove });
+			bar.createSpan({ cls: 'op-actions-note', text: fam === 'graph' ? w.pickConnect : fam === 'matrix' ? w.pickQuadrant : fam === 'venn' ? w.pickRegion : fam === 'positioning' ? w.pickSpot : w.pickMove });
 			btn(w.actCancel, () => {
 				this.picking = null;
 				this.updateActions();
@@ -1338,7 +1540,7 @@ export class Diagram {
 			for (const key of ['tab', 'enter'] as const) {
 				const a = this.nextAction(it, key);
 				if (!a) continue;
-				const label = fam === 'venn' ? (it.isRoot ? w.actSet : w.actItem) : fam === 'matrix' ? w.actItem : a === 'sibling' ? w.actSibling : fam === 'graph' ? w.actLink : w.actChild;
+				const label = fam === 'venn' ? (it.isRoot ? w.actSet : w.actItem) : fam === 'matrix' || fam === 'positioning' ? w.actItem : a === 'sibling' ? w.actSibling : fam === 'graph' ? w.actLink : w.actChild;
 				if (seen.has(label)) continue;
 				seen.add(label);
 				btn(label, () => this.addNext(it, key));
@@ -1465,6 +1667,10 @@ export class Diagram {
 	}
 
 	private newContent(parentLine: number | null): string {
+		if (this.family === 'positioning' && this.plot && parentLine === this.tool?.root.line) {
+			const { rangeX, rangeY } = this.plot.m;
+			return formatPosition({ text: '', x: valueAt(0.5, rangeX), y: valueAt(0.5, rangeY), size: null });
+		}
 		if (this.family !== 'graph' || !this.tool) return '';
 		if (parentLine === this.tool.root.line && rootEditable(this.tool.root.content) === '') return '';
 		return '-> ';
@@ -1483,6 +1689,13 @@ export class Diagram {
 			if (n === tool.root) return key === 'tab' && vennModel(tool).sets.length < MAX_SETS ? 'child' : null;
 			if (n.parent === tool.root) return key === 'tab' ? 'child' : null;
 			return 'sibling';
+		}
+		if (fam === 'positioning') {
+			const tool = this.tool!;
+			const n = nodeAtLine(tool.root, it.lines[0]);
+			if (!n) return null;
+			if (n === tool.root) return key === 'tab' ? 'child' : null;
+			return pointOf(tool, n) ? 'sibling' : null;
 		}
 		if (fam !== 'matrix') {
 			if (key === 'tab') return 'child';
@@ -1626,7 +1839,8 @@ export class Diagram {
 		const content = parseLine(this.lines[primary]).content;
 		const fam = familyOf(kind);
 		const initial = it.isRoot ? rootEditable(content) : fam === 'graph' ? conceptTextIn(content, primary, it.key)
-			: fam === 'tree' ? splitStance(content).text : content;
+			: fam === 'tree' ? splitStance(content).text
+			: fam === 'positioning' && !axisOf(content) ? parsePosition(content)?.text ?? content : content;
 		const snapshot = this.lines;
 		let parentLine = nodeAtLine(tool.root, primary)?.parent?.line ?? null;
 		let removeAt = primary;
@@ -1659,6 +1873,7 @@ export class Diagram {
 					if (l === tool.start) nc = rootContent(text, kind);
 					else if (fam === 'graph') nc = renameInLine(c, l, it.key, text);
 					else if (fam === 'tree') nc = splitStance(c).prefix + text;
+					else if (fam === 'positioning' && !axisOf(c) && parsePosition(c)) nc = formatPosition({ ...parsePosition(c)!, text });
 					else nc = text;
 					out = setContent(out, l, snapshot[l], nc);
 				}
@@ -1708,6 +1923,10 @@ export class Diagram {
 
 	private onNodePointerDown(e: PointerEvent, it: Item) {
 		if (this.editing || e.button !== 0) return;
+		if (this.family === 'positioning' && this.canMove(it)) {
+			this.dragPoint(e, it);
+			return;
+		}
 		e.stopPropagation();
 		const startX = e.clientX, startY = e.clientY;
 		let dragging = false;
@@ -1796,6 +2015,7 @@ export class Diagram {
 			if (r) this.dropToRegion(src, r);
 			return;
 		}
+		if (fam === 'positioning') return;
 		if (fam === 'matrix') {
 			const tool = this.tool!;
 			const dn = nodeAtLine(tool.root, d);

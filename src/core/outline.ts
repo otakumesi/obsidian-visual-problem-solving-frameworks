@@ -8,6 +8,7 @@ export const KINDS = {
 	'concept-map': { family: 'graph', name: 'Concept map' },
 	'matrix': { family: 'matrix', name: '2×2 matrix' },
 	'venn': { family: 'venn', name: 'Venn diagram' },
+	'positioning': { family: 'positioning', name: 'Positioning map' },
 } as const;
 export type ToolKind = keyof typeof KINDS;
 export type Family = (typeof KINDS)[ToolKind]['family'];
@@ -305,7 +306,7 @@ export interface ConceptEdge {
 
 export interface Problem {
 	line: number;
-	kind: 'badLabel' | 'noTarget' | 'noSource' | 'extraQuadrant' | 'extraSet' | 'badOverlap' | 'dupSet';
+	kind: 'badLabel' | 'noTarget' | 'noSource' | 'extraQuadrant' | 'extraSet' | 'badOverlap' | 'dupSet' | 'extraCorner' | 'outOfRange';
 }
 
 export interface ConceptGraph {

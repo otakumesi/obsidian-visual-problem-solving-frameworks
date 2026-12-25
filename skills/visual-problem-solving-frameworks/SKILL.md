@@ -1,6 +1,6 @@
 ---
 name: visual-problem-solving-frameworks
-description: Use while writing or revising notes in an Obsidian vault that has the Visual Problem-Solving Frameworks plugin, to add a small diagram where a structure would help the reader think, and whenever the user asks for, or a note already has, one of its diagrams. The plugin draws bullet lists tagged #diagram/<kind> (the prefix can be changed) as an issue tree, logic tree, 5 whys, argument map, fishbone (Ishikawa), funnel, concentric circles (circle of control), cycle (PDCA), concept map, causal loop diagram, 2×2 matrix (Eisenhower, impact–effort, SWOT) or Venn diagram (3C analysis). Also use it to read, summarize, critique, fix or extend such a diagram, even if the user doesn't name the plugin.
+description: Use while writing or revising notes in an Obsidian vault that has the Visual Problem-Solving Frameworks plugin, to add a small diagram where a structure would help the reader think, and whenever the user asks for, or a note already has, one of its diagrams. The plugin draws bullet lists tagged #diagram/<kind> (the prefix can be changed) as an issue tree, logic tree, 5 whys, argument map, fishbone (Ishikawa), funnel, concentric circles (circle of control), cycle (PDCA, OODA), concept map, causal loop diagram, 2×2 matrix (Eisenhower, impact–effort, SWOT), Venn diagram (3C analysis) or positioning map (stakeholder map, risk map, growth–share matrix / PPM). Also use it to read, summarize, critique, fix or extend such a diagram, even if the user doesn't name the plugin.
 ---
 
 # Visual Problem-Solving Frameworks
@@ -44,10 +44,11 @@ When you add one to a piece of writing:
 | How do these things affect each other? Is there feedback? | `concept-map` | network of concepts | One link (or concept) per line | Optional: a line under a concept links from it |
 | How do these options sort on two criteria? | `matrix` | 2×2 grid | Optional axes, then exactly four quadrants | Items inside the quadrant |
 | What do these two or three things share, and what is only in one? | `venn` | two or three overlapping circles | Two or three sets, and overlaps written `A && B` | Items in that region |
+| Where does each item stand on two measures I can score? | `positioning` | points on two axes | Optional axes, up to four corner names, and points written `name [x, y]` | Not drawn |
 
 `logic-tree` is another name for `issue-tree` and is drawn the same way; prefer `issue-tree` unless the note already uses `logic-tree`.
 
-Some frameworks are drawn through another kind: 5 whys and argument maps are issue trees, causal loop diagrams are concept maps, Eisenhower, impact–effort and SWOT are 2×2 matrices, and a 3C analysis is a Venn diagram of customer, competitor and company, where the customer-and-company overlap is what customers want that competitors don't offer.
+Some frameworks are drawn through another kind: 5 whys and argument maps are issue trees, causal loop diagrams are concept maps, Eisenhower, impact–effort and SWOT are 2×2 matrices, a 3C analysis is a Venn diagram of customer, competitor and company, where the customer-and-company overlap is what customers want that competitors don't offer, an OODA loop is a cycle, and stakeholder maps, risk maps and the growth–share matrix (PPM) are positioning maps. Use a 2×2 matrix to sort items into four groups by judgment, and a positioning map when each item has a score on both axes.
 
 ## How to work
 
@@ -94,7 +95,7 @@ Each child of the root is one stage. Write each stage's count in square brackets
 
 ### Concentric circles and cycle
 
-For circles, the first child is the innermost ring (for example, what you control) and the last the outermost (what you can only watch). For a cycle, the children are the steps in order. Three to eight steps reads well.
+For circles, the first child is the innermost ring (for example, what you control) and the last the outermost (what you can only watch). For a cycle, the children are the steps in order. Three to eight steps reads well. The OODA preset is Observe, Orient, Decide, Act.
 
 ### Concept map and causal loop diagram
 
@@ -161,6 +162,29 @@ Presets: Eisenhower (urgent and important), impact–effort (`x: Low effort → 
 - Use two or three sets. A fourth is not drawn, and an overlap that names something other than two or three of the sets is not drawn either; both are reported as problems.
 - Write each item once, in the one region it belongs to, not under every set that contains it.
 - An overlap with nothing in it needs no bullet. Renaming a set in the diagram also renames it in the overlaps.
+
+### Positioning map (stakeholder map, risk map, growth–share matrix)
+
+```
+- Stakeholders #diagram/positioning
+	- x: Interest low → high [0, 10]
+	- y: Power low → high [0, 10]
+	- Keep satisfied
+	- Manage closely
+	- Monitor
+	- Keep informed
+	- Sponsor [8, 9]
+	- Finance [3, 7]
+	- Team lead [9, 4]
+```
+
+- **A point is a child of the root ending in `[x, y]`.** Larger x is further right and larger y is higher. A third number, `[x, y, size]`, draws the point as a circle whose area follows it (sales in a growth–share matrix); give it to every point or to none.
+- The `x:` and `y:` lines are optional axis names. A range in square brackets at their end, `[from, to]`, fixes the axis: `from` is the left or bottom end, so `[2, 0]` puts the high values on the left. Without one, the axis runs from 0 (or a round number below the smallest value) to a round number above the largest. The plot is split at the middle of each range.
+- **Children without `[x, y]` are corner names, in the order top left, top right, bottom left, bottom right** (as in a 2×2 matrix). A fifth one is reported as a problem: it usually means a point is missing its numbers.
+- A point outside a written range is drawn at the edge and reported. Items under a point are not drawn.
+- The numbers are your scores: say in the note what they mean (for example, a 0–10 judgment) when it isn't obvious.
+
+Presets: stakeholder map (above), risk map (`x: Likelihood low → high [1, 5]`, `y: Impact low → high [1, 5]`) and growth–share matrix (`x: Relative market share high → low [2, 0]`, `y: Market growth % low → high [0, 20]`; Stars, Question marks, Cash cows, Dogs; points with sales as the size).
 
 ## Reading and critiquing a diagram
 

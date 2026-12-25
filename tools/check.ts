@@ -8,6 +8,7 @@ import {
 } from '../src/core/outline.ts';
 import { axisText, matrixModel } from '../src/core/matrix.ts';
 import { vennModel } from '../src/core/venn.ts';
+import { axisLabel, positioningModel } from '../src/core/positioning.ts';
 import { buildProblems } from '../src/core/problems.ts';
 import { setLang, t } from '../src/i18n.ts';
 
@@ -224,9 +225,40 @@ function describeVenn(tool: Tool): Pick<DiagramReport, 'outline' | 'data' | 'fin
 	};
 }
 
+function describePositioning(tool: Tool): Pick<DiagramReport, 'outline' | 'data' | 'findings'> {
+	const m = positioningModel(tool);
+	const findings: Finding[] = [];
+	const range = (r: { from: number; to: number }, written: boolean) => `${r.from} to ${r.to}${written ? '' : ', chosen from the points'}`;
+	const axis = (n: OutlineNode | null, name: string, r: { from: number; to: number }) => {
+		const written = !!n && /[[［][^\]］]*[\]］]\s*$/.test(n.content);
+		return `${name} axis: ${n ? axisLabel(displayText(n.content)) : '(no name)'}  [${range(r, written)}]${n ? `  (line ${L(n.line)})` : ''}`;
+	};
+	const outline = [axis(m.axisX, 'x', m.rangeX), axis(m.axisY, 'y', m.rangeY)];
+	m.corners.forEach((c, i) => {
+		if (c) outline.push(`  corner ${POSITIONS[i]}: ${label(c)}  (line ${L(c.line)})`);
+	});
+	for (const p of m.points) {
+		outline.push(`  - ${displayText(p.pos.text)}  at x=${p.pos.x}, y=${p.pos.y}${p.pos.size != null ? `, size ${p.pos.size}` : ''}  (line ${L(p.node.line)})`);
+		if (p.node.children.length) {
+			findings.push({ line: L(p.node.children[0].line), level: 'warning', message: 'items under a point are not drawn on a positioning map' });
+		}
+	}
+	return {
+		outline,
+		data: {
+			x: m.axisX ? axisLabel(displayText(m.axisX.content)) : null,
+			y: m.axisY ? axisLabel(displayText(m.axisY.content)) : null,
+			rangeX: m.rangeX, rangeY: m.rangeY,
+			corners: m.corners.map((c, i) => (c ? { position: POSITIONS[i], line: L(c.line), text: label(c) } : null)),
+			points: m.points.map((p) => ({ line: L(p.node.line), text: displayText(p.pos.text), x: p.pos.x, y: p.pos.y, size: p.pos.size })),
+		},
+		findings,
+	};
+}
+
 function describe(tool: Tool, parsed: ParsedLine[]): DiagramReport {
 	const fam = KINDS[tool.kind].family;
-	const part = fam === 'graph' ? describeGraph(tool) : fam === 'matrix' ? describeMatrix(tool) : fam === 'venn' ? describeVenn(tool) : describeTree(tool);
+	const part = fam === 'graph' ? describeGraph(tool) : fam === 'matrix' ? describeMatrix(tool) : fam === 'venn' ? describeVenn(tool) : fam === 'positioning' ? describePositioning(tool) : describeTree(tool);
 	const w = t();
 	const findings: Finding[] = [
 		...buildProblems(tool).map((p) => ({ line: L(p.line), level: 'problem' as const, message: w.problem[p.kind] })),

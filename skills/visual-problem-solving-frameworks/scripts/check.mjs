@@ -13,7 +13,8 @@ var KINDS = {
   "cycle": { family: "tree", name: "Cycle" },
   "concept-map": { family: "graph", name: "Concept map" },
   "matrix": { family: "matrix", name: "2\xD72 matrix" },
-  "venn": { family: "venn", name: "Venn diagram" }
+  "venn": { family: "venn", name: "Venn diagram" },
+  "positioning": { family: "positioning", name: "Positioning map" }
 };
 var TOOL_KINDS = Object.keys(KINDS);
 var familyOf = (kind) => KINDS[kind].family;
@@ -439,6 +440,72 @@ function vennModel(tool) {
   return { sets, regions, extra, bad, dup, overlaps: overlaps.map((o) => o.node), keys };
 }
 
+// src/core/positioning.ts
+var NUM = String.raw`[-−－]?[0-9０-９]+(?:[.．][0-9０-９]+)?`;
+var SEP2 = String.raw`\s*[,，、]\s*`;
+var POSITION_RE = new RegExp(String.raw`\s*[[［]\s*(${NUM})${SEP2}(${NUM})(?:${SEP2}(${NUM}))?\s*[\]］]\s*$`);
+var RANGE_RE = new RegExp(String.raw`\s*[[［]\s*(${NUM})${SEP2}(${NUM})\s*[\]］]\s*$`);
+var toNumber2 = (s) => Number(s.replace(/[０-９．]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/[−－]/g, "-"));
+function parsePosition(content) {
+  const m = POSITION_RE.exec(content);
+  if (!m) return null;
+  return {
+    text: content.slice(0, m.index).trim(),
+    x: toNumber2(m[1]),
+    y: toNumber2(m[2]),
+    size: m[3] != null ? toNumber2(m[3]) : null
+  };
+}
+function axisRange(content) {
+  const m = RANGE_RE.exec(axisText(content));
+  if (!m) return null;
+  const from = toNumber2(m[1]), to = toNumber2(m[2]);
+  return from === to ? null : { from, to };
+}
+function axisLabel(content) {
+  const text = axisText(content);
+  const m = RANGE_RE.exec(text);
+  return m ? text.slice(0, m.index).trim() : text;
+}
+function niceCeil(v) {
+  const p = 10 ** Math.floor(Math.log10(v));
+  return [1, 2, 5, 10].map((k) => k * p).find((x) => x >= v - 1e-9);
+}
+function autoRange(values) {
+  const lo = Math.min(0, ...values), hi = Math.max(0, ...values);
+  if (lo === 0 && hi === 0) return { from: 0, to: 10 };
+  return { from: lo < 0 ? -niceCeil(-lo) : 0, to: hi > 0 ? niceCeil(hi) : 0 };
+}
+var inside = (v, r) => v >= Math.min(r.from, r.to) && v <= Math.max(r.from, r.to);
+function positioningModel(tool) {
+  let axisX = null;
+  let axisY = null;
+  const points = [];
+  const named = [];
+  for (const c of tool.root.children) {
+    const a = axisOf(c.content);
+    if (a === "x" && !axisX) axisX = c;
+    else if (a === "y" && !axisY) axisY = c;
+    else {
+      const pos = parsePosition(c.content);
+      if (pos) points.push({ node: c, pos });
+      else named.push(c);
+    }
+  }
+  const rangeX = axisX && axisRange(axisX.content) || autoRange(points.map((p) => p.pos.x));
+  const rangeY = axisY && axisRange(axisY.content) || autoRange(points.map((p) => p.pos.y));
+  return {
+    axisX,
+    axisY,
+    rangeX,
+    rangeY,
+    points,
+    corners: [0, 1, 2, 3].map((i) => named[i] ?? null),
+    extra: named.slice(4),
+    outside: points.filter((p) => !inside(p.pos.x, rangeX) || !inside(p.pos.y, rangeY)).map((p) => p.node)
+  };
+}
+
 // src/core/problems.ts
 function buildProblems(tool) {
   const fam = familyOf(tool.kind);
@@ -450,6 +517,13 @@ function buildProblems(tool) {
       ...m.extra.map((n) => ({ line: n.line, kind: "extraSet" })),
       ...m.bad.map((n) => ({ line: n.line, kind: "badOverlap" })),
       ...m.dup.map((n) => ({ line: n.line, kind: "dupSet" }))
+    ].sort((a, b) => a.line - b.line);
+  }
+  if (fam === "positioning") {
+    const m = positioningModel(tool);
+    return [
+      ...m.extra.map((n) => ({ line: n.line, kind: "extraCorner" })),
+      ...m.outside.map((n) => ({ line: n.line, kind: "outOfRange" }))
     ].sort((a, b) => a.line - b.line);
   }
   return [];
@@ -465,6 +539,7 @@ var ja = {
   hintGraph: "Tab \u7DDA\u3092\u8FFD\u52A0 \xB7 Enter \u884C\u3092\u8FFD\u52A0 \xB7 F2 \u7DE8\u96C6 \xB7 Del \u524A\u9664 \xB7 \u30C9\u30E9\u30C3\u30B0 \u63A5\u7D9A",
   hintMatrix: "Tab\u30FBEnter \u9805\u76EE\u3092\u8FFD\u52A0 \xB7 F2 \u7DE8\u96C6 \xB7 Del \u524A\u9664 \xB7 \u30C9\u30E9\u30C3\u30B0 \u8C61\u9650\u3092\u79FB\u52D5",
   hintVenn: "Tab\u30FBEnter \u9805\u76EE\u3092\u8FFD\u52A0 \xB7 F2 \u7DE8\u96C6 \xB7 Del \u524A\u9664 \xB7 \u30C9\u30E9\u30C3\u30B0 \u9818\u57DF\u3092\u79FB\u52D5",
+  hintPositioning: "Tab\u30FBEnter \u70B9\u3092\u8FFD\u52A0 \xB7 F2 \u7DE8\u96C6 \xB7 Del \u524A\u9664 \xB7 \u30C9\u30E9\u30C3\u30B0 \u70B9\u3092\u52D5\u304B\u3059",
   actChild: "\uFF0B\u5B50",
   actSibling: "\uFF0B\u96A3",
   actLink: "\uFF0B\u7DDA",
@@ -479,6 +554,7 @@ var ja = {
   pickConnect: "\u63A5\u7D9A\u5148\u3092\u30BF\u30C3\u30D7",
   pickQuadrant: "\u79FB\u52D5\u5148\u306E\u8C61\u9650\u3092\u30BF\u30C3\u30D7",
   pickRegion: "\u79FB\u52D5\u5148\u306E\u9818\u57DF\u3092\u30BF\u30C3\u30D7",
+  pickSpot: "\u7F6E\u304F\u5834\u6240\u3092\u30BF\u30C3\u30D7",
   zoomOut: "\u7E2E\u5C0F",
   zoomReset: "\u5143\u306E\u30B5\u30A4\u30BA",
   zoomIn: "\u62E1\u5927",
@@ -534,6 +610,43 @@ var ja = {
   threeCsDesc: "\u9867\u5BA2\u30FB\u81EA\u793E\u30FB\u7AF6\u5408\u3092\u91CD\u306D\u3001\u9867\u5BA2\u304C\u6C42\u3081\u3066\u3044\u3066\u7AF6\u5408\u306B\u306F\u306A\u3044\u81EA\u793E\u306E\u5F37\u307F\u3092\u63A2\u3059",
   threeCsRoot: "\u4E8B\u696D",
   threeCsChildren: ["\u9867\u5BA2", "\u81EA\u793E", "\u7AF6\u5408", "\u9867\u5BA2 && \u81EA\u793E", "- \u52DD\u3061\u7B4B\uFF1A\u7AF6\u5408\u306B\u306A\u3044\u5F37\u307F"],
+  positioningName: "Positioning map",
+  positioningDesc: "2\u672C\u306E\u8EF8\u306B\u3001\u9805\u76EE\u3092\u70B9\u3067\u7F6E\u304F\u3002\u70B9\u306F\u300C\u540D\u524D [x, y]\u300D\u3068\u66F8\u304F",
+  positioningRoot: "\u30C6\u30FC\u30DE",
+  positioningChildren: ["x: \u6A2A\u8EF8 \u4F4E\u3044 \u2192 \u9AD8\u3044", "y: \u7E26\u8EF8 \u4F4E\u3044 \u2192 \u9AD8\u3044", "A [3, 7]", "B [6, 4]", "C [8, 8]"],
+  stakeholderName: "Stakeholder map",
+  stakeholderDesc: "\u95A2\u4FC2\u8005\u3092\u3001\u95A2\u5FC3\u3068\u5F71\u97FF\u529B\u306E\u9AD8\u3055\u3067\u7F6E\u304D\u3001\u4ED8\u304D\u5408\u3044\u65B9\u3092\u6C7A\u3081\u308B",
+  stakeholderRoot: "\u95A2\u4FC2\u8005",
+  stakeholderChildren: [
+    "x: \u95A2\u5FC3 \u4F4E\u3044 \u2192 \u9AD8\u3044 [0, 10]",
+    "y: \u5F71\u97FF\u529B \u4F4E\u3044 \u2192 \u9AD8\u3044 [0, 10]",
+    "\u6E80\u8DB3\u3092\u4FDD\u3064",
+    "\u5BC6\u306B\u9023\u643A\u3059\u308B",
+    "\u69D8\u5B50\u3092\u898B\u308B",
+    "\u60C5\u5831\u3092\u4F1D\u3048\u308B",
+    "\u30B9\u30DD\u30F3\u30B5\u30FC [8, 9]",
+    "\u7D4C\u7406 [3, 7]",
+    "\u73FE\u5834\u306E\u30EA\u30FC\u30C0\u30FC [9, 4]"
+  ],
+  riskName: "Risk map",
+  riskDesc: "\u30EA\u30B9\u30AF\u3092\u3001\u8D77\u3053\u308A\u3084\u3059\u3055\u3068\u5F71\u97FF\u306E\u5927\u304D\u3055\u3067\u7F6E\u304D\u3001\u5148\u306B\u624B\u3092\u6253\u3064\u3082\u306E\u3092\u6C7A\u3081\u308B",
+  riskRoot: "\u30EA\u30B9\u30AF",
+  riskChildren: ["x: \u8D77\u3053\u308A\u3084\u3059\u3055 \u4F4E\u3044 \u2192 \u9AD8\u3044 [1, 5]", "y: \u5F71\u97FF \u5C0F\u3055\u3044 \u2192 \u5927\u304D\u3044 [1, 5]", "\u30C7\u30FC\u30BF\u306E\u6D88\u5931 [2, 5]", "\u4E3B\u8981\u30E1\u30F3\u30D0\u30FC\u306E\u9000\u8077 [3, 4]", "\u7D0D\u671F\u306E\u9045\u308C [4, 3]"],
+  ppmName: "Growth\u2013share matrix (PPM)",
+  ppmDesc: "\u4E8B\u696D\u3084\u88FD\u54C1\u3092\u3001\u76F8\u5BFE\u30B7\u30A7\u30A2\u3068\u5E02\u5834\u6210\u9577\u7387\u3067\u7F6E\u304D\u3001\u6295\u8CC7\u306E\u914D\u5206\u3092\u6C7A\u3081\u308B\u30023\u3064\u76EE\u306E\u6570\uFF08\u58F2\u4E0A\u306A\u3069\uFF09\u306F\u5186\u306E\u5927\u304D\u3055\u306B\u306A\u308B",
+  ppmRoot: "\u4E8B\u696D",
+  ppmChildren: [
+    "x: \u76F8\u5BFE\u30B7\u30A7\u30A2 \u9AD8\u3044 \u2192 \u4F4E\u3044 [2, 0]",
+    "y: \u5E02\u5834\u6210\u9577\u7387 \u4F4E\u3044 \u2192 \u9AD8\u3044 [0, 20]",
+    "\u82B1\u5F62",
+    "\u554F\u984C\u5150",
+    "\u91D1\u306E\u306A\u308B\u6728",
+    "\u8CA0\u3051\u72AC",
+    "\u88FD\u54C1A [1.5, 15, 300]",
+    "\u88FD\u54C1B [0.4, 12, 80]",
+    "\u88FD\u54C1C [1.2, 4, 500]",
+    "\u88FD\u54C1D [0.3, 3, 60]"
+  ],
   loopKind: { R: "\u5F37\u5316\u30EB\u30FC\u30D7", B: "\u30D0\u30E9\u30F3\u30B9\u30EB\u30FC\u30D7", none: "\u30EB\u30FC\u30D7\uFF08\u7B26\u53F7\u306E\u306A\u3044\u7DDA\u3092\u542B\u3080\uFF09" },
   problemsTitle: (n) => `\u8A18\u6CD5\u306E\u8AA4\u308A ${n} \u4EF6\uFF1A`,
   unansweredTitle: (n) => `\u672A\u56DE\u7B54\u306E\u53CD\u8AD6 ${n} \u4EF6\uFF1A`,
@@ -545,7 +658,9 @@ var ja = {
     extraQuadrant: "\u8C61\u9650\u306F4\u3064\u307E\u3067\u30025\u3064\u76EE\u4EE5\u964D\u306F\u56F3\u306B\u8868\u793A\u3057\u3066\u3044\u307E\u305B\u3093",
     extraSet: "\u30D9\u30F3\u56F3\u306E\u96C6\u5408\u306F3\u3064\u307E\u3067\u30024\u3064\u76EE\u4EE5\u964D\u306F\u56F3\u306B\u8868\u793A\u3057\u3066\u3044\u307E\u305B\u3093",
     badOverlap: "\u91CD\u306A\u308A\u306F\u300CA && B\u300D\u306E\u5F62\u3067\u3001\u3053\u306E\u56F3\u306E\u96C6\u5408\u30922\u3064\u304B3\u3064\u66F8\u304F\u3002\u56F3\u306B\u306F\u8868\u793A\u3057\u3066\u3044\u307E\u305B\u3093",
-    dupSet: "\u540C\u3058\u540D\u524D\u306E\u96C6\u5408\u304C\u307B\u304B\u306B\u3082\u3042\u308B\u3002\u91CD\u306A\u308A\u304C\u3069\u3061\u3089\u3092\u6307\u3059\u304B\u66D6\u6627\u306A\u306E\u3067\u3001\u540D\u524D\u3092\u5909\u3048\u3066\u304F\u3060\u3055\u3044"
+    dupSet: "\u540C\u3058\u540D\u524D\u306E\u96C6\u5408\u304C\u307B\u304B\u306B\u3082\u3042\u308B\u3002\u91CD\u306A\u308A\u304C\u3069\u3061\u3089\u3092\u6307\u3059\u304B\u66D6\u6627\u306A\u306E\u3067\u3001\u540D\u524D\u3092\u5909\u3048\u3066\u304F\u3060\u3055\u3044",
+    extraCorner: "\u56DB\u9685\u306E\u540D\u524D\u306F4\u3064\u307E\u3067\u3002\u70B9\u306B\u3059\u308B\u306A\u3089\u3001\u672B\u5C3E\u306B [x, y] \u3092\u66F8\u304F",
+    outOfRange: "\u8EF8\u306E\u7BC4\u56F2\u306E\u5916\u306B\u3042\u308B\u3002\u56F3\u3067\u306F\u7AEF\u306B\u7F6E\u3044\u3066\u3044\u307E\u3059"
   },
   issueTreeDesc: "\u554F\u3044\u3092\u3001\u7B54\u3048\u306E\u5019\u88DC\u306B\u5206\u89E3\u3057\u3066\u3044\u304F\u6728\uFF08\u30ED\u30B8\u30C3\u30AF\u30C4\u30EA\u30FC\uFF09",
   issueTreeRoot: "\u554F\u3044",
@@ -562,6 +677,10 @@ var ja = {
   cycleDesc: "\u624B\u9806\u3092\u5186\u306E\u4E0A\u306B\u4E26\u3079\u3001\u6700\u5F8C\u304B\u3089\u6700\u521D\u3078\u623B\u308B\u56F3\uFF08PDCA \u306A\u3069\uFF09",
   cycleRoot: "PDCA",
   cycleChildren: ["\u8A08\u753B", "\u5B9F\u884C", "\u8A55\u4FA1", "\u6539\u5584"],
+  oodaName: "OODA loop",
+  oodaDesc: "\u89B3\u5BDF\u3057\u3001\u72B6\u6CC1\u3092\u5224\u65AD\u3057\u3001\u6C7A\u3081\u3066\u3001\u52D5\u304F\u3002\u5909\u5316\u306E\u901F\u3044\u5834\u9762\u3067\u56DE\u3059",
+  oodaRoot: "OODA",
+  oodaChildren: ["\u89B3\u5BDF", "\u72B6\u6CC1\u5224\u65AD", "\u610F\u601D\u6C7A\u5B9A", "\u884C\u52D5"],
   fiveWhysDesc: "\u300C\u306A\u305C\uFF1F\u300D\u30925\u56DE\u304F\u308A\u8FD4\u3057\u3066\u3001\u6839\u672C\u539F\u56E0\u3092\u6398\u308A\u4E0B\u3052\u308B",
   fiveWhysRoot: "\u554F\u984C",
   argumentDesc: "\u4E3B\u5F35\u306E\u4E0B\u306B\u3001(+) \u6839\u62E0\u3068 (-) \u53CD\u8AD6\u3092\u4E26\u3079\u308B\u3002\u672A\u56DE\u7B54\u306E\u53CD\u8AD6\u306B\u5370\u304C\u4ED8\u304F",
@@ -598,6 +717,7 @@ var en = {
   hintGraph: "Tab add a link \xB7 Enter add next \xB7 F2 rename \xB7 Del delete \xB7 Drag to connect",
   hintMatrix: "Tab/Enter add item \xB7 F2 rename \xB7 Del delete \xB7 Drag to another quadrant",
   hintVenn: "Tab/Enter add item \xB7 F2 rename \xB7 Del delete \xB7 Drag to another region",
+  hintPositioning: "Tab/Enter add point \xB7 F2 rename \xB7 Del delete \xB7 Drag to move a point",
   actChild: "+ Child",
   actSibling: "+ Sibling",
   actLink: "+ Link",
@@ -612,6 +732,7 @@ var en = {
   pickConnect: "Tap the concept to connect to",
   pickQuadrant: "Tap the quadrant to move to",
   pickRegion: "Tap the region to move to",
+  pickSpot: "Tap where to put it",
   zoomOut: "Zoom out",
   zoomReset: "Actual size",
   zoomIn: "Zoom in",
@@ -667,6 +788,43 @@ var en = {
   threeCsDesc: "Overlap customers, your company and competitors to find what customers want that only you offer",
   threeCsRoot: "Business",
   threeCsChildren: ["Customer", "Company", "Competitor", "Customer && Company", "- Where you win"],
+  positioningName: "Positioning map",
+  positioningDesc: 'Place items as points on two axes. Write a point as "name [x, y]"',
+  positioningRoot: "Topic",
+  positioningChildren: ["x: X axis low \u2192 high", "y: Y axis low \u2192 high", "A [3, 7]", "B [6, 4]", "C [8, 8]"],
+  stakeholderName: "Stakeholder map",
+  stakeholderDesc: "Place stakeholders by interest and power to decide how to work with each",
+  stakeholderRoot: "Stakeholders",
+  stakeholderChildren: [
+    "x: Interest low \u2192 high [0, 10]",
+    "y: Power low \u2192 high [0, 10]",
+    "Keep satisfied",
+    "Manage closely",
+    "Monitor",
+    "Keep informed",
+    "Sponsor [8, 9]",
+    "Finance [3, 7]",
+    "Team lead [9, 4]"
+  ],
+  riskName: "Risk map",
+  riskDesc: "Place risks by likelihood and impact to decide which to act on first",
+  riskRoot: "Risks",
+  riskChildren: ["x: Likelihood low \u2192 high [1, 5]", "y: Impact low \u2192 high [1, 5]", "Data loss [2, 5]", "Key person leaves [3, 4]", "Late delivery [4, 3]"],
+  ppmName: "Growth\u2013share matrix (PPM)",
+  ppmDesc: "Place products by relative market share and market growth to decide where to invest. A third number (such as sales) sets the circle size",
+  ppmRoot: "Portfolio",
+  ppmChildren: [
+    "x: Relative market share high \u2192 low [2, 0]",
+    "y: Market growth % low \u2192 high [0, 20]",
+    "Stars",
+    "Question marks",
+    "Cash cows",
+    "Dogs",
+    "Product A [1.5, 15, 300]",
+    "Product B [0.4, 12, 80]",
+    "Product C [1.2, 4, 500]",
+    "Product D [0.3, 3, 60]"
+  ],
   loopKind: { R: "Reinforcing loop", B: "Balancing loop", none: "Loop (has unsigned links)" },
   unansweredTitle: (n) => `${n} unanswered objection${n === 1 ? "" : "s"}:`,
   problemsTitle: (n) => `${n} line${n === 1 ? "" : "s"} to fix:`,
@@ -678,7 +836,9 @@ var en = {
     extraQuadrant: "a matrix has four quadrants. The fifth and later are not shown",
     extraSet: "a Venn diagram has up to three sets. The fourth and later are not shown",
     badOverlap: `write an overlap as "A && B", naming two or three of this diagram's sets. It is not shown`,
-    dupSet: "another set has the same name, so it is hard to tell which one an overlap means. Rename one of them"
+    dupSet: "another set has the same name, so it is hard to tell which one an overlap means. Rename one of them",
+    extraCorner: "a positioning map has up to four corner names. To make this a point, add [x, y] at the end",
+    outOfRange: "this point is outside the axis range. It is drawn at the edge"
   },
   issueTreeDesc: "Break a question down into possible answers (a logic tree)",
   issueTreeRoot: "Question",
@@ -695,6 +855,10 @@ var en = {
   cycleDesc: "Steps around a circle that lead back to the first (PDCA and the like)",
   cycleRoot: "PDCA",
   cycleChildren: ["Plan", "Do", "Check", "Act"],
+  oodaName: "OODA loop",
+  oodaDesc: "Observe, orient, decide and act, over and over, when things change fast",
+  oodaRoot: "OODA",
+  oodaChildren: ["Observe", "Orient", "Decide", "Act"],
   fiveWhysDesc: 'Ask "why?" five times to get down to the root cause',
   fiveWhysRoot: "Problem",
   argumentDesc: "List (+) reasons and (-) objections under a claim. Unanswered objections are marked",
@@ -902,9 +1066,40 @@ function describeVenn(tool) {
     findings
   };
 }
+function describePositioning(tool) {
+  const m = positioningModel(tool);
+  const findings = [];
+  const range = (r, written) => `${r.from} to ${r.to}${written ? "" : ", chosen from the points"}`;
+  const axis = (n, name, r) => {
+    const written = !!n && /[[［][^\]］]*[\]］]\s*$/.test(n.content);
+    return `${name} axis: ${n ? axisLabel(displayText(n.content)) : "(no name)"}  [${range(r, written)}]${n ? `  (line ${L(n.line)})` : ""}`;
+  };
+  const outline = [axis(m.axisX, "x", m.rangeX), axis(m.axisY, "y", m.rangeY)];
+  m.corners.forEach((c, i) => {
+    if (c) outline.push(`  corner ${POSITIONS[i]}: ${label(c)}  (line ${L(c.line)})`);
+  });
+  for (const p of m.points) {
+    outline.push(`  - ${displayText(p.pos.text)}  at x=${p.pos.x}, y=${p.pos.y}${p.pos.size != null ? `, size ${p.pos.size}` : ""}  (line ${L(p.node.line)})`);
+    if (p.node.children.length) {
+      findings.push({ line: L(p.node.children[0].line), level: "warning", message: "items under a point are not drawn on a positioning map" });
+    }
+  }
+  return {
+    outline,
+    data: {
+      x: m.axisX ? axisLabel(displayText(m.axisX.content)) : null,
+      y: m.axisY ? axisLabel(displayText(m.axisY.content)) : null,
+      rangeX: m.rangeX,
+      rangeY: m.rangeY,
+      corners: m.corners.map((c, i) => c ? { position: POSITIONS[i], line: L(c.line), text: label(c) } : null),
+      points: m.points.map((p) => ({ line: L(p.node.line), text: displayText(p.pos.text), x: p.pos.x, y: p.pos.y, size: p.pos.size }))
+    },
+    findings
+  };
+}
 function describe(tool, parsed) {
   const fam = KINDS[tool.kind].family;
-  const part = fam === "graph" ? describeGraph(tool) : fam === "matrix" ? describeMatrix(tool) : fam === "venn" ? describeVenn(tool) : describeTree(tool);
+  const part = fam === "graph" ? describeGraph(tool) : fam === "matrix" ? describeMatrix(tool) : fam === "venn" ? describeVenn(tool) : fam === "positioning" ? describePositioning(tool) : describeTree(tool);
   const w = t();
   const findings = [
     ...buildProblems(tool).map((p) => ({ line: L(p.line), level: "problem", message: w.problem[p.kind] })),

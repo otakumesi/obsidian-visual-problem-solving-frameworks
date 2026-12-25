@@ -56,13 +56,35 @@ let text = `- 売上が落ちた理由 #diagram/issue-tree
 	- 機械学習 && 言語学
 		- 言語モデル
 	- 統計 && 機械学習 && 言語学
-		- 計量言語学`;
+		- 計量言語学
+
+- 関係者マップ #diagram/positioning
+	- x: 関心 低い → 高い
+	- y: 影響力 低い → 高い
+	- 部長 [8, 9]
+	- 経理 [3, 7]
+	- 現場のリーダー [9, 4]
+
+- 製品の配分 #diagram/positioning
+	- x: 相対シェア 高い → 低い [2, 0]
+	- y: 市場成長率 低い → 高い [0, 20]
+	- 花形
+	- 問題児
+	- 金のなる木
+	- 負け犬
+	- 製品A [1.5, 15, 300]
+	- 製品B [0.4, 12, 80]
+	- 製品C [1.2, 4, 500]
+	- 製品D [0.3, 3, 60]`;
 
 const ta = document.getElementById('src') as HTMLTextAreaElement;
 const log = document.getElementById('log')!;
 ta.value = text;
 const diagrams: Diagram[] = [];
-const hosts = [0, 1, 2, 3, 4].map((idx) => {
+const count = findTools(text.split('\n')).tools.length;
+const box = document.getElementById('d0')!.parentElement!;
+for (let i = box.children.length; i < count; i++) box.createDiv({ attr: { id: 'd' + i } });
+const hosts = [...Array(count).keys()].map((idx) => {
 	const d = new Diagram(document.getElementById('d' + idx)!, {
 		apply: (fn) => {
 			const old = text.split('\n');

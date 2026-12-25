@@ -12,6 +12,7 @@ import {
 } from '../src/core/edits.ts';
 import { buildProblems } from '../src/core/problems.ts';
 import { fitScale } from '../src/core/zoom.ts';
+import { positioningModel, parsePosition, formatPosition, axisLabel, autoRange, fraction, valueAt } from '../src/core/positioning.ts';
 
 setHiddenPrefixes(['💬']);
 
@@ -406,7 +407,7 @@ test('fishbone is a tree kind, and 5 Whys is an issue tree template one level de
 	assert.equal(five.kind, 'issue-tree');
 	assert.deepEqual(templateLines(five, '').map((l) => l.match(/^\t*/)![0].length), [0, 1, 2, 3, 4, 5]);
 	assert.deepEqual(parts().map((p) => p.id),
-		['issue-tree', 'five-whys', 'argument-map', 'concept-map', 'causal-loop', 'fishbone', 'funnel', 'circles', 'cycle', 'matrix', 'eisenhower', 'impact-effort', 'swot', 'venn', 'venn-3', 'three-cs']);
+		['issue-tree', 'five-whys', 'argument-map', 'concept-map', 'causal-loop', 'fishbone', 'funnel', 'circles', 'cycle', 'ooda', 'matrix', 'eisenhower', 'impact-effort', 'swot', 'venn', 'venn-3', 'three-cs', 'positioning', 'stakeholder-map', 'risk-map', 'ppm']);
 });
 
 test('argument map: reads (+) and (-) and lists objections to the claim without a rebuttal, never the rebuttals', () => {
@@ -490,4 +491,43 @@ test('fitScale shrinks a diagram wider than its box, but not below half size', (
 	assert.equal(fitScale(512, 402), 0.78);
 	assert.equal(fitScale(2000, 400), 0.5);
 	assert.equal(fitScale(500, 0), 1);
+});
+
+test('positioning map: reads axes with an optional range, points with [x, y] or [x, y, size], and up to four corner names', () => {
+	const { tools } = findTools([
+		'- Products #diagram/positioning',
+		'\t- x: Share high → low [2, 0]',
+		'\t- y: Growth low → high',
+		'\t- Stars',
+		'\t- A [1.5, 15, 300]',
+		'\t- B ［０．４，１２］',
+		'\t- Question marks',
+		'\t- Cash cows',
+		'\t- Dogs',
+		'\t- Forgot the numbers',
+		'\t- C [3, 5]',
+	]);
+	const tool = tools[0];
+	assert.equal(familyOf(tool.kind), 'positioning');
+	const m = positioningModel(tool);
+	assert.equal(axisLabel(m.axisX!.content), 'Share high → low');
+	assert.deepEqual(m.rangeX, { from: 2, to: 0 });
+	assert.deepEqual(m.rangeY, { from: 0, to: 20 });
+	assert.deepEqual(m.points.map((p) => [p.pos.text, p.pos.x, p.pos.y, p.pos.size]),
+		[['A', 1.5, 15, 300], ['B', 0.4, 12, null], ['C', 3, 5, null]]);
+	assert.deepEqual(m.corners.map((n) => n?.content), ['Stars', 'Question marks', 'Cash cows', 'Dogs']);
+	assert.deepEqual(buildProblems(tool).map((p) => [p.line, p.kind]), [[9, 'extraCorner'], [10, 'outOfRange']]);
+});
+
+test('positioning map: positions are written back with the text kept, and dragged values snap to a tenth of the range', () => {
+	assert.equal(formatPosition({ ...parsePosition('Sponsor [8, 9]')!, x: 6.5 }), 'Sponsor [6.5, 9]');
+	assert.equal(formatPosition({ text: '', x: 5, y: 5, size: 120 }), '[5, 5, 120]');
+	assert.equal(parsePosition('In 2024 we grew'), null);
+	assert.deepEqual(autoRange([3, 9]), { from: 0, to: 10 });
+	assert.deepEqual(autoRange([0.3]), { from: 0, to: 0.5 });
+	assert.deepEqual(autoRange([-4, 30]), { from: -5, to: 50 });
+	assert.equal(fraction(1.5, { from: 2, to: 0 }), 0.25);
+	assert.equal(valueAt(0.73, { from: 0, to: 10 }), 7);
+	assert.equal(valueAt(0.25, { from: 1, to: 5 }), 2);
+	assert.equal(valueAt(0.33, { from: 2, to: 0 }), 1.4);
 });

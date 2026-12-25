@@ -1,6 +1,7 @@
 import { buildConceptGraph, familyOf, type Problem, type Tool } from './outline.ts';
 import { matrixModel } from './matrix.ts';
 import { vennModel } from './venn.ts';
+import { positioningModel } from './positioning.ts';
 
 export function buildProblems(tool: Tool): Problem[] {
 	const fam = familyOf(tool.kind);
@@ -12,6 +13,13 @@ export function buildProblems(tool: Tool): Problem[] {
 			...m.extra.map((n) => ({ line: n.line, kind: 'extraSet' as const })),
 			...m.bad.map((n) => ({ line: n.line, kind: 'badOverlap' as const })),
 			...m.dup.map((n) => ({ line: n.line, kind: 'dupSet' as const })),
+		].sort((a, b) => a.line - b.line);
+	}
+	if (fam === 'positioning') {
+		const m = positioningModel(tool);
+		return [
+			...m.extra.map((n) => ({ line: n.line, kind: 'extraCorner' as const })),
+			...m.outside.map((n) => ({ line: n.line, kind: 'outOfRange' as const })),
 		].sort((a, b) => a.line - b.line);
 	}
 	return [];

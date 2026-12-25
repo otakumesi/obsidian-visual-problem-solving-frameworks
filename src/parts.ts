@@ -46,6 +46,8 @@ function defaultParts(): Part[] {
 			root: s.circlesRoot, children: s.circlesChildren },
 		{ id: 'cycle', kind: 'cycle', name: 'Cycle', desc: s.cycleDesc, icon: 'refresh-cw',
 			root: s.cycleRoot, children: s.cycleChildren },
+		{ id: 'ooda', kind: 'cycle', name: s.oodaName, desc: s.oodaDesc, icon: 'refresh-cw',
+			root: s.oodaRoot, children: s.oodaChildren },
 		{ id: 'matrix', kind: 'matrix', name: s.blankMatrixName, desc: s.matrixDesc, icon: 'layout-grid',
 			root: s.matrixRoot, children: s.matrixChildren },
 		{ id: 'eisenhower', kind: 'matrix', name: s.eisenhowerName, desc: s.eisenhowerDesc, icon: 'layout-grid',
@@ -60,6 +62,14 @@ function defaultParts(): Part[] {
 			root: s.venn3Root, children: s.venn3Children },
 		{ id: 'three-cs', kind: 'venn', name: s.threeCsName, desc: s.threeCsDesc, icon: 'blend',
 			root: s.threeCsRoot, children: s.threeCsChildren },
+		{ id: 'positioning', kind: 'positioning', name: s.positioningName, desc: s.positioningDesc, icon: 'chart-scatter',
+			root: s.positioningRoot, children: s.positioningChildren, keywords: ['scatter', 'perceptual-map'] },
+		{ id: 'stakeholder-map', kind: 'positioning', name: s.stakeholderName, desc: s.stakeholderDesc, icon: 'chart-scatter',
+			root: s.stakeholderRoot, children: s.stakeholderChildren },
+		{ id: 'risk-map', kind: 'positioning', name: s.riskName, desc: s.riskDesc, icon: 'chart-scatter',
+			root: s.riskRoot, children: s.riskChildren },
+		{ id: 'ppm', kind: 'positioning', name: s.ppmName, desc: s.ppmDesc, icon: 'chart-scatter',
+			root: s.ppmRoot, children: s.ppmChildren, keywords: ['bcg', 'portfolio'] },
 	];
 }
 
@@ -106,4 +116,9 @@ export const COMMAND_NAMES: Record<string, string> = {
 	'venn': 'Insert Venn diagram',
 	'venn-3': 'Insert Venn diagram with three sets',
 	'three-cs': 'Insert 3C analysis',
+	'ooda': 'Insert OODA loop',
+	'positioning': 'Insert positioning map',
+	'stakeholder-map': 'Insert stakeholder map',
+	'risk-map': 'Insert risk map',
+	'ppm': 'Insert growth–share matrix (PPM)',
 };

@@ -279,6 +279,23 @@
 	max-width: none;
 }
 
+.op-plot {
+	fill: var(--background-primary-alt);
+	stroke: var(--background-modifier-border);
+}
+.op-midline { stroke: var(--background-modifier-border); stroke-dasharray: 4 4; }
+.op-tick { fill: var(--text-faint); font-size: var(--font-ui-smaller); }
+.op-point {
+	fill: var(--interactive-accent);
+	stroke: var(--background-primary);
+	stroke-width: 1.5;
+	pointer-events: auto;
+	cursor: pointer;
+}
+.op-point.is-sized { fill-opacity: 0.45; stroke: var(--interactive-accent); }
+.op-node.op-corner { color: var(--text-muted); }
+.op-node.op-point-label { max-width: 10em; }
+
 .op-venn-circle {
 	fill: var(--color-blue);
 	fill-opacity: 0.1;
