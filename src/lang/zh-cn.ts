@@ -36,6 +36,7 @@ export const zhCN: Strings = {
 	addBlock: '在此添加方框',
 	growBlock: '向这一侧扩展一格',
 	shrinkBlock: '从这一侧缩小一格',
+	copyLabel: '复制',
 	copyMenuDesc: '以可交给 AI 的形式复制图表',
 	copyForAI: '复制给 AI（附读法说明）',
 	copyJSON: '复制为 JSON',

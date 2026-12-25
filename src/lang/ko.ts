@@ -36,6 +36,7 @@ export const ko: Strings = {
 	addBlock: '여기에 상자 추가',
 	growBlock: '이쪽으로 한 칸 넓히기',
 	shrinkBlock: '이쪽에서 한 칸 줄이기',
+	copyLabel: '복사',
 	copyMenuDesc: '도표를 AI에 넘길 수 있는 형태로 복사합니다',
 	copyForAI: 'AI용으로 복사 (읽는 법 포함)',
 	copyJSON: 'JSON으로 복사',

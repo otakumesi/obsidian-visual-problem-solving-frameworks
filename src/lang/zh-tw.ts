@@ -36,6 +36,7 @@ export const zhTW: Strings = {
 	addBlock: '在這裡新增方框',
 	growBlock: '往這一側擴大一格',
 	shrinkBlock: '從這一側縮小一格',
+	copyLabel: '複製',
 	copyMenuDesc: '以可交給 AI 的形式複製圖表',
 	copyForAI: '複製給 AI（附讀法說明）',
 	copyJSON: '複製為 JSON',

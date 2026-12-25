@@ -281,7 +281,8 @@ export class Diagram {
 		this.colsUp = this.layoutEl.createEl('button', { text: '＋', attr: { 'aria-label': t().moreColumns } });
 		this.colsUp.addEventListener('click', () => this.stepColumns(1));
 		const copy = this.toolbar.createEl('button', { cls: 'op-copy', attr: { 'aria-label': t().copyMenuDesc } });
-		setIcon(copy, 'copy');
+		setIcon(copy.createSpan({ cls: 'op-copy-icon' }), 'copy');
+		copy.createSpan({ cls: 'op-copy-label', text: t().copyLabel });
 		copy.addEventListener('click', (e) => this.showCopyMenu(e));
 		extra?.(this.toolbar);
 	}
