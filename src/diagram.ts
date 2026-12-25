@@ -71,6 +71,8 @@ interface EdgeItem {
 	label: string;
 }
 
+type Side = 'left' | 'right' | 'top' | 'bottom';
+
 const kindName = (tool: Tool) => (tool.kind === 'matrix' ? t().matrixName : KINDS[tool.kind].name);
 
 const HINT: Record<Family, () => string> = {
@@ -675,6 +677,34 @@ export class Diagram {
 					h.style.height = vertical ? `${Math.max(8, r.h - 24)}px` : 'var(--op-grip)';
 					h.addEventListener('pointerdown', (e) => this.resizeBlock(e, bl.b.node, side));
 				}
+				const ARROW: Record<Side, [string, string]> = { left: ['', '→'], right: ['', '←'], top: ['', '↓'], bottom: ['', '↑'] };
+				const w = t();
+				for (const side of ['left', 'right', 'top', 'bottom'] as const) {
+					for (const by of [1, -1] as const) {
+						if (!this.grown(bl.b.node, side, by)) continue;
+						const g = this.canvas.createDiv({ cls: `op-canvas-grow is-${side}${by < 0 ? ' is-shrink' : ''}`, text: by < 0 ? ARROW[side][1] : '',
+							attr: { role: 'button', 'aria-label': by > 0 ? w.growBlock : w.shrinkBlock } });
+						g.dataset.block = String(bl.b.node.line);
+						const across = side === 'left' || side === 'right';
+						if (by > 0) {
+							const edge = side === 'left' ? r.x : side === 'right' ? r.x + r.w : side === 'top' ? r.y : r.y + r.h;
+							g.style.left = across ? `${edge - 12}px` : `${r.x + 12}px`;
+							g.style.top = across ? `${r.y + 12}px` : `${edge - 12}px`;
+							g.style.width = across ? '24px' : `${Math.max(24, r.w - 24)}px`;
+							g.style.height = across ? `${Math.max(24, r.h - 24)}px` : '24px';
+						} else {
+							const cx = side === 'left' ? r.x + 22 : side === 'right' ? r.x + r.w - 22 : r.x + r.w / 2;
+							const cy = side === 'top' ? r.y + 22 : side === 'bottom' ? r.y + r.h - 22 : r.y + r.h / 2;
+							g.style.left = `${cx - 12}px`;
+							g.style.top = `${cy - 12}px`;
+						}
+						g.addEventListener('pointerdown', (e) => e.stopPropagation());
+						g.addEventListener('click', (e) => {
+							e.stopPropagation();
+							this.growBlock(bl.b.node, side, by);
+						});
+					}
+				}
 			}
 		}
 		for (const hole of m.holes) {
@@ -796,6 +826,26 @@ export class Diagram {
 	private pickingBlock(): boolean {
 		const src = this.picking;
 		return !!src && !!this.board && this.tool?.kind === 'canvas' && src.node?.parent === this.tool.root;
+	}
+
+	private growBlock(node: OutlineNode, side: Side, by: 1 | -1) {
+		const next = this.grown(node, side, by);
+		if (next) this.placeBlock(node, next);
+	}
+
+	private grown(node: OutlineNode, side: Side, by: 1 | -1): Slot | null {
+		const b = this.board;
+		const bl = b?.m.blocks.find((x) => x.node === node);
+		if (!b || !bl) return null;
+		const s = bl.slot;
+		const next: Slot = side === 'left' ? { ...s, col: s.col - by, colSpan: s.colSpan + by }
+			: side === 'right' ? { ...s, colSpan: s.colSpan + by }
+			: side === 'top' ? { ...s, row: s.row - by, rowSpan: s.rowSpan + by }
+			: { ...s, rowSpan: s.rowSpan + by };
+		if (next.col < 0 || next.row < 0 || next.colSpan < 1 || next.rowSpan < 1 || next.col + next.colSpan > b.m.layout.cols) return null;
+		if (by < 0) return next;
+		const hit = (o: Slot) => o.col < next.col + next.colSpan && next.col < o.col + o.colSpan && o.row < next.row + next.rowSpan && next.row < o.row + o.rowSpan;
+		return b.m.blocks.some((x) => x.node !== node && hit(x.slot)) ? null : next;
 	}
 
 	private placePickedBlock(e: PointerEvent): boolean {
@@ -1878,6 +1928,8 @@ export class Diagram {
 	private setSelected(sel: Diagram['selected']) {
 		this.selected = sel;
 		if (!sel) this.actionsOpen = false;
+		const key = sel?.type === 'node' ? sel.key : null;
+		this.canvas.querySelectorAll<HTMLElement>('.op-canvas-grow').forEach((g) => g.toggleClass('is-active', g.dataset.block === key));
 		this.canvas.querySelectorAll('.is-selected').forEach((e) => e.removeClass('is-selected'));
 		this.venn?.circles.forEach((c, i) => c.classList.toggle('is-drop-region', sel?.type === 'region' && sel.sets.includes(i)));
 		const el = !sel || sel.type === 'region' ? null
@@ -1886,8 +1938,6 @@ export class Diagram {
 			el.addClass('is-selected');
 			this.scrollIntoView(el);
 		}
-		const key = sel?.type === 'node' ? sel.key : null;
-		this.canvas.querySelectorAll<HTMLElement>('.op-canvas-handle').forEach((h) => h.toggleClass('is-active', h.dataset.block === key));
 		this.updateActions();
 	}
 
@@ -1959,7 +2009,9 @@ export class Diagram {
 			for (const key of ['tab', 'enter'] as const) {
 				const a = this.nextAction(it, key);
 				if (!a) continue;
-				const label = fam === 'venn' ? (it.isRoot ? w.actSet : w.actItem) : fam === 'matrix' || fam === 'positioning' ? w.actItem : a === 'sibling' ? w.actSibling : fam === 'graph' ? w.actLink : w.actChild;
+				const inBox = this.tool?.kind === 'canvas' && !it.isRoot;
+				const isBox = inBox && it.node?.parent === this.tool?.root;
+				const label = isBox ? (a === 'child' ? w.actItem : w.actBlock) : inBox && a === 'sibling' ? w.actItem : fam === 'venn' ? (it.isRoot ? w.actSet : w.actItem) : fam === 'matrix' || fam === 'positioning' ? w.actItem : a === 'sibling' ? w.actSibling : fam === 'graph' ? w.actLink : w.actChild;
 				if (seen.has(label)) continue;
 				seen.add(label);
 				btn(label, () => this.addNext(it, key));
@@ -2090,6 +2142,8 @@ export class Diagram {
 			const { rangeX, rangeY } = this.plot.m;
 			return formatPosition({ text: '', x: valueAt(0.5, rangeX), y: valueAt(0.5, rangeY), size: null });
 		}
+		const hole = this.tool?.kind === 'canvas' && parentLine === this.tool.root.line ? this.board?.m.holes[0] : undefined;
+		if (hole) return formatBlock('', hole).trim();
 		if (this.family !== 'graph' || !this.tool) return '';
 		if (parentLine === this.tool.root.line && rootEditable(this.tool.root.content) === '') return '';
 		return '-> ';
