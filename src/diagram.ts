@@ -1,4 +1,5 @@
 import { Graph, layout } from '@dagrejs/dagre';
+import { Platform } from 'obsidian';
 import {
 	type Tool, type OutlineNode, type Family, flatten, displayText, stageText, rootEditable, rootContent, parseEdgeLine, formatEdgeLine, renameInLine, conceptTextIn, keyIn, conceptKey, findLoops, mergeExternal, type ExternalMap, type ExternalRef, stageRates, splitStance, unansweredObjections, type Problem,
 	buildConceptGraph, nodeAtLine, parseLine, familyOf, KINDS,
@@ -12,6 +13,7 @@ import {
 	type EditResult, setContent, addChild, addSibling, removeNode, removeNodes, moveNode, removeLine, removeLinesOnly,
 } from './core/edits.ts';
 import { t } from './i18n.ts';
+import { fitScale } from './core/zoom.ts';
 import { buildProblems } from './core/problems.ts';
 
 function markDrop(it: { el: HTMLElement } | null, on: boolean) {
@@ -109,6 +111,7 @@ export class Diagram {
 	private freshOverlap: number | null = null;
 	private editing = false;
 	private scale = 1;
+	private fitWidth = Platform.isMobile;
 	private size = { w: 0, h: 0 };
 	private markerId = `op-arrow-${++uid}`;
 
@@ -171,6 +174,14 @@ export class Diagram {
 
 	onResize() {
 		if (this.measuredHidden && this.isVisible()) this.relayout();
+		else if (this.fitWidth && this.fit()) this.applyScale();
+	}
+
+	private fit(): boolean {
+		const s = fitScale(this.size.w, this.scroller.clientWidth);
+		if (s === this.scale) return false;
+		this.scale = s;
+		return true;
 	}
 
 	onFontsLoaded() {
@@ -192,9 +203,9 @@ export class Diagram {
 			const b = zoom.createEl('button', { text, attr: { 'aria-label': title } });
 			b.addEventListener('click', f);
 		};
-		btn('－', t().zoomOut, () => this.setScale(this.scale / 1.2));
-		btn('100%', t().zoomReset, () => this.setScale(1));
-		btn('＋', t().zoomIn, () => this.setScale(this.scale * 1.2));
+		btn('－', t().zoomOut, () => this.zoomBy(1 / 1.2));
+		btn('100%', t().zoomReset, () => this.zoomBy(0));
+		btn('＋', t().zoomIn, () => this.zoomBy(1.2));
 		if (this.host.externals) {
 			this.externalBtn = this.toolbar.createEl('button', {
 				text: t().otherNotes, cls: 'op-external-toggle', attr: { 'aria-label': t().otherNotesDesc },
@@ -225,6 +236,11 @@ export class Diagram {
 		this.external = src;
 		this.externalSig = sig;
 		if (changed || force) this.relayout();
+	}
+
+	private zoomBy(f: number) {
+		this.fitWidth = false;
+		this.setScale(f ? this.scale * f : 1);
 	}
 
 	private setScale(s: number) {
@@ -300,6 +316,7 @@ export class Diagram {
 		else if (fam === 'graph') this.buildConcept(tool);
 		else if (fam === 'matrix') this.buildMatrix(tool);
 		else this.buildVenn(tool);
+		if (this.fitWidth) this.fit();
 		this.applyScale();
 
 		this.selected = null;

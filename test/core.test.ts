@@ -11,6 +11,7 @@ import {
 	StaleError, removeLine,
 } from '../src/core/edits.ts';
 import { buildProblems } from '../src/core/problems.ts';
+import { fitScale } from '../src/core/zoom.ts';
 
 setHiddenPrefixes(['💬']);
 
@@ -482,4 +483,11 @@ test('concept map: links from other notes join on concepts written as whole link
 	assert.deepEqual(g.nodes.filter((n) => n.external).map((n) => n.label), ['Fire', 'Animal']);
 	assert.equal(g.nodes.filter((n) => n.label === 'Water').length, 1);
 	assert.equal(mergeExternal(graphOf(['- #diagram/concept-map', '\t- A -> B']), 'Here.md', [{ path: 'A.md', line: 0, graph: a }], resolve).edges.length, 1);
+});
+
+test('fitScale shrinks a diagram wider than its box, but not below half size', () => {
+	assert.equal(fitScale(300, 400), 1);
+	assert.equal(fitScale(512, 402), 0.78);
+	assert.equal(fitScale(2000, 400), 0.5);
+	assert.equal(fitScale(500, 0), 1);
 });
