@@ -14,7 +14,7 @@ export async function processInline(app: App, el: HTMLElement, ctx: MarkdownPost
 	const base = getTagBase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 	const tagRe = new RegExp(`^#${base}/(${TOOL_KINDS.join('|')})$`);
 	const tagged = Array.from(el.querySelectorAll('li')).filter((li) =>
-		Array.from(li.children).some((c) => c.matches('a.tag') && tagRe.test(c.getAttribute('href') ?? '')));
+		ownChildren(li).some((c) => c.matches('a.tag') && tagRe.test(c.getAttribute('href') ?? '')));
 	if (tagged.length === 0) return;
 
 	const file = app.vault.getAbstractFileByPath(ctx.sourcePath);
@@ -36,10 +36,15 @@ export async function processInline(app: App, el: HTMLElement, ctx: MarkdownPost
 	});
 }
 
+function ownChildren(li: Element): Element[] {
+	return Array.from(li.children).flatMap((c) => (c.tagName === 'P' ? Array.from(c.children) : [c]));
+}
+
 function ownText(li: Element): string {
 	let s = '';
 	li.childNodes.forEach((n) => {
 		if (n.nodeType === Node.TEXT_NODE) s += n.textContent;
+		else if (isElement(n) && n.tagName === 'P') s += ownText(n);
 		else if (isElement(n) && !['UL', 'OL', 'DIV'].includes(n.tagName) && !n.matches('a.tag')) s += n.textContent;
 	});
 	return s;

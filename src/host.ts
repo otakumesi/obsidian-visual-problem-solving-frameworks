@@ -16,7 +16,7 @@ export const pending = new Map<string, Pending>();
 export function editorFor(app: App, file: TFile): Editor | null {
 	for (const leaf of app.workspace.getLeavesOfType('markdown')) {
 		const v = leaf.view;
-		if (v instanceof MarkdownView && v.file?.path === file.path) return v.editor;
+		if (v instanceof MarkdownView && v.file?.path === file.path && v.getMode() === 'source') return v.editor;
 	}
 	return null;
 }
