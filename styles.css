@@ -29,9 +29,6 @@
 .op-hint-item { white-space: nowrap; }
 .op-zoom { display: flex; gap: 0; }
 .op-toolbar .op-zoom button, .op-toolbar button.op-zoom { padding: 2px 4px; min-width: 0; }
-.op-layout button { border-radius: 0; }
-.op-layout button:first-child { border-radius: var(--button-radius, 4px) 0 0 var(--button-radius, 4px); }
-.op-layout button:last-child { border-radius: 0 var(--button-radius, 4px) var(--button-radius, 4px) 0; }
 .op-toolbar button {
 	font-size: var(--font-ui-smaller);
 	padding: 2px 6px;

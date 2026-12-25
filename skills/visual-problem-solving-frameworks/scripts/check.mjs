@@ -663,7 +663,7 @@ function canvasModel(tool) {
   const overlap = [];
   const auto = gridLayout(blocksIn.length).cols;
   const widest = Math.max(0, ...parsed.map((p) => p.spec?.end ?? 0));
-  const cols = columns ?? Math.min(MAX_COLUMNS, parsed.every((p) => p.spec) && widest ? widest : Math.max(auto, widest));
+  const cols = Math.min(MAX_COLUMNS, Math.max(columns ?? (parsed.every((p) => p.spec) && widest ? 0 : auto), widest, 1));
   const taken = /* @__PURE__ */ new Set();
   const free = (row, col) => !taken.has(`${row}:${col}`);
   let r = 0, c = 0;
@@ -702,7 +702,9 @@ function canvasModel(tool) {
   const rows = Math.max(1, ...blocks.map((b) => b.slot.row + b.slot.rowSpan));
   const holes = [];
   for (let y = 0; y <= rows; y++) for (let x = 0; x < cols; x++) if (free(y, x)) holes.push(s(x, y, 1, 1));
-  return { layoutLine, layoutName: name, known, layout: { cols, rows, slots: blocks.map((b) => b.slot) }, blocks, overlap, holes };
+  const reach = Math.min(MAX_COLUMNS, cols + 1);
+  if (reach > cols) for (let y = 0; y < rows; y++) holes.push(s(cols, y, 1, 1));
+  return { layoutLine, layoutName: name, known, layout: { cols, rows, slots: blocks.map((b) => b.slot) }, reach, blocks, overlap, holes };
 }
 
 // src/core/problems.ts
@@ -765,11 +767,8 @@ var zhCN = {
   zoomFit: "\u9002\u5E94\u5BBD\u5EA6",
   otherNotes: "\u5176\u4ED6\u7B14\u8BB0",
   otherNotesDesc: "\u5BF9\u4E8E\u5199\u6210 [[\u94FE\u63A5]] \u7684\u6982\u5FF5\uFF0C\u4E5F\u663E\u793A\u5176\u4ED6\u7B14\u8BB0\u7684\u6982\u5FF5\u56FE\u4E2D\u7684\u8FDE\u7EBF",
-  layoutMenu: "\u5E03\u5C40",
-  fewerColumns: "\u51CF\u5C11\u5217\u6570",
-  moreColumns: "\u589E\u52A0\u5217\u6570",
-  layoutColumns: (n) => `${n} \u5217`,
   addBlock: "\u5728\u6B64\u6DFB\u52A0\u65B9\u6846",
+  addColumn: "\u65B0\u589E\u4E00\u5217\u5E76\u6DFB\u52A0\u65B9\u6846",
   growBlock: "\u5411\u8FD9\u4E00\u4FA7\u6269\u5C55\u4E00\u683C",
   shrinkBlock: "\u4ECE\u8FD9\u4E00\u4FA7\u7F29\u5C0F\u4E00\u683C",
   copyLabel: "\u590D\u5236",
@@ -1012,11 +1011,8 @@ var zhTW = {
   zoomFit: "\u7B26\u5408\u5BEC\u5EA6",
   otherNotes: "\u5176\u4ED6\u7B46\u8A18",
   otherNotesDesc: "\u5C0D\u65BC\u5BEB\u6210 [[\u9023\u7D50]] \u7684\u6982\u5FF5\uFF0C\u4E5F\u986F\u793A\u5176\u4ED6\u7B46\u8A18\u7684\u6982\u5FF5\u5716\u4E2D\u7684\u9023\u7DDA",
-  layoutMenu: "\u7248\u9762",
-  fewerColumns: "\u6E1B\u5C11\u6B04\u6578",
-  moreColumns: "\u589E\u52A0\u6B04\u6578",
-  layoutColumns: (n) => `${n} \u6B04`,
   addBlock: "\u5728\u9019\u88E1\u65B0\u589E\u65B9\u6846",
+  addColumn: "\u65B0\u589E\u4E00\u6B04\u4E26\u52A0\u5165\u65B9\u6846",
   growBlock: "\u5F80\u9019\u4E00\u5074\u64F4\u5927\u4E00\u683C",
   shrinkBlock: "\u5F9E\u9019\u4E00\u5074\u7E2E\u5C0F\u4E00\u683C",
   copyLabel: "\u8907\u88FD",
@@ -1259,11 +1255,8 @@ var ko = {
   zoomFit: "\uB108\uBE44\uC5D0 \uB9DE\uCD94\uAE30",
   otherNotes: "\uB2E4\uB978 \uB178\uD2B8",
   otherNotesDesc: "[[\uB9C1\uD06C]]\uB85C \uC4F4 \uAC1C\uB150\uC5D0 \uB300\uD574, \uB2E4\uB978 \uB178\uD2B8\uC758 \uAC1C\uB150\uB3C4\uC5D0 \uC788\uB294 \uC5F0\uACB0\uC120\uB3C4 \uD45C\uC2DC\uD569\uB2C8\uB2E4",
-  layoutMenu: "\uB808\uC774\uC544\uC6C3",
-  fewerColumns: "\uC5F4 \uC904\uC774\uAE30",
-  moreColumns: "\uC5F4 \uB298\uB9AC\uAE30",
-  layoutColumns: (n) => `${n}\uC5F4`,
   addBlock: "\uC5EC\uAE30\uC5D0 \uC0C1\uC790 \uCD94\uAC00",
+  addColumn: "\uC0C8 \uC5F4\uC5D0 \uC0C1\uC790 \uCD94\uAC00",
   growBlock: "\uC774\uCABD\uC73C\uB85C \uD55C \uCE78 \uB113\uD788\uAE30",
   shrinkBlock: "\uC774\uCABD\uC5D0\uC11C \uD55C \uCE78 \uC904\uC774\uAE30",
   copyLabel: "\uBCF5\uC0AC",
@@ -1509,11 +1502,8 @@ var ja = {
   zoomMenu: "\u8868\u793A\u306E\u5927\u304D\u3055",
   zoomFit: "\u5E45\u306B\u5408\u308F\u305B\u308B",
   otherNotes: "\u4ED6\u306E\u30CE\u30FC\u30C8",
-  layoutMenu: "\u30EC\u30A4\u30A2\u30A6\u30C8",
-  fewerColumns: "\u5217\u3092\u6E1B\u3089\u3059",
-  moreColumns: "\u5217\u3092\u5897\u3084\u3059",
-  layoutColumns: (n) => `${n}\u5217`,
   addBlock: "\u3053\u3053\u306B\u7BB1\u3092\u8DB3\u3059",
+  addColumn: "\u5217\u3092\u8DB3\u3057\u3066\u7BB1\u3092\u8FFD\u52A0",
   growBlock: "\u3053\u306E\u5411\u304D\u306B1\u30DE\u30B9\u5E83\u3052\u308B",
   shrinkBlock: "\u3053\u306E\u5411\u304D\u304B\u30891\u30DE\u30B9\u72ED\u3081\u308B",
   otherNotesDesc: "[[\u30EA\u30F3\u30AF]] \u3067\u66F8\u3044\u305F\u6982\u5FF5\u306B\u3064\u3044\u3066\u3001\u4ED6\u306E\u30CE\u30FC\u30C8\u306E concept map \u306B\u3042\u308B\u7DDA\u3082\u8868\u793A\u3059\u308B",
@@ -1754,11 +1744,8 @@ var en = {
   zoomMenu: "Zoom",
   zoomFit: "Fit to width",
   otherNotes: "Other notes",
-  layoutMenu: "Layout",
-  fewerColumns: "Fewer columns",
-  moreColumns: "More columns",
-  layoutColumns: (n) => `${n} column${n === 1 ? "" : "s"}`,
   addBlock: "Add a block here",
+  addColumn: "Add a box in a new column",
   growBlock: "Grow one cell this way",
   shrinkBlock: "Shrink one cell from this side",
   otherNotesDesc: "Also show links from concept maps in other notes for concepts written as [[links]]",

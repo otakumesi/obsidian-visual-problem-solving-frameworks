@@ -705,7 +705,7 @@ test('a canvas totals values, flows blocks without a position, and reads a colum
 	const bs = canvasModel(tools[0]);
 	assert.deepEqual(bs.blocks.map((b) => [b.text, b.slot.col, b.slot.row, b.slot.rowSpan, b.total]),
 		[['Assets', 0, 0, 2, 1000], ['Liabilities', 1, 0, 1, 400], ['Equity', 1, 1, 1, null]]);
-	assert.deepEqual(bs.holes.map((h) => [h.row, h.col]), [[2, 0], [2, 1]]);
+	assert.deepEqual(bs.holes.map((h) => [h.row, h.col]), [[2, 0], [2, 1], [0, 2], [1, 2]]);
 	assert.deepEqual(buildProblems(tools[0]), []);
 	const grid = canvasModel(tools[1]);
 	assert.equal(grid.layout.cols, 2);
@@ -715,7 +715,7 @@ test('a canvas totals values, flows blocks without a position, and reads a colum
 	const two = canvasModel(tools[3]);
 	assert.equal(two.known, true);
 	assert.deepEqual(two.blocks.map((b) => [b.slot.col, b.slot.row]), [[0, 0], [1, 0], [0, 1]]);
-	assert.deepEqual(two.holes.map((h) => [h.row, h.col]), [[1, 1], [2, 0], [2, 1]]);
+	assert.deepEqual(two.holes.map((h) => [h.row, h.col]), [[1, 1], [2, 0], [2, 1], [0, 2], [1, 2]]);
 	assert.deepEqual(buildProblems(tools[3]), []);
 	const cols = (l: string) => canvasModel(findTools(['- W #diagram/canvas', `\t- layout: ${l}`, '\t- A']).tools[0]);
 	assert.equal(cols('3列').layout.cols, 3);
@@ -780,17 +780,17 @@ test('every language\'s templates draw the same diagram as the English ones, wit
 	}
 });
 
-test('an inserted canvas template states its column count', async () => {
-	const { setLang } = await import('../src/i18n.ts');
-	const { allParts, templateLines } = await import('../src/parts.ts');
-	setLang('en');
-	const cols = Object.fromEntries(allParts().filter((p) => p.kind === 'canvas').map((p) => [p.id, templateLines(p, '')[1]]));
-	assert.deepEqual(cols, {
-		'canvas': '\t- layout: 3 columns',
-		'business-model-canvas': '\t- layout: 10 columns',
-		'lean-canvas': '\t- layout: 10 columns',
-		'balance-sheet': '\t- layout: 2 columns',
-		'kpt': '\t- layout: 2 columns',
-	});
-	assert.equal(templateLines(allParts().find((p) => p.id === 'matrix')!, '')[1].includes('layout'), false);
+test('a canvas grows to its widest box and offers a + column to its right', () => {
+	const m = (src: string[]) => canvasModel(findTools(src).tools[0]);
+	const a = m(['- T #diagram/canvas', '\t- A [1, 1]', '\t- B [1, 2]']);
+	assert.equal(a.layout.cols, 2);
+	assert.equal(a.reach, 3);
+	assert.deepEqual(a.holes.filter((h) => h.col === 2).map((h) => h.row), [0]);
+	const b = m(['- T #diagram/canvas', '\t- A [1, 1]', '\t- B [1, 3]']);
+	assert.equal(b.layout.cols, 3);
+	const c = m(['- T #diagram/canvas', '\t- layout: 4 columns', '\t- A [1, 1]', '\t- B [1, 6]']);
+	assert.equal(c.layout.cols, 6);
+	assert.equal(c.blocks[1].slot.col, 5);
+	const d = m(['- T #diagram/canvas', '\t- A', '\t- B', '\t- C', '\t- D']);
+	assert.equal(d.layout.cols, 2);
 });

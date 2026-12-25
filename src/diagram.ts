@@ -10,7 +10,7 @@ import {
 	MAX_SETS, type VennModel, type VennRegion, type Point,
 } from './core/venn.ts';
 import {
-	type EditResult, setContent, addChild, addSibling, removeNode, moveSibling, setFirstChild, removeNodes, moveNode, removeLine, removeLinesOnly,
+	type EditResult, setContent, addChild, addSibling, removeNode, moveSibling, removeNodes, moveNode, removeLine, removeLinesOnly,
 } from './core/edits.ts';
 import { english, t } from './i18n.ts';
 import { exportForAI, exportJSON } from './core/export.ts';
@@ -20,7 +20,7 @@ import {
 	positioningModel, parsePosition, formatPosition, axisLabel, fraction, valueAt, pointOf, type PositioningModel,
 } from './core/positioning.ts';
 import { formatKpi, kpiModel, kpiValueText, parseKpi, type KpiItem } from './core/kpi.ts';
-import { MAX_COLUMNS, blockOf, blockSuffix, canvasModel, columnsOf, formatBlock, parseBlock, withSlot, type CanvasModel, type Slot } from './core/canvas.ts';
+import { blockOf, blockSuffix, canvasModel, formatBlock, parseBlock, withSlot, type CanvasModel, type Slot } from './core/canvas.ts';
 import { buildProblems } from './core/problems.ts';
 
 function markDrop(it: { el: HTMLElement } | null, on: boolean) {
@@ -268,13 +268,6 @@ export class Diagram {
 				else this.relayout();
 			});
 		}
-		this.layoutEl = this.toolbar.createDiv({ cls: 'op-zoom op-layout' });
-		this.colsDown = this.layoutEl.createEl('button', { text: '－', attr: { 'aria-label': t().fewerColumns } });
-		this.colsDown.addEventListener('click', () => this.stepColumns(-1));
-		this.layoutBtn = this.layoutEl.createEl('button', { cls: 'op-layout-toggle', attr: { 'aria-label': t().layoutMenu } });
-		this.layoutBtn.addEventListener('click', (e) => this.showLayoutMenu(e));
-		this.colsUp = this.layoutEl.createEl('button', { text: '＋', attr: { 'aria-label': t().moreColumns } });
-		this.colsUp.addEventListener('click', () => this.stepColumns(1));
 		const copy = this.toolbar.createEl('button', { cls: 'op-copy', attr: { 'aria-label': t().copyMenuDesc } });
 		setIcon(copy.createSpan({ cls: 'op-copy-icon' }), 'copy');
 		copy.createSpan({ cls: 'op-copy-label', text: t().copyLabel });
@@ -293,47 +286,6 @@ export class Diagram {
 		if (!this.tool) return;
 		await navigator.clipboard.writeText(copyText(this.tool, this.lines, as));
 		new Notice(t().copied);
-	}
-
-	private layoutBtn: HTMLButtonElement | null = null;
-	private layoutEl: HTMLElement | null = null;
-	private colsDown: HTMLButtonElement | null = null;
-	private colsUp: HTMLButtonElement | null = null;
-
-	private columnRange(m: CanvasModel): { min: number; max: number } {
-		const min = Math.max(1, ...m.blocks.map((b) => parseBlock(b.node.content).spec?.end ?? 1));
-		return { min, max: MAX_COLUMNS };
-	}
-
-	private chooseLayout(value: string | null) {
-		const tool = this.tool;
-		if (!tool || tool.kind !== 'canvas') return;
-		const m = canvasModel(tool);
-		const root = tool.root.line, re = this.lines[root];
-		const ll = m.layoutLine?.line ?? null, le = ll != null ? this.lines[ll] : '';
-		this.host.apply((lines) => setFirstChild(lines, root, re, ll, le, value == null ? null : `layout: ${value}`));
-	}
-
-	private stepColumns(d: number) {
-		const tool = this.tool;
-		if (!tool || tool.kind !== 'canvas') return;
-		const m = canvasModel(tool);
-		const { min, max } = this.columnRange(m);
-		const n = Math.max(min, Math.min(max, m.layout.cols + d));
-		if (n !== m.layout.cols || !columnsOf(m.layoutName ?? '')) this.chooseLayout(`${n} columns`);
-	}
-
-
-	private showLayoutMenu(e: MouseEvent) {
-		const tool = this.tool;
-		if (!tool || tool.kind !== 'canvas') return;
-		const m = canvasModel(tool);
-		const { min } = this.columnRange(m);
-		const menu = new Menu();
-		for (let n = min; n <= Math.max(12, m.layout.cols); n++) {
-			menu.addItem((i) => i.setTitle(t().layoutColumns(n)).setChecked(m.layout.cols === n).onClick(() => this.chooseLayout(`${n} columns`)));
-		}
-		menu.showAtMouseEvent(e);
 	}
 
 	private externalBtn: HTMLButtonElement | null = null;
@@ -429,7 +381,7 @@ export class Diagram {
 		this.kindLabel.setText(kindName(tool));
 		this.hintEl.empty();
 		HINT[familyOf(tool.kind)]().split(' · ').forEach((part, i) => {
-			if (i) this.hintEl.appendText(' · ');
+			if (i) this.hintEl.append(' · ');
 			this.hintEl.createSpan({ cls: 'op-hint-item', text: part });
 		});
 		this.showProblems(buildProblems(tool));
@@ -437,15 +389,6 @@ export class Diagram {
 		this.el.dataset.kind = tool.kind;
 		this.el.dataset.family = familyOf(tool.kind);
 		this.externalBtn?.toggle(tool.kind === 'concept-map');
-		this.layoutEl?.toggle(tool.kind === 'canvas');
-		if (tool.kind === 'canvas') {
-			const m = canvasModel(tool);
-			const { min, max } = this.columnRange(m);
-			const label = m.known ? t().layoutColumns(m.layout.cols) : m.layoutName ?? '';
-			this.layoutBtn?.setText(`${label} ▾`);
-			if (this.colsDown) this.colsDown.disabled = m.layout.cols <= min;
-			if (this.colsUp) this.colsUp.disabled = m.layout.cols >= max;
-		}
 		this.svg = activeDocument.createElementNS(SVG_NS, 'svg');
 		this.svg.classList.add('op-svg');
 		this.canvas.appendChild(this.svg);
@@ -808,11 +751,12 @@ export class Diagram {
 		}
 		for (const hole of m.holes) {
 			const r = this.slotRect(hole);
-			const h = this.canvas.createDiv({ cls: `op-canvas-hole${hole.row === rows ? ' is-new-row' : ''}`, text: '+',
-				attr: { 'aria-label': t().addBlock, role: 'button' } });
+			const newCol = hole.col === cols;
+			const h = this.canvas.createDiv({ cls: `op-canvas-hole${hole.row === rows ? ' is-new-row' : ''}${newCol ? ' is-new-col' : ''}`, text: '+',
+				attr: { 'aria-label': newCol ? t().addColumn : t().addBlock, role: 'button' } });
 			h.style.left = `${r.x}px`;
 			h.style.top = `${r.y}px`;
-			h.style.width = `${r.w}px`;
+			h.style.width = `${newCol ? HOLE_H : r.w}px`;
 			h.style.height = `${r.h}px`;
 			h.addEventListener('pointerdown', (e) => e.stopPropagation());
 			h.addEventListener('click', (e) => {
@@ -821,7 +765,7 @@ export class Diagram {
 			});
 		}
 		const { maxX, maxY } = this.placeAll(PAD);
-		this.setSize(Math.max(maxX, PAD + widthOf(cols) + PAD), Math.max(maxY, rowY(rows) + HOLE_H + PAD));
+		this.setSize(Math.max(maxX, PAD + widthOf(cols) + (m.reach > cols ? GAP + HOLE_H : 0) + PAD), Math.max(maxY, rowY(rows) + HOLE_H + PAD));
 	}
 
 	private board: {
@@ -845,7 +789,7 @@ export class Diagram {
 
 	private cellAt(p: { x: number; y: number }): { row: number; col: number } {
 		const b = this.board!;
-		const col = Math.max(0, Math.min(b.m.layout.cols - 1, Math.floor((p.x - b.pad) / (b.unit + b.gap))));
+		const col = Math.max(0, Math.min(b.m.reach - 1, Math.floor((p.x - b.pad) / (b.unit + b.gap))));
 		let row = 0;
 		while (row < b.m.layout.rows && p.y >= this.rowTop(row + 1)) row++;
 		return { row: Math.max(0, row), col };
@@ -913,7 +857,7 @@ export class Diagram {
 			this.picking = null;
 			this.setSelected({ type: 'node', key: src.key });
 			if (bl) {
-				const col = Math.max(0, Math.min(this.board!.m.layout.cols - bl.slot.colSpan, hole.col));
+				const col = Math.max(0, Math.min(this.board!.m.reach - bl.slot.colSpan, hole.col));
 				this.placeBlock(bl.node, { ...bl.slot, col, row: hole.row });
 			}
 			return;
@@ -951,7 +895,7 @@ export class Diagram {
 			: side === 'right' ? { ...s, colSpan: s.colSpan + by }
 			: side === 'top' ? { ...s, row: s.row - by, rowSpan: s.rowSpan + by }
 			: { ...s, rowSpan: s.rowSpan + by };
-		if (next.col < 0 || next.row < 0 || next.colSpan < 1 || next.rowSpan < 1 || next.col + next.colSpan > b.m.layout.cols) return null;
+		if (next.col < 0 || next.row < 0 || next.colSpan < 1 || next.rowSpan < 1 || next.col + next.colSpan > b.m.reach) return null;
 		if (by < 0) return next;
 		const hit = (o: Slot) => o.col < next.col + next.colSpan && next.col < o.col + o.colSpan && o.row < next.row + next.rowSpan && next.row < o.row + o.rowSpan;
 		return b.m.blocks.some((x) => x.node !== node && hit(x.slot)) ? null : next;
@@ -963,7 +907,7 @@ export class Diagram {
 		const bl = this.board!.m.blocks.find((b) => b.node === src.node);
 		if (!bl) return false;
 		const cell = this.cellAt(this.toCanvas(e.clientX, e.clientY));
-		const col = Math.max(0, Math.min(this.board!.m.layout.cols - bl.slot.colSpan, cell.col));
+		const col = Math.max(0, Math.min(this.board!.m.reach - bl.slot.colSpan, cell.col));
 		this.picking = null;
 		this.setSelected({ type: 'node', key: src.key });
 		if (col !== bl.slot.col || cell.row !== bl.slot.row) this.placeBlock(bl.node, { ...bl.slot, col, row: cell.row });
@@ -992,8 +936,7 @@ export class Diagram {
 				it.el.addClass('is-drag-source');
 			}
 			const cell = this.cellAt(toCanvas(ev.clientX, ev.clientY));
-			const cols = b.m.layout.cols;
-			const col = Math.max(0, Math.min(cols - bl.slot.colSpan, cell.col - dc));
+			const col = Math.max(0, Math.min(b.m.reach - bl.slot.colSpan, cell.col - dc));
 			next = { ...bl.slot, col, row: Math.max(0, cell.row - dr) };
 			this.showTarget(next);
 		};

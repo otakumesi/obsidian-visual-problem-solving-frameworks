@@ -89,6 +89,7 @@ export interface CanvasModel {
 	layoutName: string | null;
 	known: boolean;
 	layout: CanvasLayout;
+	reach: number;
 	blocks: CanvasBlock[];
 	overlap: OutlineNode[];
 	holes: Slot[];
@@ -110,7 +111,7 @@ export function canvasModel(tool: Tool): CanvasModel {
 	const overlap: OutlineNode[] = [];
 	const auto = gridLayout(blocksIn.length).cols;
 	const widest = Math.max(0, ...parsed.map((p) => p.spec?.end ?? 0));
-	const cols = columns ?? Math.min(MAX_COLUMNS, parsed.every((p) => p.spec) && widest ? widest : Math.max(auto, widest));
+	const cols = Math.min(MAX_COLUMNS, Math.max(columns ?? (parsed.every((p) => p.spec) && widest ? 0 : auto), widest, 1));
 	const taken = new Set<string>();
 	const free = (row: number, col: number) => !taken.has(`${row}:${col}`);
 	let r = 0, c = 0;
@@ -149,7 +150,9 @@ export function canvasModel(tool: Tool): CanvasModel {
 	const rows = Math.max(1, ...blocks.map((b) => b.slot.row + b.slot.rowSpan));
 	const holes: Slot[] = [];
 	for (let y = 0; y <= rows; y++) for (let x = 0; x < cols; x++) if (free(y, x)) holes.push(s(x, y, 1, 1));
-	return { layoutLine, layoutName: name, known, layout: { cols, rows, slots: blocks.map((b) => b.slot) }, blocks, overlap, holes };
+	const reach = Math.min(MAX_COLUMNS, cols + 1);
+	if (reach > cols) for (let y = 0; y < rows; y++) holes.push(s(cols, y, 1, 1));
+	return { layoutLine, layoutName: name, known, layout: { cols, rows, slots: blocks.map((b) => b.slot) }, reach, blocks, overlap, holes };
 }
 
 export function blockOf(tool: Tool, node: OutlineNode): OutlineNode | null {
