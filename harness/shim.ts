@@ -67,3 +67,5 @@ export class Menu {
 export class Notice {
 	constructor(message: string) { (window as any).lastNotice = message; }
 }
+
+export function setIcon(el: HTMLElement, name: string) { el.textContent = '⧉'; el.dataset.icon = name; }

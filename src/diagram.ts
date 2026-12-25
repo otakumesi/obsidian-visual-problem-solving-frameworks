@@ -1,5 +1,5 @@
 import { Graph, layout } from '@dagrejs/dagre';
-import { Menu, Notice, Platform } from 'obsidian';
+import { Menu, Notice, Platform, setIcon } from 'obsidian';
 import {
 	type Tool, type OutlineNode, type Family, flatten, displayText, stageText, rootEditable, rootContent, parseEdgeLine, formatEdgeLine, renameInLine, conceptTextIn, keyIn, conceptKey, findLoops, mergeExternal, type ExternalMap, type ExternalRef, stageRates, splitStance, unansweredObjections, type Problem,
 	buildConceptGraph, nodeAtLine, parseLine, familyOf, KINDS,
@@ -264,7 +264,8 @@ export class Diagram {
 		}
 		this.layoutBtn = this.toolbar.createEl('button', { cls: 'op-layout-toggle', attr: { 'aria-label': t().layoutMenu } });
 		this.layoutBtn.addEventListener('click', (e) => this.showLayoutMenu(e));
-		const copy = this.toolbar.createEl('button', { text: t().copyMenu, cls: 'op-copy', attr: { 'aria-label': t().copyMenuDesc } });
+		const copy = this.toolbar.createEl('button', { cls: 'op-copy', attr: { 'aria-label': t().copyMenuDesc } });
+		setIcon(copy, 'copy');
 		copy.addEventListener('click', (e) => this.showCopyMenu(e));
 		extra?.(this.toolbar);
 	}

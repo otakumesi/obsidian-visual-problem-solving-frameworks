@@ -2,7 +2,7 @@
 
 [English](README.md) | 日本語
 
-箇条書きに `#diagram/issue-tree` のようなタグを付けると、ノートの中でそのまま図になる Obsidian プラグイン。Issue tree・KPI tree・Fishbone（特性要因図）・Funnel（漏斗）・Pyramid（ピラミッド）・Concentric circles（同心円）・Cycle（循環図）・Stages（段階の図）・Concept map（因果ループ図にもなる）・2×2 matrix・Venn diagram（ベン図）・Positioning map（ポジショニングマップ）を描ける。
+箇条書きに `#diagram/issue-tree` のようなタグを付けると、ノートの中でそのまま図になる Obsidian プラグイン。Issue tree・KPI tree・Fishbone（特性要因図）・2×2 matrix・Positioning map（ポジショニングマップ）・Venn diagram（ベン図）・Stages（段階の図）・Funnel（漏斗）・Cycle（循環図）・Pyramid（ピラミッド）・Concentric circles（同心円）・Concept map（因果ループ図にもなる）を描ける。
 
 図の項目はクリックやキー操作で編集でき、編集すると元の箇条書きが書き換わる。ノートに保存されるのは箇条書きだけで、図はそれを描画したもの。プラグインを外しても、ノートはふつうの箇条書きとして読める。
 
@@ -27,18 +27,23 @@
 
 ## ほかの図
 
-**Concept map**：因果ループ図として。R は強化ループ、B はバランスループ
+### 分解する
+
+**KPI tree**：子の数から親の数を計算する。`[×]` は子を掛け、`[+]` は子を足す
 
 ```
-- #diagram/concept-map
-  - Customers - (+) -> Word of mouth
-  - Word of mouth - (+) -> Customers
-  - Customers - (+) -> Support load
-  - Support load - (-) -> Service quality
-  - Service quality - (+) -> Customers
+- Revenue [×] #diagram/kpi-tree
+  - Customers [+]
+    - New [×]
+      - Visits [6,000]
+      - Conversion rate [2%]
+    - Returning [380]
+  - Average order value [3,000]
 ```
 
-![Concept map](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/concept-map.png)
+![KPI tree](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/kpi-tree.png)
+
+画像は英語の表示設定で撮影したもの。箇条書きの例も、画像に合わせて英語で書いている。
 
 **Fishbone**
 
@@ -57,17 +62,7 @@
 
 ![Fishbone](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/fishbone.png)
 
-**Funnel**：各段に、前の段からの通過率を表示する
-
-```
-- Signup funnel #diagram/funnel
-  - Visited the site [10000]
-  - Started signing up [1800]
-  - Finished signing up [900]
-  - Active after a week [400]
-```
-
-![Funnel](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/funnel.png)
+### 比べる・位置づける
 
 **2×2 matrix**（Eisenhower）
 
@@ -89,23 +84,6 @@
 
 ![2×2 matrix](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/matrix.png)
 
-**Venn diagram**（ベン図）：2つの選択肢を比較する。両方に当てはまる項目は重なりに置く
-
-```
-- Job offers #diagram/venn
-  - Company A
-    - Higher pay
-    - Near home
-  - Company B
-    - Remote work
-    - Four-day week
-  - Company A && Company B
-    - Great product
-    - Good team
-```
-
-![Venn diagram](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/venn.png)
-
 **Positioning map**（ポジショニングマップ）：成長率とシェアで製品を置く（PPM）。点は「名前 [x, y]」と書き、3つ目の数は円の大きさになる
 
 ```
@@ -124,6 +102,25 @@
 
 ![Positioning map](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/positioning.png)
 
+**Venn diagram**（ベン図）：2つの選択肢を比較する。両方に当てはまる項目は重なりに置く
+
+```
+- Job offers #diagram/venn
+  - Company A
+    - Higher pay
+    - Near home
+  - Company B
+    - Remote work
+    - Four-day week
+  - Company A && Company B
+    - Great product
+    - Good team
+```
+
+![Venn diagram](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/venn.png)
+
+### 順番と流れ
+
 **Stages**（段階の図）：段階を左から右へ順に並べる
 
 ```
@@ -139,6 +136,20 @@
 
 ![Stages](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/stages.png)
 
+**Funnel**：各段に、前の段からの通過率を表示する
+
+```
+- Signup funnel #diagram/funnel
+  - Visited the site [10000]
+  - Started signing up [1800]
+  - Finished signing up [900]
+  - Active after a week [400]
+```
+
+![Funnel](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/funnel.png)
+
+### 層
+
 **Pyramid**（ピラミッド）：狭い頂上から広い底辺へ段を積む
 
 ```
@@ -153,21 +164,20 @@
 
 ![Pyramid](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/pyramid.png)
 
-**KPI tree**：子の数から親の数を計算する。`[×]` は子を掛け、`[+]` は子を足す
+### つながり
+
+**Concept map**：因果ループ図として。R は強化ループ、B はバランスループ
 
 ```
-- Revenue [×] #diagram/kpi-tree
-  - Customers [+]
-    - New [×]
-      - Visits [6,000]
-      - Conversion rate [2%]
-    - Returning [380]
-  - Average order value [3,000]
+- #diagram/concept-map
+  - Customers - (+) -> Word of mouth
+  - Word of mouth - (+) -> Customers
+  - Customers - (+) -> Support load
+  - Support load - (-) -> Service quality
+  - Service quality - (+) -> Customers
 ```
 
-![KPI tree](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/kpi-tree.png)
-
-画像は英語の表示設定で撮影したもの。箇条書きの例も、画像に合わせて英語で書いている。
+![Concept map](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/concept-map.png)
 
 ## 書き方
 
@@ -177,6 +187,12 @@
     - 新規が減った
   - 客単価が下がった
 
+- 売上 [×] #diagram/kpi-tree
+  - 客数 [+]
+    - 新規 [120]
+    - リピーター [380]
+  - 客単価 [3,000]
+
 - 売上が落ちた #diagram/fishbone   ← Fishbone（特性要因図）。根が魚の頭
   - 人                         ← 子が大骨。上と下に交互に並ぶ
     - 新人が多い             ← 孫が、大骨に付く原因（中骨）
@@ -184,11 +200,52 @@
   - 方法
   - 道具
 
+- やること #diagram/matrix
+  - x: 緊急 → 緊急でない    ← 軸のラベル（省略可）
+  - y: 重要 → 重要でない
+  - 今すぐやる              ← 残りの子の先頭4つが、左上・右上・左下・右下の象限
+    - ポスターの確認      ← 象限の子が、その象限の項目
+  - 予定に入れる
+  - 任せる
+  - やめる
+
+- 関係者 #diagram/positioning    ← 軸のラベル（省略可）の末尾に、範囲 [始め, 終わり] も書ける
+  - x: 関心 低い → 高い [0, 10]
+  - y: 影響力 低い → 高い [0, 10]
+  - 満足を保つ              ← 数のない子が、左上・右上・左下・右下の四隅の名前
+  - 密に連携する
+  - 様子を見る
+  - 情報を伝える            ← この下が点。[x, y] の位置に置き、3つ目の数は円の大きさ
+  - スポンサー [8, 9]
+  - 経理 [3, 7, 120]
+
+- 転職先の比較 #diagram/venn    ← 子が2つか3つの集合と、その重なり
+  - A社
+    - 給料が高い            ← 集合の下の項目は、その集合だけに入る
+  - B社
+    - リモート可
+  - A社 && B社
+    - 裁量が大きい          ← 重なりは、集合の名前を && でつなぐ
+
+- 採用の流れ #diagram/stages         ← 段階の図。子が段階で、矢羽根の形で左から右へ並ぶ
+  - 応募
+    - Web のフォーム         ← 孫は、段階の下に並べる
+  - 書類選考
+  - 面接
+  - 内定
+
 - 文献の絞り込み #diagram/funnel     ← 漏斗。子が上から下への段
   - 検索で見つかった [1000]    ← 段に [数] を書くと、前の段からの通過率（↓ 12%）を表示する。括弧のない数（年など）は名前の一部
     - データベース: Scopus   ← 孫は、段の横に並ぶ
   - 抄録で残った [120]
   - 本文で残った [25]
+
+- PDCA #diagram/cycle               ← 循環図。根が中央のタイトル
+  - 計画                       ← 子が12時から時計回りに並び、最後から最初へ戻る
+    - 目標を決める           ← 孫は、手順の外側に添える
+  - 実行
+  - 評価
+  - 改善
 
 - マズローの欲求段階 #diagram/pyramid  ← ピラミッド。子が、狭い頂上から底辺への段
   - 自己実現
@@ -204,26 +261,6 @@
   - 影響できる
   - 変えられない
 
-- PDCA #diagram/cycle               ← 循環図。根が中央のタイトル
-  - 計画                       ← 子が12時から時計回りに並び、最後から最初へ戻る
-    - 目標を決める           ← 孫は、手順の外側に添える
-  - 実行
-  - 評価
-  - 改善
-
-- 採用の流れ #diagram/stages         ← 段階の図。子が段階で、矢羽根の形で左から右へ並ぶ
-  - 応募
-    - Web のフォーム         ← 孫は、段階の下に並べる
-  - 書類選考
-  - 面接
-  - 内定
-
-- 売上 [×] #diagram/kpi-tree
-  - 客数 [+]
-    - 新規 [120]
-    - リピーター [380]
-  - 客単価 [3,000]
-
 - #diagram/concept-map              ← 1行に1本の線
   - 光合成 - (作る) -> 酸素
   - 呼吸 - (使う) -> 酸素         ← 同じ名前は同じ概念。酸素には親が2つある
@@ -237,36 +274,9 @@
   - 人口 - (+) -> 出生数
   - 出生数 - (+) -> 人口
   - 死亡数 - (-) -> 人口
-
-- やること #diagram/matrix
-  - x: 緊急 → 緊急でない    ← 軸のラベル（省略可）
-  - y: 重要 → 重要でない
-  - 今すぐやる              ← 残りの子の先頭4つが、左上・右上・左下・右下の象限
-    - ポスターの確認      ← 象限の子が、その象限の項目
-  - 予定に入れる
-  - 任せる
-  - やめる
-
-- 転職先の比較 #diagram/venn    ← 子が2つか3つの集合と、その重なり
-  - A社
-    - 給料が高い            ← 集合の下の項目は、その集合だけに入る
-  - B社
-    - リモート可
-  - A社 && B社
-    - 裁量が大きい          ← 重なりは、集合の名前を && でつなぐ
-
-- 関係者 #diagram/positioning    ← 軸のラベル（省略可）の末尾に、範囲 [始め, 終わり] も書ける
-  - x: 関心 低い → 高い [0, 10]
-  - y: 影響力 低い → 高い [0, 10]
-  - 満足を保つ              ← 数のない子が、左上・右上・左下・右下の四隅の名前
-  - 密に連携する
-  - 様子を見る
-  - 情報を伝える            ← この下が点。[x, y] の位置に置き、3つ目の数は円の大きさ
-  - スポンサー [8, 9]
-  - 経理 [3, 7, 120]
 ```
 
-KPI tree（ドライバーツリーとも呼ぶ。上の例の最後）では、項目の末尾に `[6,000]` や `[2%]` のように数を書く。末尾が `[×]`・`[+]`・`[−]`・`[÷]` の親は、子から書いた順に計算する。`[−]` と `[÷]` は、最初の子から残りの子を引く、または割る（`[*]`・`[x]`・`[-]`・`[/]` とも書ける）。計算した数は名前の下に、演算子は2つ目以降の子の前に出るので、枝が式として読める。上の例では、客数 = 500、売上 = 1,500,000 と出る。親にも、実績や目標の数を、演算子の前に書いてよい：`[18,000,000 ×]`（`[18,000,000] [×]` とも書ける）。子の数がそろうまでは、書いた数を表示する。数のない子が1つだけなら、その子に、目標に届くのに要る数を表示する。なので、目標の数から始めて分解していける。子の数がそろったあと、計算した数と1%より大きくずれると、両方を表示し、その行を記法の誤りとして挙げる。`[=1,500,000 ×]` のように `=` を付けた数は、計算した数のメモで、プラグインは読み飛ばす。
+KPI tree（ドライバーツリーとも呼ぶ。上の2つ目の例）では、項目の末尾に `[6,000]` や `[2%]` のように数を書く。末尾が `[×]`・`[+]`・`[−]`・`[÷]` の親は、子から書いた順に計算する。`[−]` と `[÷]` は、最初の子から残りの子を引く、または割る（`[*]`・`[x]`・`[-]`・`[/]` とも書ける）。計算した数は名前の下に、演算子は2つ目以降の子の前に出るので、枝が式として読める。上の例では、客数 = 500、売上 = 1,500,000 と出る。親にも、実績や目標の数を、演算子の前に書いてよい：`[18,000,000 ×]`（`[18,000,000] [×]` とも書ける）。子の数がそろうまでは、書いた数を表示する。数のない子が1つだけなら、その子に、目標に届くのに要る数を表示する。なので、目標の数から始めて分解していける。子の数がそろったあと、計算した数と1%より大きくずれると、両方を表示し、その行を記法の誤りとして挙げる。`[=1,500,000 ×]` のように `=` を付けた数は、計算した数のメモで、プラグインは読み飛ばす。
 
 ポジショニングマップでは、x が大きいほど右、y が大きいほど上に置く。軸の行の末尾に `[始め, 終わり]` と書くと、その軸の範囲を決められる。始めが左端か下端になるので、`[2, 0]` と書くと大きい値が左に来る。範囲を書かなければ、0 から、いちばん大きい値より上のきりのよい数までになる。範囲の真ん中に破線を引いて、四つに分ける。点は全角の `［ ］` と `，` や `、` で書いてもよい。
 
@@ -306,7 +316,7 @@ Pyramid のテンプレートはマズローの欲求段階、KPI tree のテン
 
 ## 図での操作
 
-| 操作 | ツリー型の図（Issue tree・KPI tree・Fishbone・Funnel・Pyramid・Concentric circles・Cycle・Stages） | Concept map |
+| 操作 | ツリー型の図（Issue tree・KPI tree・Fishbone・Stages・Funnel・Cycle・Pyramid・Concentric circles） | Concept map |
 |---|---|---|
 | クリック | 選択（サイドペインでは、エディタのカーソルも移動する） | 同じ |
 | Tab / Enter | 子を追加 / 兄弟を追加 | その概念から線を追加 / 次の行を追加 |
@@ -368,7 +378,7 @@ Obsidian 1.13 以降の、パソコンとスマホで動作する。バージョ
 
 ## AI エージェント向け
 
-チャットの AI に図について聞くときは、図のツールバーの **コピー** を押すか、カーソルを図に置いてコマンド「Copy diagram for AI」を実行し、チャットに貼る。図のバレット（KPI tree なら、計算した数を `[=1,500,000 ×]` の形で書き込んだもの）、記法の誤り、下のスキルから取った、その種類の図の読み方の説明が入る。なので AI は、そのままノートに貼り戻せるバレットで答えられる。「JSON でコピー」（コマンド「Copy diagram as JSON」）では、同じ図を構造のデータとしてコピーする。
+チャットの AI に図について聞くときは、図のツールバーのコピーのアイコンを押すか、カーソルを図に置いてコマンド「Copy diagram for AI」を実行し、チャットに貼る。図のバレット（KPI tree なら、計算した数を `[=1,500,000 ×]` の形で書き込んだもの）、記法の誤り、下のスキルから取った、その種類の図の読み方の説明が入る。なので AI は、そのままノートに貼り戻せるバレットで答えられる。「JSON でコピー」（コマンド「Copy diagram as JSON」）では、同じ図を構造のデータとしてコピーする。
 
 このリポジトリには、エージェントのスキル [`skills/visual-problem-solving-frameworks/`](skills/visual-problem-solving-frameworks/SKILL.md) が入っている。`SKILL.md` の形のスキルを読む AI エージェント（Claude Code・Codex・Gemini CLI・Cursor・GitHub Copilot など）に入れると、エージェントがノートを書くときにこの図を使えるようになる。構造を示すと分かりやすい箇所や、指示があったときに小さな図を追加したり、ノートにある図を読んで修正したりする。このプラグインと同じパーサーでノートを読み、図の構造と修正すべき行を出力する検査スクリプトも同梱している。スクリプトに必要なのは Node.js 18 以降だけ:
 
