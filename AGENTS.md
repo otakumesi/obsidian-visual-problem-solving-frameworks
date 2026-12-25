@@ -30,7 +30,7 @@ Weigh every feature and fix against these; they come from how the plugin is used
 - Build tags with `getTagBase()` and `toolTag(kind)`: the `diagram` prefix is a user setting. Likewise the config folder is `app.vault.configDir`, whatever it is named.
 - Every string a user sees lives in `src/i18n.ts`, in both `ja` and `en`; `type Strings = typeof ja` turns a missing English key into a type error.
 - Accept what a Japanese input method types (full-width `（ ）`, `（＋）`, `＆＆`), and write ASCII (`( )`, `->`, `&&`) when the diagram adds lines.
-- Code, test names and commit messages are English, and names carry the meaning in place of comments. `README.ja.md` and the `ja` strings are Japanese.
+- Code, test names and commit messages are English, and names carry the meaning in place of comments. `README.ja.md` and the `ja` strings are Japanese; other languages' strings are in `src/lang/`, one file each, typed by the `ja` strings so none can be missed.
 - The community directory checks every release with `eslint-plugin-obsidianmd`: reach the DOM through `activeDocument` and `createEl`/`createDiv`, and write output in `tools/` with `process.stdout`. Its four current warnings are intentional: the Node imports in `tools/check.ts`, and `keyCode === 229` in `diagram.ts`, which catches the iOS Japanese input method's confirming Enter.
 - `minAppVersion` is 1.13.0 and may move forward whenever a newer API helps; settings are declared only through `getSettingDefinitions`, so they show up in Obsidian's settings search.
 
@@ -41,7 +41,7 @@ A new kind touches all of these; a template or preset of an existing kind needs 
 1. `KINDS` in `src/core/outline.ts`. Its family (tree, graph, matrix, venn) decides which drawing and editing paths it shares.
 2. Its model and problems in `src/core/` (`problems.ts` collects them), with tests in `test/core.test.ts`.
 3. Drawing and editing in `src/diagram.ts`: the dispatch in `render`, `nextAction`, `canMove`, `drop`.
-4. Strings in `src/i18n.ts` (both languages); the template in `src/parts.ts` and its `COMMAND_NAMES` entry; the template id list in the parts test.
+4. Strings in every language: `src/i18n.ts` (Japanese and English) and each file in `src/lang/`. Translations other than Japanese and English are AI output nobody has checked, so write them as a native UI would, and keep the template syntax (`x:`, `→`, `[ ]`, `&&`, `(+)`) as it is: the templates test checks that every language draws the same diagram; the template in `src/parts.ts` and its `COMMAND_NAMES` entry; the template id list in the parts test.
 5. The checker's report in `tools/check.ts`; the kind table and a section in `SKILL.md`; a row in `skills/.../references/checker-json.md`.
 6. Both READMEs (opening list, syntax, templates, editing, problems) and a sample in `harness/harness.ts`.
 

@@ -3,6 +3,8 @@ import { Diagram } from '../src/diagram.ts';
 import { findTools, setHiddenPrefixes } from '../src/core/outline.ts';
 setHiddenPrefixes(['💬']);
 import { computeChange } from '../src/core/edits.ts';
+import { setLang, type Lang } from '../src/i18n.ts';
+import { allParts, templateLines } from '../src/parts.ts';
 
 let text = `- 売上が落ちた理由 #diagram/issue-tree
 	- 客数が減った
@@ -112,6 +114,11 @@ let text = `- 売上が落ちた理由 #diagram/issue-tree
 	- 製品B [0.4, 12, 80]
 	- 製品C [1.2, 4, 500]
 	- 製品D [0.5, 6, 60]`;
+const harnessLang = new URLSearchParams(location.search).get('lang') as Lang | null;
+if (harnessLang) {
+	setLang(harnessLang);
+	text = allParts().map((p) => templateLines(p, '').join('\n')).join('\n\n');
+}
 
 const ta = document.getElementById('src') as HTMLTextAreaElement;
 const log = document.getElementById('log')!;
