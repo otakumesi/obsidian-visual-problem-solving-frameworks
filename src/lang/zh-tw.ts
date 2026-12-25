@@ -26,7 +26,6 @@ export const zhTW: Strings = {
 	zoomIn: '放大',
 	otherNotes: '其他筆記',
 	otherNotesDesc: '對於寫成 [[連結]] 的概念，也顯示其他筆記的概念圖中的連線',
-	copyMenu: '複製',
 	copyMenuDesc: '以可交給 AI 的形式複製圖表',
 	copyForAI: '複製給 AI（附讀法說明）',
 	copyJSON: '複製為 JSON',

@@ -30,7 +30,10 @@
 	font-size: var(--font-ui-smaller);
 	padding: 2px 6px;
 	height: auto;
+	white-space: nowrap;
 }
+.op-toolbar button.op-copy { display: inline-flex; align-items: center; }
+.op-toolbar button.op-copy svg { width: 14px; height: 14px; }
 .op-picker { max-width: 14em; font-size: var(--font-ui-smaller); }
 
 .op-scroller {

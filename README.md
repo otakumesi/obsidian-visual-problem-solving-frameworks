@@ -376,7 +376,7 @@ Obsidian 1.13 or later, on desktop and mobile. From version 0.1.3 the settings u
 
 ## For AI agents
 
-To ask a chat AI about a diagram, press **Copy** in the diagram's toolbar, or run the command "Copy diagram for AI" with the cursor in it, and paste into the chat. You get the diagram's bullets, with the values a KPI tree computes written in as `[=1,500,000 ×]`, the lines to fix, and, from the skill below, how the plugin reads that kind of diagram, so the AI can reply with bullets you can paste back into the note. "Copy as JSON" (and the command "Copy diagram as JSON") gives the same diagram as structured data instead.
+To ask a chat AI about a diagram, press the copy icon in the diagram's toolbar, or run the command "Copy diagram for AI" with the cursor in it, and paste into the chat. You get the diagram's bullets, with the values a KPI tree computes written in as `[=1,500,000 ×]`, the lines to fix, and, from the skill below, how the plugin reads that kind of diagram, so the AI can reply with bullets you can paste back into the note. "Copy as JSON" (and the command "Copy diagram as JSON") gives the same diagram as structured data instead.
 
 This repository includes an agent skill, [`skills/visual-problem-solving-frameworks/`](skills/visual-problem-solving-frameworks/SKILL.md). It teaches AI agents that read `SKILL.md` skills (Claude Code, Codex, Gemini CLI, Cursor, GitHub Copilot and others) to use these diagrams while writing your notes: to add a small one where a structure helps, when you ask for one, and to read and fix the ones you have. It comes with a checker that reads a note with this plugin's own parser and prints each diagram's structure and the lines to fix. The checker needs only Node.js 18 or later:
 
