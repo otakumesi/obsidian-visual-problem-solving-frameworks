@@ -2,7 +2,7 @@
 
 English | [日本語](README.ja.md)
 
-An Obsidian plugin that turns a bullet list into a diagram, right in your note. Add a tag such as `#diagram/issue-tree` to a bullet, and it becomes an issue tree, KPI tree, fishbone, funnel, pyramid, concentric circles, cycle, stages, concept map (which also makes causal loop diagrams), 2×2 matrix, Venn diagram or positioning map.
+An Obsidian plugin that turns a bullet list into a diagram, right in your note. Add a tag such as `#diagram/issue-tree` to a bullet, and it becomes an issue tree, KPI tree, fishbone, 2×2 matrix, positioning map, Venn diagram, stages, funnel, cycle, pyramid, concentric circles or concept map (which also makes causal loop diagrams).
 
 You can edit a diagram by clicking and typing, and every edit is written back to the bullets. The bullets stay the source of truth: nothing else is saved in your note, so without the plugin it still reads as an ordinary list.
 
@@ -27,18 +27,21 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
 
 ## More diagrams
 
-**Concept map** as a causal loop diagram: R marks a reinforcing loop, B a balancing loop
+### Break things down
+
+**KPI tree** that computes each parent from its children: `[×]` multiplies them and `[+]` adds them up
 
 ```
-- #diagram/concept-map
-  - Customers - (+) -> Word of mouth
-  - Word of mouth - (+) -> Customers
-  - Customers - (+) -> Support load
-  - Support load - (-) -> Service quality
-  - Service quality - (+) -> Customers
+- Revenue [×] #diagram/kpi-tree
+  - Customers [+]
+    - New [×]
+      - Visits [6,000]
+      - Conversion rate [2%]
+    - Returning [380]
+  - Average order value [3,000]
 ```
 
-![Concept map](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/concept-map.png)
+![KPI tree](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/kpi-tree.png)
 
 **Fishbone**
 
@@ -57,17 +60,7 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
 
 ![Fishbone](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/fishbone.png)
 
-**Funnel** showing how many make it from each stage to the next
-
-```
-- Signup funnel #diagram/funnel
-  - Visited the site [10000]
-  - Started signing up [1800]
-  - Finished signing up [900]
-  - Active after a week [400]
-```
-
-![Funnel](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/funnel.png)
+### Compare and place
 
 **2×2 matrix** (Eisenhower)
 
@@ -89,23 +82,6 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
 
 ![2×2 matrix](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/matrix.png)
 
-**Venn diagram** comparing two options: items under both sets go in the overlap
-
-```
-- Job offers #diagram/venn
-  - Company A
-    - Higher pay
-    - Near home
-  - Company B
-    - Remote work
-    - Four-day week
-  - Company A && Company B
-    - Great product
-    - Good team
-```
-
-![Venn diagram](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/venn.png)
-
 **Positioning map** as a growth–share matrix (PPM): each point is written `name [x, y]`, and a third number sets the size of its circle
 
 ```
@@ -124,6 +100,25 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
 
 ![Positioning map](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/positioning.png)
 
+**Venn diagram** comparing two options: items under both sets go in the overlap
+
+```
+- Job offers #diagram/venn
+  - Company A
+    - Higher pay
+    - Near home
+  - Company B
+    - Remote work
+    - Four-day week
+  - Company A && Company B
+    - Great product
+    - Good team
+```
+
+![Venn diagram](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/venn.png)
+
+### Steps and flow
+
 **Stages** in order, from left to right
 
 ```
@@ -139,6 +134,20 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
 
 ![Stages](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/stages.png)
 
+**Funnel** showing how many make it from each stage to the next
+
+```
+- Signup funnel #diagram/funnel
+  - Visited the site [10000]
+  - Started signing up [1800]
+  - Finished signing up [900]
+  - Active after a week [400]
+```
+
+![Funnel](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/funnel.png)
+
+### Layers
+
 **Pyramid** with levels from a narrow top to a wide base
 
 ```
@@ -153,19 +162,20 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
 
 ![Pyramid](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/pyramid.png)
 
-**KPI tree** that computes each parent from its children: `[×]` multiplies them and `[+]` adds them up
+### Connections
+
+**Concept map** as a causal loop diagram: R marks a reinforcing loop, B a balancing loop
 
 ```
-- Revenue [×] #diagram/kpi-tree
-  - Customers [+]
-    - New [×]
-      - Visits [6,000]
-      - Conversion rate [2%]
-    - Returning [380]
-  - Average order value [3,000]
+- #diagram/concept-map
+  - Customers - (+) -> Word of mouth
+  - Word of mouth - (+) -> Customers
+  - Customers - (+) -> Support load
+  - Support load - (-) -> Service quality
+  - Service quality - (+) -> Customers
 ```
 
-![KPI tree](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/kpi-tree.png)
+![Concept map](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/concept-map.png)
 
 ## Syntax
 
@@ -175,6 +185,12 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
     - Fewer new customers
   - Lower spend per customer
 
+- Revenue [×] #diagram/kpi-tree
+  - Customers [+]
+    - New [120]
+    - Returning [380]
+  - Average order value [3,000]
+
 - Sales dropped #diagram/fishbone  ← a fishbone (Ishikawa) diagram: the root is the head
   - People                     ← children are the bones, alternating above and below
     - Many new staff         ← grandchildren are causes along the bone
@@ -182,11 +198,52 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
   - Methods
   - Tools
 
+- Tasks #diagram/matrix
+  - x: Urgent → Not urgent ← axis names (optional)
+  - y: Important → Not important
+  - Do                     ← the first four other children are the quadrants:
+    - Finish the poster  ←   top left, top right, bottom left, bottom right
+  - Schedule
+  - Delegate
+  - Delete
+
+- Stakeholders #diagram/positioning  ← axis names (optional) may end in a range [from, to]
+  - x: Interest low → high [0, 10]
+  - y: Power low → high [0, 10]
+  - Keep satisfied         ← children without numbers name the corners:
+  - Manage closely         ←   top left, top right, bottom left, bottom right
+  - Monitor
+  - Keep informed          ← below: points at [x, y]; a third number sets the circle size
+  - Sponsor [8, 9]
+  - Finance [3, 7, 120]
+
+- Job offers #diagram/venn   ← children are two or three sets, and their overlaps
+  - Company A
+    - Higher pay             ← items under a set are in that set only
+  - Company B
+    - Remote work
+  - Company A && Company B
+    - Room to decide         ← an overlap joins the set names with &&
+
+- Hiring #diagram/stages           ← stages: children are drawn as chevrons, left to right
+  - Apply
+    - Online form            ← grandchildren are listed under the stage
+  - Screen
+  - Interview
+  - Offer
+
 - Literature screening #diagram/funnel  ← a funnel: children are stages, top to bottom
   - Found by search [1000]          ← a [count] shows the share kept (↓ 12%); other numbers, such as years, are part of the name
     - Database: Scopus           ← grandchildren are listed beside the stage
   - Kept after abstracts [120]
   - Kept after full text [25]
+
+- PDCA #diagram/cycle               ← a cycle: the root sits in the middle
+  - Plan                       ← children go clockwise from the top, the last leads back to the first
+    - Set a goal             ← grandchildren are notes outside the step
+  - Do
+  - Check
+  - Act
 
 - Maslow's hierarchy #diagram/pyramid  ← a pyramid: children are levels, from the narrow top down to the base
   - Self-actualization
@@ -202,26 +259,6 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
   - Influence
   - Concern
 
-- PDCA #diagram/cycle               ← a cycle: the root sits in the middle
-  - Plan                       ← children go clockwise from the top, the last leads back to the first
-    - Set a goal             ← grandchildren are notes outside the step
-  - Do
-  - Check
-  - Act
-
-- Hiring #diagram/stages           ← stages: children are drawn as chevrons, left to right
-  - Apply
-    - Online form            ← grandchildren are listed under the stage
-  - Screen
-  - Interview
-  - Offer
-
-- Revenue [×] #diagram/kpi-tree
-  - Customers [+]
-    - New [120]
-    - Returning [380]
-  - Average order value [3,000]
-
 - #diagram/concept-map              ← one link per line
   - Photosynthesis - (makes) -> Oxygen
   - Respiration - (uses) -> Oxygen    ← same name, same concept: Oxygen has two parents
@@ -235,36 +272,9 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
   - Population - (+) -> Births
   - Births - (+) -> Population
   - Deaths - (-) -> Population
-
-- Tasks #diagram/matrix
-  - x: Urgent → Not urgent ← axis names (optional)
-  - y: Important → Not important
-  - Do                     ← the first four other children are the quadrants:
-    - Finish the poster  ←   top left, top right, bottom left, bottom right
-  - Schedule
-  - Delegate
-  - Delete
-
-- Job offers #diagram/venn   ← children are two or three sets, and their overlaps
-  - Company A
-    - Higher pay             ← items under a set are in that set only
-  - Company B
-    - Remote work
-  - Company A && Company B
-    - Room to decide         ← an overlap joins the set names with &&
-
-- Stakeholders #diagram/positioning  ← axis names (optional) may end in a range [from, to]
-  - x: Interest low → high [0, 10]
-  - y: Power low → high [0, 10]
-  - Keep satisfied         ← children without numbers name the corners:
-  - Manage closely         ←   top left, top right, bottom left, bottom right
-  - Monitor
-  - Keep informed          ← below: points at [x, y]; a third number sets the circle size
-  - Sponsor [8, 9]
-  - Finance [3, 7, 120]
 ```
 
-In a KPI tree (also called a driver tree; the last example above), an item ends in its value, such as `[6,000]` or `[2%]`. A parent that ends in `[×]`, `[+]`, `[−]` or `[÷]` is computed from its children in the order they are written: `[−]` and `[÷]` take the first child and subtract or divide by the rest (`[*]`, `[x]`, `[-]` and `[/]` also work). The computed value shows under the name, and the operator before each child after the first, so a branch reads as a formula: the example shows Customers = 500 and Revenue = 1,500,000. A parent may also have a value of its own, such as an actual figure or a target, written before its operator: `[18,000,000 ×]` (or `[18,000,000] [×]`). Until every child has a value, the parent shows that value, and when only one child lacks a value, that child shows what it needs to reach it, so you can start from a target and break it down. Once all children have values, a parent value that differs from the computed one by more than 1% is shown next to it and the line is listed as a problem. A value after `=`, as in `[=1,500,000 ×]`, only notes the computed value: the plugin ignores it.
+In a KPI tree (also called a driver tree; the second example above), an item ends in its value, such as `[6,000]` or `[2%]`. A parent that ends in `[×]`, `[+]`, `[−]` or `[÷]` is computed from its children in the order they are written: `[−]` and `[÷]` take the first child and subtract or divide by the rest (`[*]`, `[x]`, `[-]` and `[/]` also work). The computed value shows under the name, and the operator before each child after the first, so a branch reads as a formula: the example shows Customers = 500 and Revenue = 1,500,000. A parent may also have a value of its own, such as an actual figure or a target, written before its operator: `[18,000,000 ×]` (or `[18,000,000] [×]`). Until every child has a value, the parent shows that value, and when only one child lacks a value, that child shows what it needs to reach it, so you can start from a target and break it down. Once all children have values, a parent value that differs from the computed one by more than 1% is shown next to it and the line is listed as a problem. A value after `=`, as in `[=1,500,000 ×]`, only notes the computed value: the plugin ignores it.
 
 In a positioning map, larger x is further right and larger y is higher. A range `[from, to]` at the end of an axis line fixes that axis, with `from` at the left or bottom end, so `[2, 0]` puts high values on the left. Without one, the axis runs from 0 to a round number above the largest value. Dashed lines split the map at the middle of each range. Points may also be written with full-width `［ ］` and `，` or `、`.
 
@@ -304,7 +314,7 @@ When you insert with `+` or a command, the framework appears as a diagram right 
 
 ## Working in a diagram
 
-| Action | Tree kinds (issue tree, KPI tree, fishbone, funnel, pyramid, concentric circles, cycle, stages) | Concept map |
+| Action | Tree kinds (issue tree, KPI tree, fishbone, stages, funnel, cycle, pyramid, concentric circles) | Concept map |
 |---|---|---|
 | Click | Select (in the side pane, also moves the editor cursor) | Same |
 | Tab / Enter | Add a child / add a sibling | Add a link from the concept / add the next line |
