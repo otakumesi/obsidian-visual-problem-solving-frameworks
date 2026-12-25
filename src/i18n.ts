@@ -1,4 +1,9 @@
-export type Lang = 'ja' | 'en';
+import { zhCN } from './lang/zh-cn.ts';
+import { zhTW } from './lang/zh-tw.ts';
+import { ko } from './lang/ko.ts';
+
+export type Lang = 'ja' | 'en' | 'zh-CN' | 'zh-TW' | 'ko';
+export const LANGS: Lang[] = ['en', 'ja', 'zh-CN', 'zh-TW', 'ko'];
 export type LangSetting = 'auto' | Lang;
 
 let current: Lang = 'ja';
@@ -13,7 +18,12 @@ export function getLang(): Lang {
 
 export function resolveLang(setting: LangSetting, appLanguage: string | null | undefined): Lang {
 	if (setting !== 'auto') return setting;
-	return (appLanguage ?? '').toLowerCase().startsWith('ja') ? 'ja' : 'en';
+	const a = (appLanguage ?? '').toLowerCase();
+	if (a.startsWith('ja')) return 'ja';
+	if (a.startsWith('ko')) return 'ko';
+	if (/^zh[-_](tw|hk|mo|hant)/.test(a)) return 'zh-TW';
+	if (a.startsWith('zh')) return 'zh-CN';
+	return 'en';
 }
 
 const ja = {
@@ -206,9 +216,12 @@ const ja = {
 	langAuto: '自動',
 	langJa: '日本語',
 	langEn: 'English',
+	langZhCN: '简体中文',
+	langZhTW: '繁體中文',
+	langKo: '한국어',
 };
 
-type Strings = typeof ja;
+export type Strings = typeof ja;
 
 const en: Strings = {
 	hintTree: 'Tab child · Enter sibling · F2 rename · Del delete · Drag to move',
@@ -395,9 +408,12 @@ const en: Strings = {
 	langAuto: 'Auto',
 	langJa: '日本語',
 	langEn: 'English',
+	langZhCN: '简体中文',
+	langZhTW: '繁體中文',
+	langKo: '한국어',
 };
 
-const TABLE: Record<Lang, Strings> = { ja, en };
+const TABLE: Record<Lang, Strings> = { ja, en, 'zh-CN': zhCN, 'zh-TW': zhTW, ko };
 
 export function t(): Strings {
 	return TABLE[current];

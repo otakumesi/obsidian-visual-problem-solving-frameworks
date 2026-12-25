@@ -175,7 +175,7 @@ class PartsSettingTab extends PluginSettingTab {
 		return [
 			{
 				name: w.settingLang, desc: w.settingLangDesc,
-				control: { type: 'dropdown', key: 'language', options: { auto: w.langAuto, en: w.langEn, ja: w.langJa } },
+				control: { type: 'dropdown', key: 'language', options: { auto: w.langAuto, en: w.langEn, ja: w.langJa, 'zh-CN': w.langZhCN, 'zh-TW': w.langZhTW, ko: w.langKo } },
 			},
 			{
 				name: w.settingHidden, desc: w.settingHiddenDesc,
