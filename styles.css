@@ -427,3 +427,5 @@
 .op-canvas-grow.is-top::after, .op-canvas-grow.is-bottom::after { inset: 9px 0; }
 .op-canvas-grow.is-shrink { width: 24px; height: 24px; align-items: center; justify-content: center; border-radius: 50%; background: var(--background-primary); color: var(--interactive-accent); border: 1px solid var(--interactive-accent); font-size: 13px; line-height: 1; box-sizing: border-box; }
 .is-mobile .op-canvas-grow.is-active { display: flex; }
+.op-node.is-multi { box-shadow: 0 0 0 2px var(--interactive-accent); background-color: color-mix(in srgb, var(--interactive-accent) 14%, var(--background-primary)); }
+.op-band { position: absolute; border: 1px dashed var(--interactive-accent); background: color-mix(in srgb, var(--interactive-accent) 10%, transparent); pointer-events: none; z-index: 5; }

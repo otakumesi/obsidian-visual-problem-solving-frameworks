@@ -20,7 +20,7 @@ import {
 	positioningModel, parsePosition, formatPosition, axisLabel, fraction, valueAt, pointOf, type PositioningModel,
 } from './core/positioning.ts';
 import { formatKpi, kpiModel, kpiValueText, parseKpi, type KpiItem } from './core/kpi.ts';
-import { blockOf, blockSuffix, canvasModel, columnsOf, formatBlock, parseBlock, withSlot, type CanvasModel, type Slot } from './core/canvas.ts';
+import { MAX_COLUMNS, blockOf, blockSuffix, canvasModel, columnsOf, formatBlock, parseBlock, withSlot, type CanvasModel, type Slot } from './core/canvas.ts';
 import { buildProblems } from './core/problems.ts';
 
 function markDrop(it: { el: HTMLElement } | null, on: boolean) {
@@ -150,6 +150,7 @@ export class Diagram {
 	private fixRuns = 0;
 	private lastCursor: number | null = null;
 	private picking: Item | null = null;
+	private multi = new Set<string>();
 	private actionsOpen = false;
 	private actionsEl: HTMLElement;
 	private venn: { m: VennModel; centers: Point[]; r: number; circles: SVGCircleElement[] } | null = null;
@@ -168,6 +169,16 @@ export class Diagram {
 		this.buildToolbar(extraButtons);
 		this.scroller.addEventListener('keydown', (e) => this.onKey(e));
 		watch(this);
+		this.scroller.addEventListener('pointerdown', (e) => {
+			if (e.pointerType !== 'mouse' || e.button !== 0 || this.editing || this.picking || !this.canBand()) return;
+			const tgt = e.target as HTMLElement | null;
+			if (tgt?.closest?.('.op-node, .op-actions, button, .op-canvas-grow, [contenteditable]')) return;
+			const bg = tgt === this.scroller || tgt === this.canvas || tgt === this.sizer;
+			if (!e.shiftKey && !(bg && this.emptyAt(this.toCanvas(e.clientX, e.clientY)))) return;
+			e.stopPropagation();
+			e.preventDefault();
+			this.band(e);
+		}, true);
 		this.scroller.addEventListener('pointerdown', (e) => {
 			if (e.target === this.scroller || e.target === this.canvas || e.target === this.sizer) {
 				if (this.placePickedBlock(e)) return;
@@ -262,8 +273,13 @@ export class Diagram {
 				else this.relayout();
 			});
 		}
-		this.layoutBtn = this.toolbar.createEl('button', { cls: 'op-layout-toggle', attr: { 'aria-label': t().layoutMenu } });
+		this.layoutEl = this.toolbar.createDiv({ cls: 'op-zoom op-layout' });
+		this.colsDown = this.layoutEl.createEl('button', { text: '－', attr: { 'aria-label': t().fewerColumns } });
+		this.colsDown.addEventListener('click', () => this.stepColumns(-1));
+		this.layoutBtn = this.layoutEl.createEl('button', { cls: 'op-layout-toggle', attr: { 'aria-label': t().layoutMenu } });
 		this.layoutBtn.addEventListener('click', (e) => this.showLayoutMenu(e));
+		this.colsUp = this.layoutEl.createEl('button', { text: '＋', attr: { 'aria-label': t().moreColumns } });
+		this.colsUp.addEventListener('click', () => this.stepColumns(1));
 		const copy = this.toolbar.createEl('button', { cls: 'op-copy', attr: { 'aria-label': t().copyMenuDesc } });
 		setIcon(copy, 'copy');
 		copy.addEventListener('click', (e) => this.showCopyMenu(e));
@@ -284,6 +300,32 @@ export class Diagram {
 	}
 
 	private layoutBtn: HTMLButtonElement | null = null;
+	private layoutEl: HTMLElement | null = null;
+	private colsDown: HTMLButtonElement | null = null;
+	private colsUp: HTMLButtonElement | null = null;
+
+	private columnRange(m: CanvasModel): { min: number; max: number } {
+		const min = Math.max(1, ...m.blocks.map((b) => parseBlock(b.node.content).spec?.end ?? 1));
+		return { min, max: MAX_COLUMNS };
+	}
+
+	private chooseLayout(value: string | null) {
+		const tool = this.tool;
+		if (!tool || tool.kind !== 'canvas') return;
+		const m = canvasModel(tool);
+		const root = tool.root.line, re = this.lines[root];
+		const ll = m.layoutLine?.line ?? null, le = ll != null ? this.lines[ll] : '';
+		this.host.apply((lines) => setFirstChild(lines, root, re, ll, le, value == null ? null : `layout: ${value}`));
+	}
+
+	private stepColumns(d: number) {
+		const tool = this.tool;
+		if (!tool || tool.kind !== 'canvas') return;
+		const m = canvasModel(tool);
+		const { min, max } = this.columnRange(m);
+		const n = Math.max(min, Math.min(max, m.layout.cols + d));
+		if (n !== m.layout.cols || !columnsOf(m.layoutName ?? '')) this.chooseLayout(`${n} columns`);
+	}
 
 	private layoutLabel(name: string | null): string {
 		const w = t();
@@ -299,11 +341,7 @@ export class Diagram {
 		const m = canvasModel(tool);
 		const current = m.layoutName ? (columnsOf(m.layoutName) ? `${columnsOf(m.layoutName)} columns` : m.layoutName) : null;
 		const menu = new Menu();
-		const choose = (value: string | null) => {
-			const root = tool.root.line, re = this.lines[root];
-			const ll = m.layoutLine?.line ?? null, le = ll != null ? this.lines[ll] : '';
-			this.host.apply((lines) => setFirstChild(lines, root, re, ll, le, value == null ? null : `layout: ${value}`));
-		};
+		const choose = (value: string | null) => this.chooseLayout(value);
 		const add = (value: string | null) => menu.addItem((i) => i.setTitle(this.layoutLabel(value)).setChecked(current === value).onClick(() => choose(value)));
 		add(null);
 		for (let n = 1; n <= Math.max(12, columnsOf(m.layoutName ?? '') ?? 0); n++) add(`${n} columns`);
@@ -392,8 +430,15 @@ export class Diagram {
 		this.el.dataset.kind = tool.kind;
 		this.el.dataset.family = familyOf(tool.kind);
 		this.externalBtn?.toggle(tool.kind === 'concept-map');
-		this.layoutBtn?.toggle(tool.kind === 'canvas');
-		if (tool.kind === 'canvas') this.layoutBtn?.setText(`${this.layoutLabel(canvasModel(tool).layoutName)} ▾`);
+		this.layoutEl?.toggle(tool.kind === 'canvas');
+		if (tool.kind === 'canvas') {
+			const m = canvasModel(tool);
+			const { min, max } = this.columnRange(m);
+			const label = m.layoutName ? this.layoutLabel(m.layoutName) : `${t().layoutAuto} ${t().layoutColumns(m.layout.cols)}`;
+			this.layoutBtn?.setText(`${label} ▾`);
+			if (this.colsDown) this.colsDown.disabled = m.layout.cols <= min;
+			if (this.colsUp) this.colsUp.disabled = m.layout.cols >= max;
+		}
 		this.svg = activeDocument.createElementNS(SVG_NS, 'svg');
 		this.svg.classList.add('op-svg');
 		this.canvas.appendChild(this.svg);
@@ -418,6 +463,8 @@ export class Diagram {
 		this.applyScale();
 
 		this.selected = null;
+		const prevMulti = [...this.multi];
+		this.multi.clear();
 		if (state.select != null) {
 			if (state.part === 'label') {
 				const e = this.edges.find((x) => x.line === state.select);
@@ -431,6 +478,7 @@ export class Diagram {
 			if (prevSel.type === 'edge' && this.edges.some((e) => e.line === prevSel.line)) this.setSelected(prevSel);
 		}
 		if (this.picking) this.picking = this.items.get(this.picking.key) ?? null;
+		if (state.select == null && prevMulti.length && prevKind === tool.kind) this.setMulti(prevMulti);
 		this.updateActions();
 		this.markCursor(state.cursorLine ?? null);
 		if (!state.edit) this.checkOverflow();
@@ -1980,12 +2028,13 @@ export class Diagram {
 	}
 
 	deselect() {
-		if (this.editing || (!this.selected && !this.picking)) return;
+		if (this.editing || (!this.selected && !this.picking && !this.multi.size)) return;
 		this.picking = null;
 		this.setSelected(null);
 	}
 
 	private setSelected(sel: Diagram['selected']) {
+		this.clearMulti();
 		this.selected = sel;
 		if (!sel) this.actionsOpen = false;
 		const key = sel?.type === 'node' ? sel.key : null;
@@ -2002,6 +2051,10 @@ export class Diagram {
 	}
 
 	private tapItem(it: Item) {
+		if (this.multi.size && this.bandable(it)) {
+			this.toggleMulti(it);
+			return;
+		}
 		this.actionsOpen = true;
 		const src = this.picking;
 		if (src) {
@@ -2017,6 +2070,130 @@ export class Diagram {
 		this.focus();
 	}
 
+	private canBand(): boolean {
+		const fam = this.family;
+		return this.tool?.kind === 'canvas' || fam === 'matrix' || fam === 'venn' || fam === 'positioning';
+	}
+
+	private bandable(it: Item): boolean {
+		if (!this.tool || it.isRoot || !this.canBand()) return false;
+		const node = nodeAtLine(this.tool.root, it.lines[0]);
+		if (!node) return false;
+		if (this.family === 'positioning') return this.canMove(it);
+		return node.depth === 2 && !this.board?.m.blocks.some((b) => b.node === node);
+	}
+
+	private emptyAt(p: Point): boolean {
+		if (this.tool?.kind === 'canvas') return !this.blockAt(p);
+		if (this.family === 'venn') return !this.vennRegionAt(p);
+		return true;
+	}
+
+	private clearMulti() {
+		if (!this.multi.size) return;
+		this.multi.clear();
+		this.canvas.querySelectorAll('.is-multi').forEach((e) => e.removeClass('is-multi'));
+	}
+
+	private paintMulti(keys: Set<string>) {
+		this.canvas.querySelectorAll('.is-multi').forEach((e) => e.removeClass('is-multi'));
+		for (const k of keys) this.items.get(k)?.el.addClass('is-multi');
+	}
+
+	private setMulti(keys: Iterable<string>) {
+		const next = new Set([...keys].filter((k) => { const it = this.items.get(k); return !!it && this.bandable(it); }));
+		if (!next.size) {
+			this.setSelected(null);
+			return;
+		}
+		this.picking = null;
+		this.selected = null;
+		this.canvas.querySelectorAll('.is-selected').forEach((e) => e.removeClass('is-selected'));
+		this.multi = next;
+		this.paintMulti(next);
+		this.actionsOpen = true;
+		this.updateActions();
+		this.focus();
+	}
+
+	private toggleMulti(it: Item) {
+		const next = new Set(this.multi);
+		const cur = this.selectedItem();
+		if (!next.size && cur && cur !== it && this.bandable(cur)) next.add(cur.key);
+		if (next.has(it.key)) next.delete(it.key);
+		else next.add(it.key);
+		this.setMulti(next);
+	}
+
+	private keyAtTarget(t: EventTarget | null): string | null {
+		const el = t as HTMLElement | null;
+		const node = el?.closest?.('.op-node') as HTMLElement | null;
+		if (node?.dataset.key && this.items.has(node.dataset.key)) return node.dataset.key;
+		for (const [k, dot] of this.plot?.dots ?? []) if ((dot as Element) === (t as Element | null)) return k;
+		return null;
+	}
+
+	private band(e: PointerEvent) {
+		const start = this.toCanvas(e.clientX, e.clientY);
+		const base = new Set<string>(e.shiftKey ? this.multi : []);
+		const cur = this.selectedItem();
+		if (e.shiftKey && !base.size && cur && this.bandable(cur)) base.add(cur.key);
+		let rect: HTMLElement | null = null;
+		let hit = base;
+		const onMove = (ev: PointerEvent) => {
+			if (!rect && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 6) return;
+			if (!rect) {
+				rect = this.canvas.createDiv({ cls: 'op-band' });
+				this.actionsEl.hide();
+			}
+			const p = this.toCanvas(ev.clientX, ev.clientY);
+			const x = Math.min(start.x, p.x), y = Math.min(start.y, p.y), w = Math.abs(p.x - start.x), h = Math.abs(p.y - start.y);
+			rect.style.left = `${x}px`;
+			rect.style.top = `${y}px`;
+			rect.style.width = `${w}px`;
+			rect.style.height = `${h}px`;
+			hit = new Set(base);
+			for (const it of this.items.values()) {
+				if (this.bandable(it) && it.x < x + w && it.x + it.w > x && it.y < y + h && it.y + it.h > y) hit.add(it.key);
+			}
+			this.paintMulti(hit);
+		};
+		const end = (commit: boolean) => {
+			window.removeEventListener('pointermove', onMove);
+			window.removeEventListener('pointerup', onUp);
+			window.removeEventListener('pointercancel', onCancel);
+			const dragged = !!rect;
+			rect?.remove();
+			if (dragged) {
+				if (commit) this.setMulti(hit);
+				else this.paintMulti(this.multi);
+				return;
+			}
+			if (!commit) return;
+			const key = this.keyAtTarget(e.target);
+			const it = key ? this.items.get(key) : null;
+			if (e.shiftKey && it && this.bandable(it)) this.toggleMulti(it);
+			else if (!e.shiftKey) {
+				this.setSelected(null);
+				this.scroller.focus();
+			}
+		};
+		const onUp = () => end(true);
+		const onCancel = () => end(false);
+		window.addEventListener('pointermove', onMove);
+		window.addEventListener('pointerup', onUp);
+		window.addEventListener('pointercancel', onCancel);
+	}
+
+	private async deleteMulti() {
+		const its = [...this.multi].map((k) => this.items.get(k)).filter((x): x is Item => !!x);
+		if (!its.length) return;
+		if (!(await this.host.confirm(t().confirmDeleteSelected(its.length)))) return;
+		const targets = its.map((it) => ({ line: it.lines[0], expected: this.lines[it.lines[0]] }));
+		this.clearMulti();
+		this.host.apply((lines) => ({ lines: removeNodes(lines, targets) }));
+	}
+
 	private canMove(it: Item): boolean {
 		const fam = this.family;
 		const node = this.tool ? nodeAtLine(this.tool.root, it.lines[0]) : null;
@@ -2029,7 +2206,8 @@ export class Diagram {
 		bar.empty();
 		this.sizer.style.height = `${this.size.h * this.scale}px`;
 		const sel = this.selected;
-		if (!this.actionsOpen || this.editing || !sel || !this.tool) {
+		const multi = [...this.multi].map((k) => this.items.get(k)).filter((x): x is Item => !!x);
+		if (!this.actionsOpen || this.editing || (!sel && !multi.length) || !this.tool) {
 			bar.hide();
 			return;
 		}
@@ -2042,7 +2220,15 @@ export class Diagram {
 			});
 		};
 		let anchor: { x: number; y: number; w: number; h: number } | null = null;
-		if (this.picking) {
+		if (multi.length) {
+			const x = Math.min(...multi.map((m) => m.x)), y = Math.min(...multi.map((m) => m.y));
+			anchor = { x, y, w: Math.max(...multi.map((m) => m.x + m.w)) - x, h: Math.max(...multi.map((m) => m.y + m.h)) - y };
+			bar.createSpan({ cls: 'op-actions-note', text: w.selectedCount(multi.length) });
+			btn(w.actDelete, () => void this.deleteMulti(), 'mod-warning');
+			btn(w.actCancel, () => this.setSelected(null));
+		} else if (!sel) {
+			return bar.hide();
+		} else if (this.picking) {
 			const src = this.picking;
 			anchor = src;
 			const fam = this.family;
@@ -2084,6 +2270,7 @@ export class Diagram {
 					this.updateActions();
 				});
 			}
+			if (this.bandable(it)) btn(w.actSelect, () => this.setMulti([it.key]));
 			if (!it.isRoot) btn(w.actDelete, () => void this.removeItem(it), 'mod-warning');
 		}
 		const arrow = bar.createSpan({ cls: 'op-actions-arrow' });
@@ -2092,7 +2279,7 @@ export class Diagram {
 		const sh = this.size.h * s;
 		const bw = bar.offsetWidth, bh = bar.offsetHeight;
 		const view = this.scroller.scrollLeft;
-		const box = this.board && sel.type === 'node' ? this.board.m.blocks.find((b) => String(b.node.line) === sel.key) : undefined;
+		const box = this.board && sel?.type === 'node' && !multi.length ? this.board.m.blocks.find((b) => String(b.node.line) === sel.key) : undefined;
 		if (box) anchor = this.slotRect(box.slot);
 		const left = Math.max(view, Math.min(anchor.x * s, view + this.scroller.clientWidth - bw - 4));
 		const gap = box ? 16 : 9;
@@ -2144,6 +2331,13 @@ export class Diagram {
 		if (key === 'Escape') {
 			this.picking = null;
 			this.setSelected(null);
+			return;
+		}
+		if (this.multi.size) {
+			if (key === 'Delete' || key === 'Backspace') {
+				e.preventDefault();
+				void this.deleteMulti();
+			}
 			return;
 		}
 		if (this.selected?.type === 'region') {
@@ -2463,6 +2657,12 @@ export class Diagram {
 
 	private onNodePointerDown(e: PointerEvent, it: Item) {
 		if (this.editing || e.button !== 0) return;
+		if (e.shiftKey && e.pointerType === 'mouse' && this.bandable(it)) {
+			e.stopPropagation();
+			e.preventDefault();
+			this.toggleMulti(it);
+			return;
+		}
 		if (this.placePickedBlock(e)) {
 			e.stopPropagation();
 			return;
