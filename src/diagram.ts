@@ -86,8 +86,20 @@ let fontsListening = false;
 function onFontsLoaded() {
 	activeDocument.querySelectorAll('.op-diagram:not(.op-measure)').forEach((el) => diagramOf.get(el)?.onFontsLoaded());
 }
+let outsideListening = false;
+function onPointerOutside(e: PointerEvent) {
+	const target = e.target as HTMLElement | null;
+	if (target?.closest?.('.menu, .modal-container, .suggestion-container')) return;
+	activeDocument.querySelectorAll('.op-diagram:not(.op-measure)').forEach((el) => {
+		if (!target || !el.contains(target)) diagramOf.get(el)?.deselect();
+	});
+}
 function watch(d: Diagram) {
 	diagramOf.set(d.el, d);
+	if (!outsideListening) {
+		activeDocument.addEventListener('pointerdown', onPointerOutside, true);
+		outsideListening = true;
+	}
 	resizeObserver ??= new ResizeObserver((entries) => entries.forEach((e) => diagramOf.get(e.target)?.onResize()));
 	resizeObserver.observe(d.el);
 	if (!fontsListening && activeDocument.fonts) {
@@ -101,6 +113,8 @@ export function disposeDiagrams() {
 	resizeObserver = null;
 	if (fontsListening) activeDocument.fonts.removeEventListener('loadingdone', onFontsLoaded);
 	fontsListening = false;
+	if (outsideListening) activeDocument.removeEventListener('pointerdown', onPointerOutside, true);
+	outsideListening = false;
 }
 let uid = 0;
 
@@ -1938,6 +1952,12 @@ export class Diagram {
 		}
 		for (const it of this.items.values()) if (it.lines.includes(line)) return it;
 		return null;
+	}
+
+	deselect() {
+		if (this.editing || (!this.selected && !this.picking)) return;
+		this.picking = null;
+		this.setSelected(null);
 	}
 
 	private setSelected(sel: Diagram['selected']) {
