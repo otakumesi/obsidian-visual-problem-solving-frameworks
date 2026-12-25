@@ -106,6 +106,39 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
 
 ![Venn diagram](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/venn.png)
 
+**Positioning map** as a growth–share matrix (PPM): each point is written `name [x, y]`, and a third number sets the size of its circle
+
+```
+- Product portfolio #diagram/positioning
+  - x: Relative market share high → low [2, 0]
+  - y: Market growth % low → high [0, 20]
+  - Stars
+  - Question marks
+  - Cash cows
+  - Dogs
+  - Product A [1.5, 15, 300]
+  - Product B [0.4, 12, 80]
+  - Product C [1.2, 4, 500]
+  - Product D [0.5, 6, 60]
+```
+
+![Positioning map](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/positioning.png)
+
+**Stages** in order, from left to right
+
+```
+- Hiring #diagram/stages
+  - Apply
+    - Online form
+  - Screen
+    - Résumé review
+  - Interview
+    - Two rounds
+  - Offer
+```
+
+![Stages](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/stages.png)
+
 ## Syntax
 
 ```

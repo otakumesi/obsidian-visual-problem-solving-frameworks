@@ -646,7 +646,7 @@ var ja = {
     "\u88FD\u54C1A [1.5, 15, 300]",
     "\u88FD\u54C1B [0.4, 12, 80]",
     "\u88FD\u54C1C [1.2, 4, 500]",
-    "\u88FD\u54C1D [0.3, 3, 60]"
+    "\u88FD\u54C1D [0.5, 6, 60]"
   ],
   loopKind: { R: "\u5F37\u5316\u30EB\u30FC\u30D7", B: "\u30D0\u30E9\u30F3\u30B9\u30EB\u30FC\u30D7", none: "\u30EB\u30FC\u30D7\uFF08\u7B26\u53F7\u306E\u306A\u3044\u7DDA\u3092\u542B\u3080\uFF09" },
   problemsTitle: (n) => `\u8A18\u6CD5\u306E\u8AA4\u308A ${n} \u4EF6\uFF1A`,
@@ -839,7 +839,7 @@ var en = {
     "Product A [1.5, 15, 300]",
     "Product B [0.4, 12, 80]",
     "Product C [1.2, 4, 500]",
-    "Product D [0.3, 3, 60]"
+    "Product D [0.5, 6, 60]"
   ],
   loopKind: { R: "Reinforcing loop", B: "Balancing loop", none: "Loop (has unsigned links)" },
   unansweredTitle: (n) => `${n} unanswered objection${n === 1 ? "" : "s"}:`,

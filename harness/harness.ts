@@ -84,7 +84,7 @@ let text = `- 売上が落ちた理由 #diagram/issue-tree
 	- 製品A [1.5, 15, 300]
 	- 製品B [0.4, 12, 80]
 	- 製品C [1.2, 4, 500]
-	- 製品D [0.3, 3, 60]`;
+	- 製品D [0.5, 6, 60]`;
 
 const ta = document.getElementById('src') as HTMLTextAreaElement;
 const log = document.getElementById('log')!;
