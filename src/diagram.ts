@@ -2046,8 +2046,10 @@ export class Diagram {
 		const sh = this.size.h * s;
 		const bw = bar.offsetWidth, bh = bar.offsetHeight;
 		const view = this.scroller.scrollLeft;
+		const box = this.board && sel.type === 'node' ? this.board.m.blocks.find((b) => String(b.node.line) === sel.key) : undefined;
+		if (box) anchor = this.slotRect(box.slot);
 		const left = Math.max(view, Math.min(anchor.x * s, view + this.scroller.clientWidth - bw - 4));
-		const gap = 9;
+		const gap = box ? 16 : 9;
 		const below = (anchor.y + anchor.h) * s + gap;
 		const above = anchor.y * s - bh - gap;
 		const isAbove = below + bh > sh && above >= 0;
