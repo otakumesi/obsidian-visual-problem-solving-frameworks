@@ -15,7 +15,7 @@
 .op-toolbar {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 4px 6px;
 	flex-wrap: wrap;
 	padding: 4px 8px;
 	border-bottom: 1px solid var(--background-modifier-border);
@@ -26,11 +26,12 @@
 .op-hint { flex: 1 1 16em; min-width: 0; color: var(--text-faint); }
 .is-phone .op-hint { display: none; }
 .is-phone .op-toolbar { gap: 6px; padding: 4px 6px; }
-.is-phone .op-zoom { gap: 0; }
-.is-phone .op-zoom button { padding: 2px 4px; min-width: 0; border-radius: 0; }
-.is-phone .op-zoom button:first-child { border-radius: var(--button-radius, 4px) 0 0 var(--button-radius, 4px); }
-.is-phone .op-zoom button:last-child { border-radius: 0 var(--button-radius, 4px) var(--button-radius, 4px) 0; }
-.op-zoom { display: flex; gap: 2px; }
+.op-hint-item { white-space: nowrap; }
+.op-zoom { display: flex; gap: 0; }
+.op-toolbar .op-zoom button, .op-toolbar button.op-zoom { padding: 2px 4px; min-width: 0; }
+.op-layout button { border-radius: 0; }
+.op-layout button:first-child { border-radius: var(--button-radius, 4px) 0 0 var(--button-radius, 4px); }
+.op-layout button:last-child { border-radius: 0 var(--button-radius, 4px) var(--button-radius, 4px) 0; }
 .op-toolbar button {
 	font-size: var(--font-ui-smaller);
 	padding: 2px 6px;

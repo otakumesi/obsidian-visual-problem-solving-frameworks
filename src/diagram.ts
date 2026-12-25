@@ -427,7 +427,11 @@ export class Diagram {
 		this.edges = [];
 		this.canvas.empty();
 		this.kindLabel.setText(kindName(tool));
-		this.hintEl.setText(HINT[familyOf(tool.kind)]());
+		this.hintEl.empty();
+		HINT[familyOf(tool.kind)]().split(' · ').forEach((part, i) => {
+			if (i) this.hintEl.appendText(' · ');
+			this.hintEl.createSpan({ cls: 'op-hint-item', text: part });
+		});
 		this.showProblems(buildProblems(tool));
 		this.showNotes('', []);
 		this.el.dataset.kind = tool.kind;
