@@ -12,7 +12,7 @@ import {
 } from '../src/core/edits.ts';
 import { buildProblems } from '../src/core/problems.ts';
 import { kpiModel, parseKpi, formatKpi, kpiValueText } from '../src/core/kpi.ts';
-import { canvasModel, blockOf } from '../src/core/canvas.ts';
+import { canvasModel, blockOf, parseBlock, formatBlock, withSlot } from '../src/core/canvas.ts';
 import { fitScale } from '../src/core/zoom.ts';
 import { positioningModel, parsePosition, formatPosition, axisLabel, autoRange, fraction, valueAt } from '../src/core/positioning.ts';
 
@@ -659,4 +659,28 @@ test('setFirstChild adds, changes or removes a canvas layout line, and moveSibli
 	assert.deepEqual(setFirstChild(added, 0, added[0], 1, added[1], null).lines, L);
 	assert.deepEqual(moveSibling(L, 1, L[1], 3, L[3], true).lines, ['- C #diagram/canvas', '\t- B', '\t- A', '\t\t- a1', '\t- D']);
 	assert.deepEqual(moveSibling(L, 4, L[4], 1, L[1], false).lines, ['- C #diagram/canvas', '\t- D', '\t- A', '\t\t- a1', '\t- B']);
+});
+
+test('canvas blocks can be placed by [row, column], with ranges, and the rest flow after them', () => {
+	assert.deepEqual(parseBlock('Problem [1-2, 1]'), { text: 'Problem', spec: { row: 1, rowEnd: 2, start: 1, end: 1 } });
+	assert.deepEqual(parseBlock('課題 ［２, 1〜3］').spec, null);
+	assert.deepEqual(parseBlock('Plan [2, 2-3]').spec, { row: 2, rowEnd: 2, start: 2, end: 3 });
+	assert.equal(parseBlock('Budget [300]').spec, null);
+	assert.equal(formatBlock('A', { row: 0, col: 1, rowSpan: 2, colSpan: 2 }), 'A [1-2, 2-3]');
+	assert.equal(formatBlock('B', { row: 2, col: 0, rowSpan: 1, colSpan: 1 }), 'B [3, 1]');
+	assert.equal(withSlot('See [[Plan|the plan]] [1, 1]', { row: 1, col: 1, rowSpan: 1, colSpan: 2 }), 'See [[Plan|the plan]] [2, 2-3]');
+	const { tools } = findTools([
+		'- C #diagram/canvas',
+		'\t- layout: 3 columns',
+		'\t- Tall [1-2, 1]',
+		'\t- Next',
+		'\t- Wide [1, 3]',
+		'\t- Flow',
+		'\t- Clash [2, 1-2]',
+	]);
+	const m = canvasModel(tools[0]);
+	assert.equal(m.free, true);
+	assert.deepEqual(m.blocks.map((b) => [b.text, b.slot.row, b.slot.col, b.slot.rowSpan, b.slot.colSpan]),
+		[['Tall', 0, 0, 2, 1], ['Next', 0, 1, 1, 1], ['Wide', 0, 2, 1, 1], ['Flow', 1, 1, 1, 1], ['Clash', 1, 0, 1, 2]]);
+	assert.deepEqual(buildProblems(tools[0]), [{ line: 6, kind: 'overlapBlock' }]);
 });

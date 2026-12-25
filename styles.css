@@ -406,3 +406,8 @@
 .op-node.op-canvas-item { max-width: 200px; background: var(--background-primary); font-size: var(--font-ui-small); }
 .op-node.op-canvas-item.is-sub { color: var(--text-muted); border-style: dashed; }
 .op-canvas-value { margin-left: 6px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.op-canvas-handle { position: absolute; z-index: 2; touch-action: none; }
+.op-canvas-handle.is-left, .op-canvas-handle.is-right { cursor: ew-resize; }
+.op-canvas-handle.is-bottom { cursor: ns-resize; }
+.op-canvas-handle:hover { background: var(--interactive-accent); opacity: 0.35; border-radius: 4px; }
+.op-canvas-target { fill: var(--interactive-accent); fill-opacity: 0.12; stroke: var(--interactive-accent); stroke-dasharray: 4 3; }

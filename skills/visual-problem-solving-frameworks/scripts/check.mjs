@@ -612,6 +612,19 @@ function layoutName(content) {
   const m = LAYOUT_RE.exec(displayText(content));
   return m ? m[1].trim().toLowerCase() : null;
 }
+var RANGE = "(\\d{1,2})(?:\\s*[-\u2013\u301C~]\\s*(\\d{1,2}))?";
+var SPEC_RE = new RegExp(`\\s*[[\uFF3B]\\s*${RANGE}\\s*[,\uFF0C\u3001]\\s*${RANGE}\\s*[\\]\uFF3D]\\s*$`);
+function parseBlock(content) {
+  const text = displayText(content);
+  const m = SPEC_RE.exec(text);
+  if (!m) return { text, spec: null };
+  const r1 = Number(m[1]), r2 = m[2] ? Number(m[2]) : r1, c1 = Number(m[3]), c2 = m[4] ? Number(m[4]) : c1;
+  if (Math.min(r1, r2, c1, c2) < 1) return { text, spec: null };
+  return {
+    text: text.slice(0, m.index).trim(),
+    spec: { row: Math.min(r1, r2), rowEnd: Math.max(r1, r2), start: Math.min(c1, c2), end: Math.max(c1, c2) }
+  };
+}
 function blockTotal(node) {
   const vs = node.children.map((c) => parseKpi(c.content).written).filter((v) => v != null);
   return vs.length ? vs.reduce((a, b) => a + b, 0) : null;
@@ -623,21 +636,66 @@ function canvasModel(tool) {
   const blocksIn = kids.filter((k) => k !== layoutLine);
   const columns = name ? columnsOf(name) : null;
   const known = name == null || name === "" || name in LAYOUTS || !!columns;
-  const base = name && LAYOUTS[name] ? LAYOUTS[name] : gridLayout(blocksIn.length, columns ?? void 0);
-  const blocks = blocksIn.slice(0, base.slots.length).map((node, i) => ({ node, slot: base.slots[i], total: blockTotal(node) }));
-  const extra = blocksIn.slice(base.slots.length);
-  const extraSlots = extra.map((_, i) => s(0, base.rows + i, base.cols, 1));
-  extra.forEach((node, i) => blocks.push({ node, slot: extraSlots[i], total: blockTotal(node) }));
-  const layout = { ...base, rows: base.rows + extra.length, slots: [...base.slots, ...extraSlots] };
-  const empty = base.slots.slice(blocksIn.length);
+  const preset = name ? LAYOUTS[name] : void 0;
+  const parsed = blocksIn.map((node) => ({ node, ...parseBlock(node.content) }));
+  let blocks, extra = [], empty = [], layout;
+  const overlap = [];
+  if (preset) {
+    blocks = parsed.slice(0, preset.slots.length).map((p, i) => ({ node: p.node, text: p.text, slot: preset.slots[i], total: blockTotal(p.node) }));
+    extra = blocksIn.slice(preset.slots.length);
+    const extraSlots = extra.map((_, i) => s(0, preset.rows + i, preset.cols, 1));
+    parsed.slice(preset.slots.length).forEach((p, i) => blocks.push({ node: p.node, text: p.text, slot: extraSlots[i], total: blockTotal(p.node) }));
+    layout = { ...preset, rows: preset.rows + extra.length, slots: [...preset.slots, ...extraSlots] };
+    empty = preset.slots.slice(blocksIn.length);
+  } else {
+    const auto = gridLayout(blocksIn.length).cols;
+    const cols = columns ?? Math.max(auto, ...parsed.map((p) => p.spec?.end ?? 0));
+    const taken = /* @__PURE__ */ new Set();
+    const free = (row, col) => !taken.has(`${row}:${col}`);
+    let r = 0, c = 0;
+    blocks = parsed.map((p) => {
+      let slot;
+      if (p.spec) {
+        const start = Math.min(p.spec.start, cols) - 1;
+        const end = Math.max(start, Math.min(p.spec.end, cols) - 1);
+        slot = s(start, p.spec.row - 1, end - start + 1, p.spec.rowEnd - p.spec.row + 1);
+      } else {
+        while (!free(r, c)) {
+          c++;
+          if (c >= cols) {
+            r++;
+            c = 0;
+          }
+        }
+        slot = s(c, r, 1, 1);
+      }
+      let clash = false;
+      for (let y = slot.row; y < slot.row + slot.rowSpan; y++) {
+        for (let x = slot.col; x < slot.col + slot.colSpan; x++) {
+          if (!free(y, x)) clash = true;
+          taken.add(`${y}:${x}`);
+        }
+      }
+      if (clash) overlap.push(p.node);
+      r = slot.row;
+      c = slot.col + slot.colSpan;
+      if (c >= cols) {
+        r++;
+        c = 0;
+      }
+      return { node: p.node, text: p.text, slot, total: blockTotal(p.node) };
+    });
+    const rows = Math.max(1, ...blocks.map((b) => b.slot.row + b.slot.rowSpan));
+    layout = { cols, rows, slots: blocks.map((b) => b.slot) };
+  }
   let balance = null;
-  if (base.balance) {
+  if (preset?.balance) {
     const sum = (idx) => idx.map((i) => blocks[i]?.total).reduce((a, t2) => t2 == null ? a : (a ?? 0) + t2, null);
-    const left = sum(base.balance[0]), right = sum(base.balance[1]);
+    const left = sum(preset.balance[0]), right = sum(preset.balance[1]);
     if (left != null && right != null) balance = { left, right };
   }
   const unbalanced = !!balance && Math.abs(balance.left - balance.right) > TOLERANCE2 * Math.max(Math.abs(balance.left), Math.abs(balance.right));
-  return { layoutLine, layoutName: name, known, layout, blocks, extra, empty, balance, unbalanced };
+  return { layoutLine, layoutName: name, known, layout, free: !preset, blocks, overlap, extra, empty, balance, unbalanced };
 }
 
 // src/core/problems.ts
@@ -648,6 +706,7 @@ function buildProblems(tool) {
     return [
       ...m.layoutLine && !m.known ? [{ line: m.layoutLine.line, kind: "unknownLayout" }] : [],
       ...m.extra.map((n) => ({ line: n.line, kind: "extraBlock" })),
+      ...m.overlap.map((n) => ({ line: n.line, kind: "overlapBlock" })),
       ...m.unbalanced ? [{ line: tool.root.line, kind: "unbalanced" }] : []
     ].sort((a, b) => a.line - b.line);
   }
@@ -810,6 +869,7 @@ var ja = {
     kpiMismatch: "\u66F8\u3044\u305F\u6570\u304C\u3001\u5B50\u304B\u3089\u8A08\u7B97\u3057\u305F\u6570\u3068\u5408\u308F\u306A\u3044",
     unknownLayout: "\u77E5\u3089\u306A\u3044\u30EC\u30A4\u30A2\u30A6\u30C8\u3002business-model\u30FBlean\u30FBbalance-sheet\u30FBkpt \u304B\u30012 columns \u306E\u3088\u3046\u306A\u5217\u306E\u6570\u3092\u66F8\u304F\u3002\u4ECA\u306F\u67A0\u3092\u9806\u306B\u4E26\u3079\u3066\u3044\u307E\u3059",
     extraBlock: "\u3053\u306E\u30EC\u30A4\u30A2\u30A6\u30C8\u306E\u67A0\u3088\u308A\u591A\u3044\u3002\u4E0B\u306B\u4E26\u3079\u3066\u3044\u307E\u3059",
+    overlapBlock: "\u524D\u306E\u67A0\u3068\u5834\u6240\u304C\u91CD\u306A\u3063\u3066\u3044\u308B\u3002[\u884C, \u5217] \u3092\u78BA\u304B\u3081\u308B",
     unbalanced: "\u5DE6\u53F3\u306E\u5408\u8A08\u304C\u5408\u308F\u306A\u3044\uFF08\u8CB8\u501F\u5BFE\u7167\u8868\u306A\u3089\u3001\u8CC7\u7523\u3068\u3001\u8CA0\u50B5\uFF0B\u7D14\u8CC7\u7523\uFF09"
   },
   issueTreeDesc: "\u554F\u3044\u3092\u3001\u7B54\u3048\u306E\u5019\u88DC\u306B\u5206\u89E3\u3057\u3066\u3044\u304F\u6728\uFF08\u30ED\u30B8\u30C3\u30AF\u30C4\u30EA\u30FC\uFF09",
@@ -1036,6 +1096,7 @@ var en = {
     kpiMismatch: "the number written here differs from the one computed from its children",
     unknownLayout: "unknown layout. Write business-model, lean, balance-sheet, kpt, or a number of columns such as 2 columns. The blocks are drawn in a plain grid for now",
     extraBlock: "more blocks than this layout has. It is drawn below",
+    overlapBlock: "this block overlaps an earlier one. Check its [row, column]",
     unbalanced: "the two sides do not add up to the same total (on a balance sheet, assets and liabilities plus net assets)"
   },
   issueTreeDesc: "Break a question down into possible answers (a logic tree)",
@@ -1257,7 +1318,7 @@ function describeTree(tool) {
     const m = canvasModel(tool);
     const where = (sl) => `column ${sl.col + 1}${sl.colSpan > 1 ? `\u2013${sl.col + sl.colSpan}` : ""}, row ${sl.row + 1}${sl.rowSpan > 1 ? `\u2013${sl.row + sl.rowSpan}` : ""}`;
     head.push(`layout: ${m.layoutName ?? "none, a plain grid"}${m.known ? "" : " (unknown, drawn as a plain grid)"}; ${m.layout.cols} columns`);
-    head.push("children are blocks placed by the layout in order; their children are notes inside the block; a [number] at the end of a note is added to the block total");
+    head.push(m.free ? "children are blocks; a block ending in [row, column] sits there (each a number or a range, such as [1-2, 2-3]), the others fill the next free cell; their children are notes inside the block; a [number] at the end of a note is added to the block total" : "children are blocks placed by the layout in order; their children are notes inside the block; a [number] at the end of a note is added to the block total");
     if (m.balance) head.push(`left total ${formatKpi(m.balance.left)}, right total ${formatKpi(m.balance.right)}${m.unbalanced ? " (they differ)" : ""}`);
     if (m.empty.length) findings.push({ line: L(tool.start), level: "warning", message: `the layout has ${m.empty.length} empty block(s)` });
     data.layout = m.layoutName;

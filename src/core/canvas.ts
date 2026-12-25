@@ -51,8 +51,43 @@ export function layoutName(content: string): string | null {
 
 export interface CanvasBlock {
 	node: OutlineNode;
+	text: string;
 	slot: Slot;
 	total: number | null;
+}
+
+export interface BlockSpec {
+	row: number;
+	rowEnd: number;
+	start: number;
+	end: number;
+}
+
+const RANGE = '(\\d{1,2})(?:\\s*[-–〜~]\\s*(\\d{1,2}))?';
+const SPEC_RE = new RegExp(`\\s*[[［]\\s*${RANGE}\\s*[,，、]\\s*${RANGE}\\s*[\\]］]\\s*$`);
+
+export function parseBlock(content: string): { text: string; spec: BlockSpec | null } {
+	const text = displayText(content);
+	const m = SPEC_RE.exec(text);
+	if (!m) return { text, spec: null };
+	const r1 = Number(m[1]), r2 = m[2] ? Number(m[2]) : r1, c1 = Number(m[3]), c2 = m[4] ? Number(m[4]) : c1;
+	if (Math.min(r1, r2, c1, c2) < 1) return { text, spec: null };
+	return {
+		text: text.slice(0, m.index).trim(),
+		spec: { row: Math.min(r1, r2), rowEnd: Math.max(r1, r2), start: Math.min(c1, c2), end: Math.max(c1, c2) },
+	};
+}
+
+export function withSlot(content: string, slot: Slot): string {
+	const m = SPEC_RE.exec(content);
+	const base = (m ? content.slice(0, m.index) : content).trimEnd();
+	return formatBlock(base, slot);
+}
+
+const range = (a: number, b: number) => (a === b ? `${a}` : `${a}-${b}`);
+
+export function formatBlock(text: string, slot: Slot): string {
+	return `${text} [${range(slot.row + 1, slot.row + slot.rowSpan)}, ${range(slot.col + 1, slot.col + slot.colSpan)}]`;
 }
 
 export interface CanvasModel {
@@ -60,7 +95,9 @@ export interface CanvasModel {
 	layoutName: string | null;
 	known: boolean;
 	layout: CanvasLayout;
+	free: boolean;
 	blocks: CanvasBlock[];
+	overlap: OutlineNode[];
 	extra: OutlineNode[];
 	empty: Slot[];
 	balance: { left: number; right: number } | null;
@@ -79,21 +116,66 @@ export function canvasModel(tool: Tool): CanvasModel {
 	const blocksIn = kids.filter((k) => k !== layoutLine);
 	const columns = name ? columnsOf(name) : null;
 	const known = name == null || name === '' || name in LAYOUTS || !!columns;
-	const base = name && LAYOUTS[name] ? LAYOUTS[name] : gridLayout(blocksIn.length, columns ?? undefined);
-	const blocks: CanvasBlock[] = blocksIn.slice(0, base.slots.length).map((node, i) => ({ node, slot: base.slots[i], total: blockTotal(node) }));
-	const extra = blocksIn.slice(base.slots.length);
-	const extraSlots = extra.map((_, i) => s(0, base.rows + i, base.cols, 1));
-	extra.forEach((node, i) => blocks.push({ node, slot: extraSlots[i], total: blockTotal(node) }));
-	const layout: CanvasLayout = { ...base, rows: base.rows + extra.length, slots: [...base.slots, ...extraSlots] };
-	const empty = base.slots.slice(blocksIn.length);
+	const preset = name ? LAYOUTS[name] : undefined;
+	const parsed = blocksIn.map((node) => ({ node, ...parseBlock(node.content) }));
+	let blocks: CanvasBlock[], extra: OutlineNode[] = [], empty: Slot[] = [], layout: CanvasLayout;
+	const overlap: OutlineNode[] = [];
+	if (preset) {
+		blocks = parsed.slice(0, preset.slots.length).map((p, i) => ({ node: p.node, text: p.text, slot: preset.slots[i], total: blockTotal(p.node) }));
+		extra = blocksIn.slice(preset.slots.length);
+		const extraSlots = extra.map((_, i) => s(0, preset.rows + i, preset.cols, 1));
+		parsed.slice(preset.slots.length).forEach((p, i) => blocks.push({ node: p.node, text: p.text, slot: extraSlots[i], total: blockTotal(p.node) }));
+		layout = { ...preset, rows: preset.rows + extra.length, slots: [...preset.slots, ...extraSlots] };
+		empty = preset.slots.slice(blocksIn.length);
+	} else {
+		const auto = gridLayout(blocksIn.length).cols;
+		const cols = columns ?? Math.max(auto, ...parsed.map((p) => p.spec?.end ?? 0));
+		const taken = new Set<string>();
+		const free = (row: number, col: number) => !taken.has(`${row}:${col}`);
+		let r = 0, c = 0;
+		blocks = parsed.map((p) => {
+			let slot: Slot;
+			if (p.spec) {
+				const start = Math.min(p.spec.start, cols) - 1;
+				const end = Math.max(start, Math.min(p.spec.end, cols) - 1);
+				slot = s(start, p.spec.row - 1, end - start + 1, p.spec.rowEnd - p.spec.row + 1);
+			} else {
+				while (!free(r, c)) {
+					c++;
+					if (c >= cols) {
+						r++;
+						c = 0;
+					}
+				}
+				slot = s(c, r, 1, 1);
+			}
+			let clash = false;
+			for (let y = slot.row; y < slot.row + slot.rowSpan; y++) {
+				for (let x = slot.col; x < slot.col + slot.colSpan; x++) {
+					if (!free(y, x)) clash = true;
+					taken.add(`${y}:${x}`);
+				}
+			}
+			if (clash) overlap.push(p.node);
+			r = slot.row;
+			c = slot.col + slot.colSpan;
+			if (c >= cols) {
+				r++;
+				c = 0;
+			}
+			return { node: p.node, text: p.text, slot, total: blockTotal(p.node) };
+		});
+		const rows = Math.max(1, ...blocks.map((b) => b.slot.row + b.slot.rowSpan));
+		layout = { cols, rows, slots: blocks.map((b) => b.slot) };
+	}
 	let balance: CanvasModel['balance'] = null;
-	if (base.balance) {
+	if (preset?.balance) {
 		const sum = (idx: number[]) => idx.map((i) => blocks[i]?.total).reduce<number | null>((a, t) => (t == null ? a : (a ?? 0) + t), null);
-		const left = sum(base.balance[0]), right = sum(base.balance[1]);
+		const left = sum(preset.balance[0]), right = sum(preset.balance[1]);
 		if (left != null && right != null) balance = { left, right };
 	}
 	const unbalanced = !!balance && Math.abs(balance.left - balance.right) > TOLERANCE * Math.max(Math.abs(balance.left), Math.abs(balance.right));
-	return { layoutLine, layoutName: name, known, layout, blocks, extra, empty, balance, unbalanced };
+	return { layoutLine, layoutName: name, known, layout, free: !preset, blocks, overlap, extra, empty, balance, unbalanced };
 }
 
 export function blockOf(tool: Tool, node: OutlineNode): OutlineNode | null {

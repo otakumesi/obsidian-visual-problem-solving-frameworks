@@ -169,7 +169,9 @@ function describeTree(tool: Tool): Pick<DiagramReport, 'outline' | 'data' | 'fin
 		const where = (sl: { col: number; row: number; colSpan: number; rowSpan: number }) =>
 			`column ${sl.col + 1}${sl.colSpan > 1 ? `–${sl.col + sl.colSpan}` : ''}, row ${sl.row + 1}${sl.rowSpan > 1 ? `–${sl.row + sl.rowSpan}` : ''}`;
 		head.push(`layout: ${m.layoutName ?? 'none, a plain grid'}${m.known ? '' : ' (unknown, drawn as a plain grid)'}; ${m.layout.cols} columns`);
-		head.push('children are blocks placed by the layout in order; their children are notes inside the block; a [number] at the end of a note is added to the block total');
+		head.push(m.free
+			? 'children are blocks; a block ending in [row, column] sits there (each a number or a range, such as [1-2, 2-3]), the others fill the next free cell; their children are notes inside the block; a [number] at the end of a note is added to the block total'
+			: 'children are blocks placed by the layout in order; their children are notes inside the block; a [number] at the end of a note is added to the block total');
 		if (m.balance) head.push(`left total ${formatKpi(m.balance.left)}, right total ${formatKpi(m.balance.right)}${m.unbalanced ? ' (they differ)' : ''}`);
 		if (m.empty.length) findings.push({ line: L(tool.start), level: 'warning', message: `the layout has ${m.empty.length} empty block(s)` });
 		data.layout = m.layoutName;

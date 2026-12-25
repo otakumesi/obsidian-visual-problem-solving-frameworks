@@ -18,7 +18,7 @@ import {
 	positioningModel, parsePosition, formatPosition, axisLabel, fraction, valueAt, pointOf, type PositioningModel,
 } from './core/positioning.ts';
 import { formatKpi, kpiModel, kpiValueText, parseKpi, type KpiItem } from './core/kpi.ts';
-import { blockOf, canvasModel, columnsOf } from './core/canvas.ts';
+import { blockOf, canvasModel, columnsOf, withSlot, type CanvasModel, type Slot } from './core/canvas.ts';
 import { buildProblems } from './core/problems.ts';
 
 function markDrop(it: { el: HTMLElement } | null, on: boolean) {
@@ -361,6 +361,7 @@ export class Diagram {
 		this.canvas.appendChild(this.svg);
 		this.venn = null;
 		this.plot = null;
+		this.board = null;
 
 		const fam = familyOf(tool.kind);
 		if (tool.kind === 'fishbone') this.buildFishbone(tool);
@@ -588,7 +589,7 @@ export class Diagram {
 		};
 		add(tool.root, this.makeNodeEl(displayText(tool.root.content), true));
 		const blocks = m.blocks.map((b) => {
-			const title = add(b.node, this.makeNodeEl(displayText(b.node.content), false));
+			const title = add(b.node, this.makeNodeEl(b.text, false));
 			title.addClass('op-canvas-title');
 			if (b.total != null) title.createDiv({ cls: 'op-kpi-value', text: `= ${formatKpi(b.total)}` });
 			const items = flatten(b.node).filter((d) => d !== b.node).map((d) => {
@@ -652,10 +653,11 @@ export class Diagram {
 		const rowY = (row: number) => top + rowH.slice(0, row).reduce((a, h) => a + h + GAP, 0);
 		const rect = (x: number, y: number, w: number, h: number, cls: string) =>
 			this.shape('rect', { x, y, width: w, height: h, rx: 6 }, cls);
+		const rects = new Map<OutlineNode, SVGElement>();
 		blocks.forEach((bl, i) => {
 			const { col, row, colSpan, rowSpan } = bl.b.slot;
 			const bx = PAD + col * (unit + GAP), by = rowY(row);
-			rect(bx, by, widthOf(colSpan), spanH(row, rowSpan), 'op-canvas-block');
+			rects.set(bl.b.node, rect(bx, by, widthOf(colSpan), spanH(row, rowSpan), 'op-canvas-block'));
 			const t = item(bl.b.node);
 			t.x = bx + IPAD;
 			t.y = by + IPAD;
@@ -665,8 +667,151 @@ export class Diagram {
 			}
 		});
 		for (const sl of m.empty) rect(PAD + sl.col * (unit + GAP), rowY(sl.row), widthOf(sl.colSpan), spanH(sl.row, sl.rowSpan), 'op-canvas-block').classList.add('is-empty');
+		const board = { m, unit, gap: GAP, pad: PAD, top, rowH: rowH.slice(), minH: MIN_H, rects };
+		this.board = board;
+		if (m.free) {
+			for (const bl of blocks) {
+				const r = this.slotRect(bl.b.slot);
+				for (const side of ['left', 'right', 'bottom'] as const) {
+					const h = this.canvas.createDiv({ cls: `op-canvas-handle is-${side}` });
+					const vertical = side !== 'bottom';
+					h.style.left = `${side === 'right' ? r.x + r.w - 4 : side === 'left' ? r.x - 4 : r.x + 8}px`;
+					h.style.top = `${side === 'bottom' ? r.y + r.h - 4 : r.y + 8}px`;
+					h.style.width = `${vertical ? 8 : Math.max(8, r.w - 16)}px`;
+					h.style.height = `${vertical ? Math.max(8, r.h - 16) : 8}px`;
+					h.addEventListener('pointerdown', (e) => this.resizeBlock(e, bl.b.node, side));
+				}
+			}
+		}
 		const { maxX, maxY } = this.placeAll(PAD);
 		this.setSize(Math.max(maxX, PAD + widthOf(cols) + PAD), Math.max(maxY, rowY(rows) - GAP + PAD));
+	}
+
+	private board: {
+		m: CanvasModel; unit: number; gap: number; pad: number; top: number; rowH: number[]; minH: number;
+		rects: Map<OutlineNode, SVGElement>;
+	} | null = null;
+
+	private rowTop(row: number): number {
+		const b = this.board!;
+		let y = b.top;
+		for (let r = 0; r < row; r++) y += (b.rowH[r] ?? b.minH) + b.gap;
+		return y;
+	}
+
+	private slotRect(sl: Slot): { x: number; y: number; w: number; h: number } {
+		const b = this.board!;
+		const x = b.pad + sl.col * (b.unit + b.gap);
+		const y = this.rowTop(sl.row);
+		return { x, y, w: sl.colSpan * b.unit + (sl.colSpan - 1) * b.gap, h: this.rowTop(sl.row + sl.rowSpan) - b.gap - y };
+	}
+
+	private cellAt(p: { x: number; y: number }): { row: number; col: number } {
+		const b = this.board!;
+		const col = Math.max(0, Math.min(b.m.layout.cols - 1, Math.floor((p.x - b.pad) / (b.unit + b.gap))));
+		let row = 0;
+		while (row < b.m.layout.rows && p.y >= this.rowTop(row + 1)) row++;
+		return { row: Math.max(0, row), col };
+	}
+
+	private placeBlock(node: OutlineNode, slot: Slot) {
+		const b = this.board;
+		if (!b) return;
+		const targets = b.m.blocks.map((bl) => ({ line: bl.node.line, expected: this.lines[bl.node.line], slot: bl.node === node ? slot : bl.slot }));
+		this.host.apply((lines) => {
+			let out = lines;
+			for (const tg of targets) out = setContent(out, tg.line, tg.expected, withSlot(parseLine(tg.expected).content, tg.slot));
+			return { lines: out, select: node.line };
+		});
+	}
+
+	private showTarget(sl: Slot | null) {
+		this.svg.querySelector('.op-canvas-target')?.remove();
+		if (!sl) return;
+		const r = this.slotRect(sl);
+		this.shape('rect', { x: r.x, y: r.y, width: r.w, height: Math.max(r.h, 24), rx: 6 }, 'op-canvas-target');
+	}
+
+	private resizeBlock(e: PointerEvent, node: OutlineNode, side: 'left' | 'right' | 'bottom') {
+		const b = this.board;
+		const bl = b?.m.blocks.find((x) => x.node === node);
+		if (!b || !bl || this.editing || e.button !== 0) return;
+		e.preventDefault();
+		e.stopPropagation();
+		const orig = bl.slot;
+		let next: Slot = orig;
+		const toCanvas = (cx: number, cy: number) => {
+			const r = this.canvas.getBoundingClientRect();
+			return { x: (cx - r.left) / this.scale, y: (cy - r.top) / this.scale };
+		};
+		const onMove = (ev: PointerEvent) => {
+			const p = toCanvas(ev.clientX, ev.clientY);
+			const cell = this.cellAt(p);
+			const right = orig.col + orig.colSpan - 1, bottom = orig.row + orig.rowSpan - 1;
+			if (side === 'right') next = { ...orig, colSpan: Math.max(orig.col, cell.col) - orig.col + 1 };
+			else if (side === 'left') next = { ...orig, col: Math.min(cell.col, right), colSpan: right - Math.min(cell.col, right) + 1 };
+			else next = { ...orig, rowSpan: Math.max(orig.row, Math.min(cell.row, bottom + 1)) - orig.row + 1 };
+			this.showTarget(next);
+		};
+		const end = (commit: boolean) => {
+			window.removeEventListener('pointermove', onMove);
+			window.removeEventListener('pointerup', onUp);
+			window.removeEventListener('pointercancel', onCancel);
+			this.showTarget(null);
+			if (commit && (next.col !== orig.col || next.colSpan !== orig.colSpan || next.rowSpan !== orig.rowSpan)) this.placeBlock(node, next);
+		};
+		const onUp = () => end(true);
+		const onCancel = () => end(false);
+		window.addEventListener('pointermove', onMove);
+		window.addEventListener('pointerup', onUp);
+		window.addEventListener('pointercancel', onCancel);
+	}
+
+	private dragBlock(e: PointerEvent, it: Item) {
+		const b = this.board;
+		const bl = b?.m.blocks.find((x) => x.node === it.node);
+		if (!b || !bl) return;
+		e.stopPropagation();
+		const startX = e.clientX, startY = e.clientY;
+		const toCanvas = (cx: number, cy: number) => {
+			const r = this.canvas.getBoundingClientRect();
+			return { x: (cx - r.left) / this.scale, y: (cy - r.top) / this.scale };
+		};
+		const grab = this.cellAt(toCanvas(startX, startY));
+		const dc = Math.max(0, grab.col - bl.slot.col), dr = Math.max(0, grab.row - bl.slot.row);
+		let dragging = false;
+		let next: Slot | null = null;
+		const onMove = (ev: PointerEvent) => {
+			if (!dragging && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 6) return;
+			if (!dragging) {
+				dragging = true;
+				this.actionsEl.hide();
+				it.el.addClass('is-drag-source');
+			}
+			const cell = this.cellAt(toCanvas(ev.clientX, ev.clientY));
+			const cols = b.m.layout.cols;
+			const col = Math.max(0, Math.min(cols - bl.slot.colSpan, cell.col - dc));
+			next = { ...bl.slot, col, row: Math.max(0, cell.row - dr) };
+			this.showTarget(next);
+		};
+		const end = (commit: boolean) => {
+			window.removeEventListener('pointermove', onMove);
+			window.removeEventListener('pointerup', onUp);
+			window.removeEventListener('pointercancel', onCancel);
+			it.el.removeClass('is-drag-source');
+			this.showTarget(null);
+			if (!dragging) {
+				if (commit) this.tapItem(it);
+				return;
+			}
+			if (commit && next && (next.col !== bl.slot.col || next.row !== bl.slot.row)) this.placeBlock(it.node!, next);
+			else this.updateActions();
+		};
+		const onUp = () => end(true);
+		const onCancel = () => end(false);
+		window.addEventListener('pointermove', onMove);
+		window.addEventListener('pointerup', onUp);
+		window.addEventListener('pointercancel', onCancel);
 	}
 
 	private buildStages(tool: Tool) {
@@ -2155,6 +2300,10 @@ export class Diagram {
 		if (this.editing || e.button !== 0) return;
 		if (this.family === 'positioning' && this.canMove(it)) {
 			this.dragPoint(e, it);
+			return;
+		}
+		if (this.tool?.kind === 'canvas' && this.board?.m.free && e.pointerType === 'mouse' && it.node?.parent === this.tool.root) {
+			this.dragBlock(e, it);
 			return;
 		}
 		e.stopPropagation();

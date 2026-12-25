@@ -12,6 +12,7 @@ export function buildProblems(tool: Tool): Problem[] {
 		return [
 			...(m.layoutLine && !m.known ? [{ line: m.layoutLine.line, kind: 'unknownLayout' as const }] : []),
 			...m.extra.map((n) => ({ line: n.line, kind: 'extraBlock' as const })),
+			...m.overlap.map((n) => ({ line: n.line, kind: 'overlapBlock' as const })),
 			...(m.unbalanced ? [{ line: tool.root.line, kind: 'unbalanced' as const }] : []),
 		].sort((a, b) => a.line - b.line);
 	}

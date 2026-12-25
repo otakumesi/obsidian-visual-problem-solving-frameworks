@@ -121,6 +121,15 @@ let text = `- 売上が落ちた理由 #diagram/issue-tree
 		- 資本金 [300]
 		- 利益剰余金 [200]
 
+- 新しい事業 #diagram/canvas
+	- layout: 3 columns
+	- 課題 [1, 1-2]
+		- 手作業が多い
+	- 顧客
+		- 経理の担当者
+	- 解決策 [2, 1-3]
+		- 請求書を自動で読む
+
 - ふりかえり #diagram/canvas
 	- layout: kpt
 	- Keep
