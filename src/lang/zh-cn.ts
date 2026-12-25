@@ -33,6 +33,7 @@ export const zhCN: Strings = {
 	kpiNeeded: (v: string) => `需要 ${v}`,
 	fromNote: (path) => `来自 ${path.replace(/\.md$/, '')}。点击打开该笔记`,
 	backToBullets: '返回列表',
+	bulletsShort: '列表',
 	showBullets: '以列表显示',
 	showDiagram: '以图显示',
 	confirmDeleteMany: (name, n) => `“${name}”出现在 ${n} 处。要全部删除吗？（下级项目和评论也会一并删除）`,

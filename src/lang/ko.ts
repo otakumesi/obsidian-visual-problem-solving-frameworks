@@ -33,6 +33,7 @@ export const ko: Strings = {
 	kpiNeeded: (v: string) => `필요 ${v}`,
 	fromNote: (path) => `출처: ${path.replace(/\.md$/, '')}. 클릭하면 이 노트를 엽니다`,
 	backToBullets: '목록으로 돌아가기',
+	bulletsShort: '목록',
 	showBullets: '목록으로 보기',
 	showDiagram: '다이어그램으로 보기',
 	confirmDeleteMany: (name, n) => `"${name}" 항목이 ${n}곳에 있습니다. 모두 삭제할까요? (하위 항목과 댓글도 함께 삭제됩니다)`,

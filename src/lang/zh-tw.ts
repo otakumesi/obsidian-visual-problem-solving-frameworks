@@ -33,6 +33,7 @@ export const zhTW: Strings = {
 	kpiNeeded: (v: string) => `需要 ${v}`,
 	fromNote: (path) => `來自 ${path.replace(/\.md$/, '')}。點選即可開啟該筆記`,
 	backToBullets: '返回清單',
+	bulletsShort: '清單',
 	showBullets: '以清單顯示',
 	showDiagram: '以圖顯示',
 	confirmDeleteMany: (name, n) => `「${name}」出現在 ${n} 處。要全部刪除嗎？（下層項目和留言也會一併刪除）`,
