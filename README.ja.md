@@ -2,7 +2,7 @@
 
 [English](README.md) | 日本語
 
-箇条書きに `#diagram/issue-tree` のようなタグを付けると、ノートの中でそのまま図になる Obsidian プラグイン。Issue tree・Fishbone（特性要因図）・Funnel（漏斗）・Concentric circles（同心円）・Cycle（循環図）・Concept map（因果ループ図にもなる）・2×2 matrix・Venn diagram（ベン図）・Positioning map（ポジショニングマップ）を描ける。
+箇条書きに `#diagram/issue-tree` のようなタグを付けると、ノートの中でそのまま図になる Obsidian プラグイン。Issue tree・Fishbone（特性要因図）・Funnel（漏斗）・Concentric circles（同心円）・Cycle（循環図）・Chevron process（矢羽根の図）・Concept map（因果ループ図にもなる）・2×2 matrix・Venn diagram（ベン図）・Positioning map（ポジショニングマップ）を描ける。
 
 図の項目はクリックやキー操作で編集でき、編集すると元の箇条書きが書き換わる。ノートに保存されるのは箇条書きだけで、図はそれを描画したもの。プラグインを外しても、ノートはふつうの箇条書きとして読める。
 
@@ -142,6 +142,14 @@
   - 評価
   - 改善
 
+- バリューチェーン #diagram/chevron   ← 矢羽根の図。子が段階で、左から右へ並ぶ
+  - 購買物流
+    - 仕入れ先が多い         ← 孫は、段階の下に並べる
+  - 製造
+  - 出荷物流
+  - 販売・マーケティング
+  - サービス
+
 - #diagram/concept-map              ← 1行に1本の線
   - 光合成 - (作る) -> 酸素
   - 呼吸 - (使う) -> 酸素         ← 同じ名前は同じ概念。酸素には親が2つある
@@ -192,7 +200,7 @@
 
 入れ子にしなくても書ける。入れ子にすると、下の行では線の始点の概念を省略できる（親の概念が始点になる）：`- 水` の下に `- (含む) -> 酸素` か `-> 酸素`、ラベルなしの線なら `- 酸素` だけ。矢印は `→ ← ↔ —` でもよく、括弧は全角の `（ ）` でもよい。図の側で追加した行は、どのキーボードでも打ちやすい `-`、`->`、`( )` で書かれる。
 
-挿入メニューには、5 Whys のテンプレート（「なぜ？」ごとに1段深くなる Issue tree）、因果ループ図のテンプレート、OODA loop（観察・状況判断・意思決定・行動の循環図）、Blank 2×2 matrix（名前のない4つの象限）、Eisenhower matrix・Impact–effort matrix・SWOT analysis もある。ベン図には、2つの集合と重なりのテンプレート、3つの集合のテンプレート、3C analysis（顧客・競合・自社。`顧客 && 自社` が、顧客が求めていて競合にはない強み）がある。ポジショニングマップには、空のテンプレートと、Stakeholder map（関心と影響力）・Risk map（起こりやすさと影響。1〜5）・Growth–share matrix（PPM。相対シェアと市場成長率で置き、売上を円の大きさにする。四隅は花形・問題児・金のなる木・負け犬）がある。
+挿入メニューには、5 Whys のテンプレート（「なぜ？」ごとに1段深くなる Issue tree）、因果ループ図のテンプレート、OODA loop（観察・状況判断・意思決定・行動の循環図）、AARRR funnel、Golden circle（なぜ・どうやって・何を の同心円）、矢羽根の図の Value chain・Customer journey stages・Design thinking、Blank 2×2 matrix（名前のない4つの象限）、Eisenhower matrix・Impact–effort matrix・SWOT analysis・Ansoff matrix もある。ベン図には、2つの集合と重なりのテンプレート、3つの集合のテンプレート、3C analysis（顧客・競合・自社。`顧客 && 自社` が、顧客が求めていて競合にはない強み）がある。ポジショニングマップには、空のテンプレートと、Stakeholder map（関心と影響力）・Risk map（起こりやすさと影響。1〜5）・Growth–share matrix（PPM。相対シェアと市場成長率で置き、売上を円の大きさにする。四隅は花形・問題児・金のなる木・負け犬）がある。
 
 - 設定に書いた言葉で始まる項目は、図に表示しない。他の人やツールが付けたコメントなど、箇条書きには残したいが図には不要な行に使う（たとえば `💬` で始まる項目）。箇条書きには残り、項目を移動すると一緒に移動する
 - 行末の `^abc123`（ブロックID）は、編集しても保持される
@@ -224,7 +232,7 @@
 
 ## 図での操作
 
-| 操作 | ツリー型の図（Issue tree・Fishbone・Funnel・Concentric circles・Cycle） | Concept map |
+| 操作 | ツリー型の図（Issue tree・Fishbone・Funnel・Concentric circles・Cycle・Chevron process） | Concept map |
 |---|---|---|
 | クリック | 選択（サイドペインでは、エディタのカーソルも移動する） | 同じ |
 | Tab / Enter | 子を追加 / 兄弟を追加 | その概念から線を追加 / 次の行を追加 |

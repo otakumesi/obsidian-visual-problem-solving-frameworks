@@ -407,7 +407,7 @@ test('fishbone is a tree kind, and 5 Whys is an issue tree template one level de
 	assert.equal(five.kind, 'issue-tree');
 	assert.deepEqual(templateLines(five, '').map((l) => l.match(/^\t*/)![0].length), [0, 1, 2, 3, 4, 5]);
 	assert.deepEqual(parts().map((p) => p.id),
-		['issue-tree', 'five-whys', 'argument-map', 'concept-map', 'causal-loop', 'fishbone', 'funnel', 'circles', 'cycle', 'ooda', 'matrix', 'eisenhower', 'impact-effort', 'swot', 'venn', 'venn-3', 'three-cs', 'positioning', 'stakeholder-map', 'risk-map', 'ppm']);
+		['issue-tree', 'five-whys', 'argument-map', 'concept-map', 'causal-loop', 'fishbone', 'funnel', 'aarrr', 'circles', 'golden-circle', 'cycle', 'ooda', 'chevron', 'value-chain', 'customer-journey', 'design-thinking', 'matrix', 'eisenhower', 'impact-effort', 'swot', 'ansoff', 'venn', 'venn-3', 'three-cs', 'positioning', 'stakeholder-map', 'risk-map', 'ppm']);
 });
 
 test('argument map: reads (+) and (-) and lists objections to the claim without a rebuttal, never the rebuttals', () => {
@@ -530,4 +530,12 @@ test('positioning map: positions are written back with the text kept, and dragge
 	assert.equal(valueAt(0.73, { from: 0, to: 10 }), 7);
 	assert.equal(valueAt(0.25, { from: 1, to: 5 }), 2);
 	assert.equal(valueAt(0.33, { from: 2, to: 0 }), 1.4);
+});
+
+test('chevron process is a tree kind: children are stages and grandchildren their items', async () => {
+	const { tools } = findTools(['- Value chain #diagram/chevron', '\t- Operations', '\t\t- Own factory', '\t- Service']);
+	assert.equal(familyOf(tools[0].kind), 'tree');
+	assert.deepEqual(tools[0].root.children.map((c) => [c.content, c.children.length]), [['Operations', 1], ['Service', 0]]);
+	const { parts } = await import('../src/parts.ts');
+	assert.deepEqual(parts().filter((p) => p.kind === 'chevron').map((p) => p.id), ['chevron', 'value-chain', 'customer-journey', 'design-thinking']);
 });

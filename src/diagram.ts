@@ -323,6 +323,7 @@ export class Diagram {
 		const fam = familyOf(tool.kind);
 		if (tool.kind === 'fishbone') this.buildFishbone(tool);
 		else if (tool.kind === 'funnel') this.buildFunnel(tool);
+		else if (tool.kind === 'chevron') this.buildChevron(tool);
 		else if (tool.kind === 'circles') this.buildCircles(tool);
 		else if (tool.kind === 'cycle') this.buildCycle(tool);
 		else if (fam === 'tree') this.buildTree(tool);
@@ -471,6 +472,44 @@ export class Diagram {
 		});
 		const { maxX, maxY } = this.placeAll(PAD);
 		this.setSize(Math.max(maxX, cx + W / 2 + PAD), Math.max(maxY, y + PAD));
+	}
+
+	private buildChevron(tool: Tool) {
+		const PAD = 16, PADX = 12, PADY = 10, GAP = 4, ITEM_GAP = 4, INDENT = 12, MIN_W = 96, MIN_H = 44;
+		const byNode = this.treeItems(tool, (n) => (n.depth === 1 ? 'op-chevron-step' : n.depth >= 2 ? 'op-side-item' : null));
+		const head = byNode.get(tool.root)!;
+		head.x = PAD;
+		head.y = PAD;
+		const steps = tool.root.children;
+		const top = PAD + head.h + 14;
+		const H = Math.max(MIN_H, ...steps.map((st) => byNode.get(st)!.h + 2 * PADY));
+		const tip = Math.round(H * 0.3);
+		const n = Math.max(steps.length, 1);
+		let x = PAD, maxY = top + H;
+		steps.forEach((st, i) => {
+			const it = byNode.get(st)!;
+			const subs = flatten(st).filter((d) => d !== st);
+			const itemsW = Math.max(0, ...subs.map((d) => byNode.get(d)!.w + (d.depth - 2) * INDENT));
+			const w = Math.max(MIN_W, it.w + tip + 2 * PADX, itemsW);
+			const notch = i === 0 ? `${x},${top + H}` : `${x},${top + H} ${x + tip},${top + H / 2}`;
+			this.shape('polygon', {
+				points: `${x},${top} ${x + w},${top} ${x + w + tip},${top + H / 2} ${x + w},${top + H} ${notch}`,
+			}, 'op-chevron').style.setProperty('--op-band', String(0.15 + 0.45 * (i / n)));
+			const bodyLeft = i === 0 ? x : x + tip;
+			it.x = bodyLeft + (x + w - bodyLeft - it.w) / 2;
+			it.y = top + (H - it.h) / 2;
+			let y = top + H + 10;
+			for (const d of subs) {
+				const di = byNode.get(d)!;
+				di.x = x + (i === 0 ? 0 : tip / 2) + (d.depth - 2) * INDENT;
+				di.y = y;
+				y += di.h + ITEM_GAP;
+			}
+			maxY = Math.max(maxY, y);
+			x += w + GAP;
+		});
+		const { maxX, maxY: placedY } = this.placeAll(PAD);
+		this.setSize(Math.max(maxX, x + tip + PAD), Math.max(placedY, maxY + PAD));
 	}
 
 	private buildCircles(tool: Tool) {

@@ -139,6 +139,9 @@ function describeTree(tool: Tool): Pick<DiagramReport, 'outline' | 'data' | 'fin
 	} else if (tool.kind === 'cycle') {
 		head.push('the root sits in the middle; children are steps clockwise from the top, the last leads back to the first; their children are notes');
 		tag = (_, i) => `step ${i + 1}`;
+	} else if (tool.kind === 'chevron') {
+		head.push('children are stages as chevrons from left to right; their children are listed under the stage');
+		tag = (_, i) => `stage ${i + 1}`;
 	}
 	if (!kids.length) findings.push({ line: L(tool.start), level: 'warning', message: 'the diagram has no items under it yet' });
 	return { outline: [...head, ...outlineOf(kids, 1, tag)], data, findings };

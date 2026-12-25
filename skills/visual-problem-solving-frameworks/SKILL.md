@@ -1,6 +1,6 @@
 ---
 name: visual-problem-solving-frameworks
-description: Use while writing or revising notes in an Obsidian vault that has the Visual Problem-Solving Frameworks plugin, to add a small diagram where a structure would help the reader think, and whenever the user asks for, or a note already has, one of its diagrams. The plugin draws bullet lists tagged #diagram/<kind> (the prefix can be changed) as an issue tree, logic tree, 5 whys, argument map, fishbone (Ishikawa), funnel, concentric circles (circle of control), cycle (PDCA, OODA), concept map, causal loop diagram, 2×2 matrix (Eisenhower, impact–effort, SWOT), Venn diagram (3C analysis) or positioning map (stakeholder map, risk map, growth–share matrix / PPM). Also use it to read, summarize, critique, fix or extend such a diagram, even if the user doesn't name the plugin.
+description: Use while writing or revising notes in an Obsidian vault that has the Visual Problem-Solving Frameworks plugin, to add a small diagram where a structure would help the reader think, and whenever the user asks for, or a note already has, one of its diagrams. The plugin draws bullet lists tagged #diagram/<kind> (the prefix can be changed) as an issue tree, logic tree, 5 whys, argument map, fishbone (Ishikawa), funnel (AARRR), concentric circles (circle of control, golden circle), cycle (PDCA, OODA), chevron process (value chain, customer journey stages, design thinking), concept map, causal loop diagram, 2×2 matrix (Eisenhower, impact–effort, SWOT, Ansoff), Venn diagram (3C analysis) or positioning map (stakeholder map, risk map, growth–share matrix / PPM). Also use it to read, summarize, critique, fix or extend such a diagram, even if the user doesn't name the plugin.
 ---
 
 # Visual Problem-Solving Frameworks
@@ -41,6 +41,7 @@ When you add one to a piece of writing:
 | Where do we lose people or items between stages? | `funnel` | stages from wide to narrow | Stages, top to bottom | Notes shown beside the stage |
 | What can I control, what can I influence, what can I only watch? | `circles` | concentric circles | Rings, from the innermost out | Items placed inside the ring |
 | What repeats, in what order? | `cycle` | steps around a circle, the root in the middle | Steps, clockwise from the top; the last leads back to the first | Notes outside the step |
+| What are the stages, in order, from start to finish? | `chevron` | chevrons in a row, left to right | Stages, in order | Items listed under the stage |
 | How do these things affect each other? Is there feedback? | `concept-map` | network of concepts | One link (or concept) per line | Optional: a line under a concept links from it |
 | How do these options sort on two criteria? | `matrix` | 2×2 grid | Optional axes, then exactly four quadrants | Items inside the quadrant |
 | What do these two or three things share, and what is only in one? | `venn` | two or three overlapping circles | Two or three sets, and overlaps written `A && B` | Items in that region |
@@ -48,7 +49,7 @@ When you add one to a piece of writing:
 
 `logic-tree` is another name for `issue-tree` and is drawn the same way; prefer `issue-tree` unless the note already uses `logic-tree`.
 
-Some frameworks are drawn through another kind: 5 whys and argument maps are issue trees, causal loop diagrams are concept maps, Eisenhower, impact–effort and SWOT are 2×2 matrices, a 3C analysis is a Venn diagram of customer, competitor and company, where the customer-and-company overlap is what customers want that competitors don't offer, an OODA loop is a cycle, and stakeholder maps, risk maps and the growth–share matrix (PPM) are positioning maps. Use a 2×2 matrix to sort items into four groups by judgment, and a positioning map when each item has a score on both axes.
+Some frameworks are drawn through another kind: 5 whys and argument maps are issue trees, causal loop diagrams are concept maps, Eisenhower, impact–effort and SWOT are 2×2 matrices, a 3C analysis is a Venn diagram of customer, competitor and company, where the customer-and-company overlap is what customers want that competitors don't offer, an OODA loop is a cycle, a value chain, customer journey stages and design thinking are chevron processes, AARRR is a funnel, the golden circle is concentric circles, the Ansoff matrix is a 2×2 matrix, and stakeholder maps, risk maps and the growth–share matrix (PPM) are positioning maps. Use a 2×2 matrix to sort items into four groups by judgment, and a positioning map when each item has a score on both axes.
 
 ## How to work
 
@@ -95,7 +96,11 @@ Each child of the root is one stage. Write each stage's count in square brackets
 
 ### Concentric circles and cycle
 
-For circles, the first child is the innermost ring (for example, what you control) and the last the outermost (what you can only watch). For a cycle, the children are the steps in order. Three to eight steps reads well. The OODA preset is Observe, Orient, Decide, Act.
+For circles, the first child is the innermost ring (for example, what you control) and the last the outermost (what you can only watch). For a cycle, the children are the steps in order. Three to eight steps reads well. The OODA preset is Observe, Orient, Decide, Act. Use a cycle only when the last step really leads back to the first; a sequence that ends is a chevron process.
+
+### Chevron process
+
+Each child of the root is one stage, drawn as a chevron from left to right; its children are listed under it. Keep stage names short (one to three words) and use three to seven stages, so the row fits on a phone. Presets: value chain (the primary activities: Inbound logistics, Operations, Outbound logistics, Marketing and sales, Service; write the strengths and costs of each under it), customer journey stages (Awareness, Consideration, Purchase, Use, Loyalty; touchpoints and feelings under each) and design thinking (Empathize, Define, Ideate, Prototype, Test).
 
 ### Concept map and causal loop diagram
 

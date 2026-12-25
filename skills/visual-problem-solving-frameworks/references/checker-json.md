@@ -8,7 +8,7 @@ With `--json` the checker prints an array with one object per file. Line numbers
 
 | Kind | `data` |
 |---|---|
-| issue-tree, logic-tree, fishbone, funnel, circles, cycle | `items`: the root's children as `{ line, text, children }`, nested |
+| issue-tree, logic-tree, fishbone, funnel, circles, cycle, chevron | `items`: the root's children as `{ line, text, children }`, nested |
 | issue-tree, logic-tree | also `unansweredObjections`: `{ line, text }` |
 | funnel | also `stages`: `{ line, text, keptFromPrevious }`, where `keptFromPrevious` is a fraction such as `0.21`, or `null` when there is no number to compare |
 | concept-map | `concepts`: `{ text, lines, isRoot }`; `links`: `{ from, to, label, dir, sign, line }`, where `dir` is `"forward"`, `"both"` or `"none"` (a `<-` link is turned around to point forward) and `sign` is `"+"`, `"-"` or `null`; `loops`: `{ name, polarity, concepts }`, where `polarity` is `"R"`, `"B"` or `null` |

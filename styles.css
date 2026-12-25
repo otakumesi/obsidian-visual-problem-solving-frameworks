@@ -104,13 +104,13 @@
 .op-problems.is-note { background: rgba(var(--color-red-rgb), 0.06); }
 .op-problems.is-note .op-problems-title { color: var(--color-red); }
 
-.op-funnel-band, .op-ring {
+.op-funnel-band, .op-ring, .op-chevron {
 	fill: var(--interactive-accent);
 	fill-opacity: var(--op-band, 0.2);
 	stroke: var(--interactive-accent);
 	stroke-opacity: 0.5;
 }
-.op-node.op-funnel-stage, .op-node.op-ring-title {
+.op-node.op-funnel-stage, .op-node.op-ring-title, .op-node.op-chevron-step {
 	background: transparent;
 	border-color: transparent;
 	font-weight: var(--font-semibold);

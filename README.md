@@ -2,7 +2,7 @@
 
 English | [日本語](README.ja.md)
 
-An Obsidian plugin that turns a bullet list into a diagram, right in your note. Add a tag such as `#diagram/issue-tree` to a bullet, and it becomes an issue tree, fishbone, funnel, concentric circles, cycle, concept map (which also makes causal loop diagrams), 2×2 matrix, Venn diagram or positioning map.
+An Obsidian plugin that turns a bullet list into a diagram, right in your note. Add a tag such as `#diagram/issue-tree` to a bullet, and it becomes an issue tree, fishbone, funnel, concentric circles, cycle, chevron process, concept map (which also makes causal loop diagrams), 2×2 matrix, Venn diagram or positioning map.
 
 You can edit a diagram by clicking and typing, and every edit is written back to the bullets. The bullets stay the source of truth: nothing else is saved in your note, so without the plugin it still reads as an ordinary list.
 
@@ -140,6 +140,14 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
   - Check
   - Act
 
+- Value chain #diagram/chevron     ← a chevron process: children are stages, left to right
+  - Inbound logistics
+    - Many suppliers         ← grandchildren are listed under the stage
+  - Operations
+  - Outbound logistics
+  - Marketing and sales
+  - Service
+
 - #diagram/concept-map              ← one link per line
   - Photosynthesis - (makes) -> Oxygen
   - Respiration - (uses) -> Oxygen    ← same name, same concept: Oxygen has two parents
@@ -190,7 +198,7 @@ A Venn overlap can also join the names with `∩` instead of `&&`, with a space 
 
 Concept map lines don't have to be nested, but nesting saves typing: a line under a concept can leave out the start of its link, which then starts from that concept: `- (contains) -> Oxygen` or `-> Oxygen` under `- Water`, or just `- Oxygen` for an unnamed link. You can also write arrows as `→ ← ↔ —` and brackets as full-width `（ ）`. Lines added from the diagram use `-`, `->` and `( )`, which are easy to type on any keyboard.
 
-The insert menu also has a 5 Whys template (an issue tree that goes one level deeper per "why?"), a causal loop template, an OODA loop (a cycle of observe, orient, decide and act), a blank 2×2 matrix (four unnamed quadrants) and presets: Eisenhower matrix, impact–effort matrix and SWOT analysis. For Venn diagrams there are two templates (two sets with their overlap, and three sets) and a 3C analysis preset: customer, competitor and company, where `Customer && Company` is what customers want that competitors don't offer. For positioning maps there is a blank template and three presets: stakeholder map (interest and power), risk map (likelihood and impact, from 1 to 5) and growth–share matrix (PPM: relative market share and market growth, with sales as the circle size, and Stars, Question marks, Cash cows and Dogs in the corners).
+The insert menu also has a 5 Whys template (an issue tree that goes one level deeper per "why?"), a causal loop template, an OODA loop (a cycle of observe, orient, decide and act), an AARRR funnel, a golden circle (why, how and what as concentric circles), chevron process presets (value chain, customer journey stages and design thinking), a blank 2×2 matrix (four unnamed quadrants) and presets: Eisenhower matrix, impact–effort matrix, SWOT analysis and Ansoff matrix. For Venn diagrams there are two templates (two sets with their overlap, and three sets) and a 3C analysis preset: customer, competitor and company, where `Customer && Company` is what customers want that competitors don't offer. For positioning maps there is a blank template and three presets: stakeholder map (interest and power), risk map (likelihood and impact, from 1 to 5) and growth–share matrix (PPM: relative market share and market growth, with sales as the circle size, and Stars, Question marks, Cash cows and Dogs in the corners).
 
 - Items starting with a word you list in the settings are not drawn. Use this for lines that belong in the bullets but not in the picture, such as comments from other people or tools (for example, items starting with `💬`). They stay in the bullets and move with the item they belong to
 - Block IDs at the end of a line (`^abc123`) survive edits
@@ -222,7 +230,7 @@ When you insert with `+` or a command, the framework appears as a diagram right 
 
 ## Working in a diagram
 
-| Action | Tree kinds (issue tree, fishbone, funnel, concentric circles, cycle) | Concept map |
+| Action | Tree kinds (issue tree, fishbone, funnel, concentric circles, cycle, chevron process) | Concept map |
 |---|---|---|
 | Click | Select (in the side pane, also moves the editor cursor) | Same |
 | Tab / Enter | Add a child / add a sibling | Add a link from the concept / add the next line |

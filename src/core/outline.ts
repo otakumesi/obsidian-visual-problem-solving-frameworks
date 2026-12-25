@@ -5,6 +5,7 @@ export const KINDS = {
 	'funnel': { family: 'tree', name: 'Funnel' },
 	'circles': { family: 'tree', name: 'Concentric circles' },
 	'cycle': { family: 'tree', name: 'Cycle' },
+	'chevron': { family: 'tree', name: 'Chevron process' },
 	'concept-map': { family: 'graph', name: 'Concept map' },
 	'matrix': { family: 'matrix', name: '2×2 matrix' },
 	'venn': { family: 'venn', name: 'Venn diagram' },
