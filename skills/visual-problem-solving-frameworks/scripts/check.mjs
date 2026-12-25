@@ -596,12 +596,13 @@ var LAYOUTS = {
   "balance-sheet": { cols: 2, rows: 2, slots: [s(0, 0, 1, 2), s(1, 0, 1, 1), s(1, 1, 1, 1)], balance: [[0], [1, 2]] },
   "kpt": { cols: 2, rows: 2, slots: [s(0, 0, 1, 1), s(0, 1, 1, 1), s(1, 0, 1, 2)] }
 };
-function gridLayout(n) {
-  const cols = n <= 3 ? Math.max(n, 1) : n === 4 ? 2 : 3;
+function gridLayout(n, fixed) {
+  const cols = fixed ?? (n <= 3 ? Math.max(n, 1) : n === 4 ? 2 : 3);
   const rows = Math.max(1, Math.ceil(n / cols));
   return { cols, rows, slots: Array.from({ length: n }, (_, i) => s(i % cols, Math.floor(i / cols), 1, 1)) };
 }
 var LAYOUT_RE = /^layout\s*[:：]\s*(.*)$/i;
+var COLUMNS_RE = /^([1-9])\s*(?:columns?|cols?|列)$/;
 var TOLERANCE2 = 5e-3;
 function layoutName(content) {
   const m = LAYOUT_RE.exec(displayText(content));
@@ -616,8 +617,9 @@ function canvasModel(tool) {
   const layoutLine = kids.find((k) => layoutName(k.content) != null) ?? null;
   const name = layoutLine ? layoutName(layoutLine.content) : null;
   const blocksIn = kids.filter((k) => k !== layoutLine);
-  const known = name == null || name === "" || name in LAYOUTS;
-  const base = name && LAYOUTS[name] ? LAYOUTS[name] : gridLayout(blocksIn.length);
+  const columns = name ? COLUMNS_RE.exec(name) : null;
+  const known = name == null || name === "" || name in LAYOUTS || !!columns;
+  const base = name && LAYOUTS[name] ? LAYOUTS[name] : gridLayout(blocksIn.length, columns ? Number(columns[1]) : void 0);
   const blocks = blocksIn.slice(0, base.slots.length).map((node, i) => ({ node, slot: base.slots[i], total: blockTotal(node) }));
   const extra = blocksIn.slice(base.slots.length);
   const extraSlots = extra.map((_, i) => s(0, base.rows + i, base.cols, 1));
@@ -799,7 +801,7 @@ var ja = {
     extraCorner: "\u56DB\u9685\u306E\u540D\u524D\u306F4\u3064\u307E\u3067\u3002\u70B9\u306B\u3059\u308B\u306A\u3089\u3001\u672B\u5C3E\u306B [x, y] \u3092\u66F8\u304F",
     outOfRange: "\u8EF8\u306E\u7BC4\u56F2\u306E\u5916\u306B\u3042\u308B\u3002\u56F3\u3067\u306F\u7AEF\u306B\u7F6E\u3044\u3066\u3044\u307E\u3059",
     kpiMismatch: "\u66F8\u3044\u305F\u6570\u304C\u3001\u5B50\u304B\u3089\u8A08\u7B97\u3057\u305F\u6570\u3068\u5408\u308F\u306A\u3044",
-    unknownLayout: "\u77E5\u3089\u306A\u3044\u30EC\u30A4\u30A2\u30A6\u30C8\u3002business-model\u30FBlean\u30FBbalance-sheet\u30FBkpt \u306E\u3069\u308C\u304B\u3092\u66F8\u304F\u3002\u4ECA\u306F\u67A0\u3092\u9806\u306B\u4E26\u3079\u3066\u3044\u307E\u3059",
+    unknownLayout: "\u77E5\u3089\u306A\u3044\u30EC\u30A4\u30A2\u30A6\u30C8\u3002business-model\u30FBlean\u30FBbalance-sheet\u30FBkpt \u304B\u30012 columns \u306E\u3088\u3046\u306A\u5217\u306E\u6570\u3092\u66F8\u304F\u3002\u4ECA\u306F\u67A0\u3092\u9806\u306B\u4E26\u3079\u3066\u3044\u307E\u3059",
     extraBlock: "\u3053\u306E\u30EC\u30A4\u30A2\u30A6\u30C8\u306E\u67A0\u3088\u308A\u591A\u3044\u3002\u4E0B\u306B\u4E26\u3079\u3066\u3044\u307E\u3059",
     unbalanced: "\u5DE6\u53F3\u306E\u5408\u8A08\u304C\u5408\u308F\u306A\u3044\uFF08\u8CB8\u501F\u5BFE\u7167\u8868\u306A\u3089\u3001\u8CC7\u7523\u3068\u3001\u8CA0\u50B5\uFF0B\u7D14\u8CC7\u7523\uFF09"
   },
@@ -1022,7 +1024,7 @@ var en = {
     extraCorner: "a positioning map has up to four corner names. To make this a point, add [x, y] at the end",
     outOfRange: "this point is outside the axis range. It is drawn at the edge",
     kpiMismatch: "the number written here differs from the one computed from its children",
-    unknownLayout: "unknown layout. Write business-model, lean, balance-sheet or kpt. The blocks are drawn in a plain grid for now",
+    unknownLayout: "unknown layout. Write business-model, lean, balance-sheet, kpt, or a number of columns such as 2 columns. The blocks are drawn in a plain grid for now",
     extraBlock: "more blocks than this layout has. It is drawn below",
     unbalanced: "the two sides do not add up to the same total (on a balance sheet, assets and liabilities plus net assets)"
   },

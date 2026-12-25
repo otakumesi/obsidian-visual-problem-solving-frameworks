@@ -624,6 +624,11 @@ test('a canvas places blocks by its layout line, totals values and checks the ba
 		'- Y #diagram/canvas',
 		'\t- layout: mystery',
 		'\t- One',
+		'- Z #diagram/canvas',
+		'\t- layout: 2 columns',
+		'\t- A',
+		'\t- B',
+		'\t- C',
 	]);
 	const bs = canvasModel(tools[0]);
 	assert.equal(bs.layoutName, 'balance-sheet');
@@ -638,4 +643,9 @@ test('a canvas places blocks by its layout line, totals values and checks the ba
 	assert.equal(canvasModel(tools[2]).layout.rows, 3);
 	assert.deepEqual(buildProblems(tools[3]), [{ line: 21, kind: 'unknownLayout' }]);
 	assert.equal(blockOf(tools[0], nodeAtLine(tools[0].root, 3)!)!.content, 'Assets');
+	const two = canvasModel(tools[4]);
+	assert.equal(two.known, true);
+	assert.deepEqual(two.blocks.map((b) => [b.slot.col, b.slot.row]), [[0, 0], [1, 0], [0, 1]]);
+	assert.deepEqual(buildProblems(tools[4]), []);
+	assert.equal(canvasModel(findTools(['- W #diagram/canvas', '\t- layout: 3列', '\t- A']).tools[0]).layout.cols, 3);
 });

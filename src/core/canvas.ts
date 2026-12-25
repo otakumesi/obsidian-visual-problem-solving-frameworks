@@ -29,13 +29,14 @@ export const LAYOUTS: Record<string, CanvasLayout> = {
 	'kpt': { cols: 2, rows: 2, slots: [s(0, 0, 1, 1), s(0, 1, 1, 1), s(1, 0, 1, 2)] },
 };
 
-export function gridLayout(n: number): CanvasLayout {
-	const cols = n <= 3 ? Math.max(n, 1) : n === 4 ? 2 : 3;
+export function gridLayout(n: number, fixed?: number): CanvasLayout {
+	const cols = fixed ?? (n <= 3 ? Math.max(n, 1) : n === 4 ? 2 : 3);
 	const rows = Math.max(1, Math.ceil(n / cols));
 	return { cols, rows, slots: Array.from({ length: n }, (_, i) => s(i % cols, Math.floor(i / cols), 1, 1)) };
 }
 
 const LAYOUT_RE = /^layout\s*[:：]\s*(.*)$/i;
+const COLUMNS_RE = /^([1-9])\s*(?:columns?|cols?|列)$/;
 const TOLERANCE = 0.005;
 
 export function layoutName(content: string): string | null {
@@ -71,8 +72,9 @@ export function canvasModel(tool: Tool): CanvasModel {
 	const layoutLine = kids.find((k) => layoutName(k.content) != null) ?? null;
 	const name = layoutLine ? layoutName(layoutLine.content) : null;
 	const blocksIn = kids.filter((k) => k !== layoutLine);
-	const known = name == null || name === '' || name in LAYOUTS;
-	const base = name && LAYOUTS[name] ? LAYOUTS[name] : gridLayout(blocksIn.length);
+	const columns = name ? COLUMNS_RE.exec(name) : null;
+	const known = name == null || name === '' || name in LAYOUTS || !!columns;
+	const base = name && LAYOUTS[name] ? LAYOUTS[name] : gridLayout(blocksIn.length, columns ? Number(columns[1]) : undefined);
 	const blocks: CanvasBlock[] = blocksIn.slice(0, base.slots.length).map((node, i) => ({ node, slot: base.slots[i], total: blockTotal(node) }));
 	const extra = blocksIn.slice(base.slots.length);
 	const extraSlots = extra.map((_, i) => s(0, base.rows + i, base.cols, 1));
