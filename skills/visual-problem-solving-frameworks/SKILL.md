@@ -1,6 +1,6 @@
 ---
 name: visual-problem-solving-frameworks
-description: Use while writing or revising notes in an Obsidian vault that has the Visual Problem-Solving Frameworks plugin, to add a small diagram where a structure would help the reader think, and whenever the user asks for, or a note already has, one of its diagrams. The plugin draws bullet lists tagged #diagram/<kind> (the prefix can be changed) as an issue tree, logic tree, 5 whys, argument map, fishbone (Ishikawa), funnel (AARRR), concentric circles (circle of control, golden circle), cycle (PDCA, OODA), chevron process (customer journey stages, design thinking), concept map, causal loop diagram, 2×2 matrix (Eisenhower, impact–effort, SWOT, Ansoff), Venn diagram (3C analysis) or positioning map (stakeholder map, risk map, growth–share matrix / PPM). Also use it to read, summarize, critique, fix or extend such a diagram, even if the user doesn't name the plugin.
+description: Use while writing or revising notes in an Obsidian vault that has the Visual Problem-Solving Frameworks plugin, to add a small diagram where a structure would help the reader think, and whenever the user asks for, or a note already has, one of its diagrams. The plugin draws bullet lists tagged #diagram/<kind> (the prefix can be changed) as an issue tree, logic tree, 5 whys, argument map, fishbone (Ishikawa), funnel (AARRR), concentric circles (circle of control, golden circle), cycle (PDCA, OODA), chevron process (customer journey stages), concept map, causal loop diagram, 2×2 matrix (Eisenhower, impact–effort, SWOT, Ansoff), Venn diagram (3C analysis) or positioning map (stakeholder map, risk map, growth–share matrix / PPM). Also use it to read, summarize, critique, fix or extend such a diagram, even if the user doesn't name the plugin.
 ---
 
 # Visual Problem-Solving Frameworks
@@ -49,7 +49,7 @@ When you add one to a piece of writing:
 
 `logic-tree` is another name for `issue-tree` and is drawn the same way; prefer `issue-tree` unless the note already uses `logic-tree`.
 
-Some frameworks are drawn through another kind: 5 whys and argument maps are issue trees, causal loop diagrams are concept maps, Eisenhower, impact–effort and SWOT are 2×2 matrices, a 3C analysis is a Venn diagram of customer, competitor and company, where the customer-and-company overlap is what customers want that competitors don't offer, an OODA loop is a cycle, customer journey stages and design thinking are chevron processes, AARRR is a funnel, the golden circle is concentric circles, the Ansoff matrix is a 2×2 matrix, and stakeholder maps, risk maps and the growth–share matrix (PPM) are positioning maps. Use a 2×2 matrix to sort items into four groups by judgment, and a positioning map when each item has a score on both axes.
+Some frameworks are drawn through another kind: 5 whys and argument maps are issue trees, causal loop diagrams are concept maps, Eisenhower, impact–effort and SWOT are 2×2 matrices, a 3C analysis is a Venn diagram of customer, competitor and company, where the customer-and-company overlap is what customers want that competitors don't offer, an OODA loop is a cycle, customer journey stages are a chevron process, AARRR is a funnel, the golden circle is concentric circles, the Ansoff matrix is a 2×2 matrix, and stakeholder maps, risk maps and the growth–share matrix (PPM) are positioning maps. Use a 2×2 matrix to sort items into four groups by judgment, and a positioning map when each item has a score on both axes.
 
 ## How to work
 
@@ -100,7 +100,7 @@ For circles, the first child is the innermost ring (for example, what you contro
 
 ### Chevron process
 
-Each child of the root is one stage, drawn as a chevron from left to right; its children are listed under it. Keep stage names short (one to three words) and use three to seven stages, so the row fits on a phone. Presets: customer journey stages (Awareness, Consideration, Purchase, Use, Loyalty; touchpoints and feelings under each) and design thinking (Empathize, Define, Ideate, Prototype, Test).
+Each child of the root is one stage, drawn as a chevron from left to right; its children are listed under it. Keep stage names short (one to three words) and use three to seven stages, so the row fits on a phone. Preset: customer journey stages (Awareness, Consideration, Purchase, Use, Loyalty; touchpoints and feelings under each).
 
 ### Concept map and causal loop diagram
 

@@ -407,7 +407,7 @@ test('fishbone is a tree kind, and 5 Whys is an issue tree template one level de
 	assert.equal(five.kind, 'issue-tree');
 	assert.deepEqual(templateLines(five, '').map((l) => l.match(/^\t*/)![0].length), [0, 1, 2, 3, 4, 5]);
 	assert.deepEqual(parts().map((p) => p.id),
-		['issue-tree', 'five-whys', 'argument-map', 'concept-map', 'causal-loop', 'fishbone', 'funnel', 'aarrr', 'circles', 'golden-circle', 'cycle', 'ooda', 'chevron', 'customer-journey', 'design-thinking', 'matrix', 'eisenhower', 'impact-effort', 'swot', 'ansoff', 'venn', 'venn-3', 'three-cs', 'positioning', 'stakeholder-map', 'risk-map', 'ppm']);
+		['issue-tree', 'five-whys', 'argument-map', 'concept-map', 'causal-loop', 'fishbone', 'funnel', 'aarrr', 'circles', 'golden-circle', 'cycle', 'ooda', 'chevron', 'customer-journey', 'matrix', 'eisenhower', 'impact-effort', 'swot', 'ansoff', 'venn', 'venn-3', 'three-cs', 'positioning', 'stakeholder-map', 'risk-map', 'ppm']);
 });
 
 test('argument map: reads (+) and (-) and lists objections to the claim without a rebuttal, never the rebuttals', () => {
@@ -537,5 +537,5 @@ test('chevron process is a tree kind: children are stages and grandchildren thei
 	assert.equal(familyOf(tools[0].kind), 'tree');
 	assert.deepEqual(tools[0].root.children.map((c) => [c.content, c.children.length]), [['Interview', 1], ['Offer', 0]]);
 	const { parts } = await import('../src/parts.ts');
-	assert.deepEqual(parts().filter((p) => p.kind === 'chevron').map((p) => p.id), ['chevron', 'customer-journey', 'design-thinking']);
+	assert.deepEqual(parts().filter((p) => p.kind === 'chevron').map((p) => p.id), ['chevron', 'customer-journey']);
 });
