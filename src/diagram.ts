@@ -152,6 +152,7 @@ export class Diagram {
 		watch(this);
 		this.scroller.addEventListener('pointerdown', (e) => {
 			if (e.target === this.scroller || e.target === this.canvas || e.target === this.sizer) {
+				if (this.placePickedBlock(e)) return;
 				const spot = this.family === 'positioning' && this.picking && !this.editing ? this.plotSpotAt(this.toCanvas(e.clientX, e.clientY)) : null;
 				if (spot) {
 					const src = this.picking!;
@@ -674,11 +675,13 @@ export class Diagram {
 				const r = this.slotRect(bl.b.slot);
 				for (const side of ['left', 'right', 'bottom'] as const) {
 					const h = this.canvas.createDiv({ cls: `op-canvas-handle is-${side}` });
+					h.dataset.block = String(bl.b.node.line);
 					const vertical = side !== 'bottom';
-					h.style.left = `${side === 'right' ? r.x + r.w - 4 : side === 'left' ? r.x - 4 : r.x + 8}px`;
-					h.style.top = `${side === 'bottom' ? r.y + r.h - 4 : r.y + 8}px`;
-					h.style.width = `${vertical ? 8 : Math.max(8, r.w - 16)}px`;
-					h.style.height = `${vertical ? Math.max(8, r.h - 16) : 8}px`;
+					const grip = 'var(--op-grip) / 2';
+					h.style.left = side === 'bottom' ? `${r.x + 12}px` : `calc(${side === 'right' ? r.x + r.w : r.x}px - ${grip})`;
+					h.style.top = side === 'bottom' ? `calc(${r.y + r.h}px - ${grip})` : `${r.y + 12}px`;
+					h.style.width = vertical ? 'var(--op-grip)' : `${Math.max(8, r.w - 24)}px`;
+					h.style.height = vertical ? `${Math.max(8, r.h - 24)}px` : 'var(--op-grip)';
 					h.addEventListener('pointerdown', (e) => this.resizeBlock(e, bl.b.node, side));
 				}
 			}
@@ -765,6 +768,24 @@ export class Diagram {
 		window.addEventListener('pointermove', onMove);
 		window.addEventListener('pointerup', onUp);
 		window.addEventListener('pointercancel', onCancel);
+	}
+
+	private pickingBlock(): boolean {
+		const src = this.picking;
+		return !!src && !!this.board?.m.free && this.tool?.kind === 'canvas' && src.node?.parent === this.tool.root;
+	}
+
+	private placePickedBlock(e: PointerEvent): boolean {
+		if (!this.pickingBlock() || this.editing) return false;
+		const src = this.picking!;
+		const bl = this.board!.m.blocks.find((b) => b.node === src.node);
+		if (!bl) return false;
+		const cell = this.cellAt(this.toCanvas(e.clientX, e.clientY));
+		const col = Math.max(0, Math.min(this.board!.m.layout.cols - bl.slot.colSpan, cell.col));
+		this.picking = null;
+		this.setSelected({ type: 'node', key: src.key });
+		if (col !== bl.slot.col || cell.row !== bl.slot.row) this.placeBlock(bl.node, { ...bl.slot, col, row: cell.row });
+		return true;
 	}
 
 	private dragBlock(e: PointerEvent, it: Item) {
@@ -1842,6 +1863,8 @@ export class Diagram {
 			el.addClass('is-selected');
 			this.scrollIntoView(el);
 		}
+		const key = sel?.type === 'node' ? sel.key : null;
+		this.canvas.querySelectorAll<HTMLElement>('.op-canvas-handle').forEach((h) => h.toggleClass('is-active', h.dataset.block === key));
 		this.updateActions();
 	}
 
@@ -1890,7 +1913,7 @@ export class Diagram {
 			const src = this.picking;
 			anchor = src;
 			const fam = this.family;
-			bar.createSpan({ cls: 'op-actions-note', text: fam === 'graph' ? w.pickConnect : fam === 'matrix' ? w.pickQuadrant : fam === 'venn' ? w.pickRegion : fam === 'positioning' ? w.pickSpot : w.pickMove });
+			bar.createSpan({ cls: 'op-actions-note', text: fam === 'graph' ? w.pickConnect : fam === 'matrix' ? w.pickQuadrant : fam === 'venn' ? w.pickRegion : fam === 'positioning' || this.pickingBlock() ? w.pickSpot : w.pickMove });
 			btn(w.actCancel, () => {
 				this.picking = null;
 				this.updateActions();
@@ -2298,6 +2321,10 @@ export class Diagram {
 
 	private onNodePointerDown(e: PointerEvent, it: Item) {
 		if (this.editing || e.button !== 0) return;
+		if (this.placePickedBlock(e)) {
+			e.stopPropagation();
+			return;
+		}
 		if (this.family === 'positioning' && this.canMove(it)) {
 			this.dragPoint(e, it);
 			return;

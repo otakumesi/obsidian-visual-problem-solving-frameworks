@@ -406,7 +406,13 @@
 .op-node.op-canvas-item { max-width: 200px; background: var(--background-primary); font-size: var(--font-ui-small); }
 .op-node.op-canvas-item.is-sub { color: var(--text-muted); border-style: dashed; }
 .op-canvas-value { margin-left: 6px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.op-diagram { --op-grip: 8px; }
+.is-mobile .op-diagram { --op-grip: 24px; }
 .op-canvas-handle { position: absolute; z-index: 2; touch-action: none; }
+.is-mobile .op-canvas-handle { display: none; }
+.is-mobile .op-canvas-handle.is-active { display: block; }
+.is-mobile .op-canvas-handle.is-active::after { content: ''; position: absolute; inset: 30% 35%; border-radius: 4px; background: var(--interactive-accent); }
+.is-mobile .op-canvas-handle.is-bottom.is-active::after { inset: 35% 40%; }
 .op-canvas-handle.is-left, .op-canvas-handle.is-right { cursor: ew-resize; }
 .op-canvas-handle.is-bottom { cursor: ns-resize; }
 .op-canvas-handle:hover { background: var(--interactive-accent); opacity: 0.35; border-radius: 4px; }
