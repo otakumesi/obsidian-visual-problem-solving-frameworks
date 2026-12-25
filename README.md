@@ -2,7 +2,7 @@
 
 English | [日本語](README.ja.md)
 
-An Obsidian plugin that turns a bullet list into a diagram, right in your note. Add a tag such as `#diagram/issue-tree` to a bullet, and it becomes an issue tree, fishbone, funnel, concentric circles, cycle, chevron process, concept map (which also makes causal loop diagrams), 2×2 matrix, Venn diagram or positioning map.
+An Obsidian plugin that turns a bullet list into a diagram, right in your note. Add a tag such as `#diagram/issue-tree` to a bullet, and it becomes an issue tree, fishbone, funnel, concentric circles, cycle, stages, concept map (which also makes causal loop diagrams), 2×2 matrix, Venn diagram or positioning map.
 
 You can edit a diagram by clicking and typing, and every edit is written back to the bullets. The bullets stay the source of truth: nothing else is saved in your note, so without the plugin it still reads as an ordinary list.
 
@@ -140,7 +140,7 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
   - Check
   - Act
 
-- Hiring #diagram/chevron          ← a chevron process: children are stages, left to right
+- Hiring #diagram/stages           ← stages: children are drawn as chevrons, left to right
   - Apply
     - Online form            ← grandchildren are listed under the stage
   - Screen
@@ -229,7 +229,7 @@ When you insert with `+` or a command, the framework appears as a diagram right 
 
 ## Working in a diagram
 
-| Action | Tree kinds (issue tree, fishbone, funnel, concentric circles, cycle, chevron process) | Concept map |
+| Action | Tree kinds (issue tree, fishbone, funnel, concentric circles, cycle, stages) | Concept map |
 |---|---|---|
 | Click | Select (in the side pane, also moves the editor cursor) | Same |
 | Tab / Enter | Add a child / add a sibling | Add a link from the concept / add the next line |

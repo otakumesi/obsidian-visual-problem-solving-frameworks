@@ -323,7 +323,7 @@ export class Diagram {
 		const fam = familyOf(tool.kind);
 		if (tool.kind === 'fishbone') this.buildFishbone(tool);
 		else if (tool.kind === 'funnel') this.buildFunnel(tool);
-		else if (tool.kind === 'chevron') this.buildChevron(tool);
+		else if (tool.kind === 'stages') this.buildStages(tool);
 		else if (tool.kind === 'circles') this.buildCircles(tool);
 		else if (tool.kind === 'cycle') this.buildCycle(tool);
 		else if (fam === 'tree') this.buildTree(tool);
@@ -474,7 +474,7 @@ export class Diagram {
 		this.setSize(Math.max(maxX, cx + W / 2 + PAD), Math.max(maxY, y + PAD));
 	}
 
-	private buildChevron(tool: Tool) {
+	private buildStages(tool: Tool) {
 		const PAD = 16, PADX = 12, PADY = 10, GAP = 4, ITEM_GAP = 4, INDENT = 12, MIN_W = 96, MIN_H = 44;
 		const byNode = this.treeItems(tool, (n) => (n.depth === 1 ? 'op-chevron-step' : n.depth >= 2 ? 'op-side-item' : null));
 		const head = byNode.get(tool.root)!;

@@ -2,7 +2,7 @@
 
 [English](README.md) | 日本語
 
-箇条書きに `#diagram/issue-tree` のようなタグを付けると、ノートの中でそのまま図になる Obsidian プラグイン。Issue tree・Fishbone（特性要因図）・Funnel（漏斗）・Concentric circles（同心円）・Cycle（循環図）・Chevron process（矢羽根の図）・Concept map（因果ループ図にもなる）・2×2 matrix・Venn diagram（ベン図）・Positioning map（ポジショニングマップ）を描ける。
+箇条書きに `#diagram/issue-tree` のようなタグを付けると、ノートの中でそのまま図になる Obsidian プラグイン。Issue tree・Fishbone（特性要因図）・Funnel（漏斗）・Concentric circles（同心円）・Cycle（循環図）・Stages（段階の図）・Concept map（因果ループ図にもなる）・2×2 matrix・Venn diagram（ベン図）・Positioning map（ポジショニングマップ）を描ける。
 
 図の項目はクリックやキー操作で編集でき、編集すると元の箇条書きが書き換わる。ノートに保存されるのは箇条書きだけで、図はそれを描画したもの。プラグインを外しても、ノートはふつうの箇条書きとして読める。
 
@@ -142,7 +142,7 @@
   - 評価
   - 改善
 
-- 採用の流れ #diagram/chevron        ← 矢羽根の図。子が段階で、左から右へ並ぶ
+- 採用の流れ #diagram/stages         ← 段階の図。子が段階で、矢羽根の形で左から右へ並ぶ
   - 応募
     - Web のフォーム         ← 孫は、段階の下に並べる
   - 書類選考
@@ -231,7 +231,7 @@
 
 ## 図での操作
 
-| 操作 | ツリー型の図（Issue tree・Fishbone・Funnel・Concentric circles・Cycle・Chevron process） | Concept map |
+| 操作 | ツリー型の図（Issue tree・Fishbone・Funnel・Concentric circles・Cycle・Stages） | Concept map |
 |---|---|---|
 | クリック | 選択（サイドペインでは、エディタのカーソルも移動する） | 同じ |
 | Tab / Enter | 子を追加 / 兄弟を追加 | その概念から線を追加 / 次の行を追加 |

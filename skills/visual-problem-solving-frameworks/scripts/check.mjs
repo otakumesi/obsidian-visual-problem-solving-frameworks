@@ -11,7 +11,7 @@ var KINDS = {
   "funnel": { family: "tree", name: "Funnel" },
   "circles": { family: "tree", name: "Concentric circles" },
   "cycle": { family: "tree", name: "Cycle" },
-  "chevron": { family: "tree", name: "Chevron process" },
+  "stages": { family: "tree", name: "Stages" },
   "concept-map": { family: "graph", name: "Concept map" },
   "matrix": { family: "matrix", name: "2\xD72 matrix" },
   "venn": { family: "venn", name: "Venn diagram" },
@@ -682,9 +682,9 @@ var ja = {
   oodaDesc: "\u89B3\u5BDF\u3057\u3001\u72B6\u6CC1\u3092\u5224\u65AD\u3057\u3001\u6C7A\u3081\u3066\u3001\u52D5\u304F\u3002\u5909\u5316\u306E\u901F\u3044\u5834\u9762\u3067\u56DE\u3059",
   oodaRoot: "OODA",
   oodaChildren: ["\u89B3\u5BDF", "\u72B6\u6CC1\u5224\u65AD", "\u610F\u601D\u6C7A\u5B9A", "\u884C\u52D5"],
-  chevronDesc: "\u6BB5\u968E\u3092\u3001\u5DE6\u304B\u3089\u53F3\u3078\u77E2\u7FBD\u6839\u3067\u4E26\u3079\u308B\u3002\u5B50\u304C\u6BB5\u968E\u3001\u5B6B\u304C\u305D\u306E\u6BB5\u968E\u306E\u9805\u76EE",
-  chevronRoot: "\u30D7\u30ED\u30B8\u30A7\u30AF\u30C8\u306E\u6BB5\u968E",
-  chevronChildren: ["\u4F01\u753B", "- \u76EE\u7684\u3068\u7BC4\u56F2\u3092\u6C7A\u3081\u308B", "\u8A2D\u8A08", "\u958B\u767A", "\u30C6\u30B9\u30C8", "\u30EA\u30EA\u30FC\u30B9"],
+  stagesDesc: "\u6BB5\u968E\u3092\u3001\u5DE6\u304B\u3089\u53F3\u3078\u77E2\u7FBD\u6839\u3067\u4E26\u3079\u308B\u3002\u5B50\u304C\u6BB5\u968E\u3001\u5B6B\u304C\u305D\u306E\u6BB5\u968E\u306E\u9805\u76EE",
+  stagesRoot: "\u30D7\u30ED\u30B8\u30A7\u30AF\u30C8\u306E\u6BB5\u968E",
+  stagesChildren: ["\u4F01\u753B", "- \u76EE\u7684\u3068\u7BC4\u56F2\u3092\u6C7A\u3081\u308B", "\u8A2D\u8A08", "\u958B\u767A", "\u30C6\u30B9\u30C8", "\u30EA\u30EA\u30FC\u30B9"],
   goldenCircleName: "Golden circle",
   goldenCircleDesc: "\u306A\u305C\uFF08Why\uFF09\u3092\u4E2D\u5FC3\u306B\u3001\u3069\u3046\u3084\u3063\u3066\uFF08How\uFF09\u3001\u4F55\u3092\uFF08What\uFF09\u3092\u5916\u5074\u306B\u91CD\u306D\u308B",
   goldenCircleRoot: "\u30B4\u30FC\u30EB\u30C7\u30F3\u30B5\u30FC\u30AF\u30EB",
@@ -875,9 +875,9 @@ var en = {
   oodaDesc: "Observe, orient, decide and act, over and over, when things change fast",
   oodaRoot: "OODA",
   oodaChildren: ["Observe", "Orient", "Decide", "Act"],
-  chevronDesc: "Stages as chevrons from left to right. Children are the stages, grandchildren the items in each",
-  chevronRoot: "Project stages",
-  chevronChildren: ["Plan", "- Set goals and scope", "Design", "Build", "Test", "Release"],
+  stagesDesc: "Stages as chevrons from left to right. Children are the stages, grandchildren the items in each",
+  stagesRoot: "Project stages",
+  stagesChildren: ["Plan", "- Set goals and scope", "Design", "Build", "Test", "Release"],
   goldenCircleName: "Golden circle",
   goldenCircleDesc: "Why in the middle, then how and what around it",
   goldenCircleRoot: "Golden circle",
@@ -1014,7 +1014,7 @@ function describeTree(tool) {
   } else if (tool.kind === "cycle") {
     head.push("the root sits in the middle; children are steps clockwise from the top, the last leads back to the first; their children are notes");
     tag = (_, i) => `step ${i + 1}`;
-  } else if (tool.kind === "chevron") {
+  } else if (tool.kind === "stages") {
     head.push("children are stages as chevrons from left to right; their children are listed under the stage");
     tag = (_, i) => `stage ${i + 1}`;
   }

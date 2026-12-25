@@ -58,7 +58,7 @@ let text = `- 売上が落ちた理由 #diagram/issue-tree
 	- 統計 && 機械学習 && 言語学
 		- 計量言語学
 
-- 採用の流れ #diagram/chevron
+- 採用の流れ #diagram/stages
 	- 応募
 		- Web のフォーム
 	- 書類選考

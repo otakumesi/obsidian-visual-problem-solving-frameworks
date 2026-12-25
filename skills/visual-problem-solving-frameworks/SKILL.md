@@ -1,6 +1,6 @@
 ---
 name: visual-problem-solving-frameworks
-description: Use while writing or revising notes in an Obsidian vault that has the Visual Problem-Solving Frameworks plugin, to add a small diagram where a structure would help the reader think, and whenever the user asks for, or a note already has, one of its diagrams. The plugin draws bullet lists tagged #diagram/<kind> (the prefix can be changed) as an issue tree, logic tree, 5 whys, argument map, fishbone (Ishikawa), funnel (AARRR), concentric circles (circle of control, golden circle), cycle (PDCA, OODA), chevron process, concept map, causal loop diagram, 2×2 matrix (Eisenhower, impact–effort, SWOT, Ansoff), Venn diagram (3C analysis) or positioning map (stakeholder map, risk map, growth–share matrix / PPM). Also use it to read, summarize, critique, fix or extend such a diagram, even if the user doesn't name the plugin.
+description: Use while writing or revising notes in an Obsidian vault that has the Visual Problem-Solving Frameworks plugin, to add a small diagram where a structure would help the reader think, and whenever the user asks for, or a note already has, one of its diagrams. The plugin draws bullet lists tagged #diagram/<kind> (the prefix can be changed) as an issue tree, logic tree, 5 whys, argument map, fishbone (Ishikawa), funnel (AARRR), concentric circles (circle of control, golden circle), cycle (PDCA, OODA), stages (a row of chevrons), concept map, causal loop diagram, 2×2 matrix (Eisenhower, impact–effort, SWOT, Ansoff), Venn diagram (3C analysis) or positioning map (stakeholder map, risk map, growth–share matrix / PPM). Also use it to read, summarize, critique, fix or extend such a diagram, even if the user doesn't name the plugin.
 ---
 
 # Visual Problem-Solving Frameworks
@@ -41,7 +41,7 @@ When you add one to a piece of writing:
 | Where do we lose people or items between stages? | `funnel` | stages from wide to narrow | Stages, top to bottom | Notes shown beside the stage |
 | What can I control, what can I influence, what can I only watch? | `circles` | concentric circles | Rings, from the innermost out | Items placed inside the ring |
 | What repeats, in what order? | `cycle` | steps around a circle, the root in the middle | Steps, clockwise from the top; the last leads back to the first | Notes outside the step |
-| What are the stages, in order, from start to finish? | `chevron` | chevrons in a row, left to right | Stages, in order | Items listed under the stage |
+| What are the stages, in order, from start to finish? | `stages` | chevrons in a row, left to right | Stages, in order | Items listed under the stage |
 | How do these things affect each other? Is there feedback? | `concept-map` | network of concepts | One link (or concept) per line | Optional: a line under a concept links from it |
 | How do these options sort on two criteria? | `matrix` | 2×2 grid | Optional axes, then exactly four quadrants | Items inside the quadrant |
 | What do these two or three things share, and what is only in one? | `venn` | two or three overlapping circles | Two or three sets, and overlaps written `A && B` | Items in that region |
@@ -96,9 +96,9 @@ Each child of the root is one stage. Write each stage's count in square brackets
 
 ### Concentric circles and cycle
 
-For circles, the first child is the innermost ring (for example, what you control) and the last the outermost (what you can only watch). For a cycle, the children are the steps in order. Three to eight steps reads well. The OODA preset is Observe, Orient, Decide, Act. Use a cycle only when the last step really leads back to the first; a sequence that ends is a chevron process.
+For circles, the first child is the innermost ring (for example, what you control) and the last the outermost (what you can only watch). For a cycle, the children are the steps in order. Three to eight steps reads well. The OODA preset is Observe, Orient, Decide, Act. Use a cycle only when the last step really leads back to the first; a sequence that ends is drawn as stages.
 
-### Chevron process
+### Stages
 
 Each child of the root is one stage, drawn as a chevron from left to right; its children are listed under it. Keep stage names short (one to three words) and use three to seven stages, so the row fits on a phone.
 
