@@ -148,7 +148,10 @@ test('language: auto follows Obsidian, and English switches the messages', async
 	const { resolveLang, setLang } = await import('../src/i18n.ts');
 	assert.equal(resolveLang('auto', 'ja'), 'ja');
 	assert.equal(resolveLang('auto', 'en'), 'en');
-	assert.equal(resolveLang('auto', 'zh-TW'), 'en');
+	assert.equal(resolveLang('auto', 'zh-TW'), 'zh-TW');
+	assert.equal(resolveLang('auto', 'zh'), 'zh-CN');
+	assert.equal(resolveLang('auto', 'ko'), 'ko');
+	assert.equal(resolveLang('auto', 'fr'), 'en');
 	assert.equal(resolveLang('ja', 'en'), 'ja');
 	setLang('en');
 	try {
@@ -672,4 +675,27 @@ test('canvas blocks can be placed by [row, column], with ranges, and the rest fl
 	assert.deepEqual(m.blocks.map((b) => [b.text, b.slot.row, b.slot.col, b.slot.rowSpan, b.slot.colSpan]),
 		[['Tall', 0, 0, 2, 1], ['Next', 0, 1, 1, 1], ['Wide', 0, 2, 1, 1], ['Flow', 1, 1, 1, 1], ['Clash', 1, 0, 1, 2]]);
 	assert.deepEqual(buildProblems(tools[0]), [{ line: 6, kind: 'overlapBlock' }]);
+});
+
+test('every language\'s templates draw the same diagram as the English ones, with no problems', async () => {
+	const { setLang, LANGS } = await import('../src/i18n.ts');
+	const { allParts, templateLines } = await import('../src/parts.ts');
+	const shape = (lang: (typeof LANGS)[number]) => {
+		setLang(lang);
+		return allParts().map((p) => {
+			const { tools } = findTools(templateLines(p, ''));
+			assert.equal(tools.length, 1, `${lang} ${p.id}`);
+			assert.equal(tools[0].kind, p.kind, `${lang} ${p.id}`);
+			assert.deepEqual(buildProblems(tools[0]), [], `${lang} ${p.id}`);
+			const kpi = p.kind === 'kpi-tree' ? kpiModel(tools[0]).items.get(tools[0].root)?.computed : null;
+			const walk = (n: { children: { children: unknown[] }[] }): unknown => n.children.map((c) => walk(c as never));
+			return { id: p.id, tree: walk(tools[0].root as never), kpi };
+		});
+	};
+	try {
+		const en = shape('en');
+		for (const lang of LANGS) assert.deepEqual(shape(lang), en, lang);
+	} finally {
+		setLang('ja');
+	}
 });

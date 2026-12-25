@@ -300,7 +300,7 @@ When you insert with `+` or a command, the framework appears as a diagram right 
   - **Show the diagram icon on tagged lines**: an icon at the right end of a `#diagram/…` line turns it into a diagram. The command "Toggle diagram / bullets" still does this without it
 - **Frameworks in menus**: turn frameworks on or off in the `+` menu, the `/` commands and `#diagram/` completion, and change their order by dragging (the "Reset order" button brings back the default: each kind followed by its templates). Turning one off doesn't affect diagrams you have already written
 - **Tag prefix**: the tag that marks a framework. With the default, `diagram`, you write `#diagram/issue-tree`. Change it if `#diagram/` clashes with tags you already use
-- **Language**: Auto (follows Obsidian's display language), English or 日本語. This changes the words in diagrams, buttons and notices (open diagrams change when they are redrawn). Command names stay in English
+- **Language**: Auto (follows Obsidian's display language), English, 日本語, 简体中文, 繁體中文 or 한국어. This changes the words in diagrams, buttons and notices (open diagrams change when they are redrawn). Command names stay in English
 
 ## Working in a diagram
 
@@ -387,7 +387,7 @@ To install it by hand, copy the folder `skills/visual-problem-solving-frameworks
 
 If there's a diagram or framework you'd like, or something doesn't work, please open an [issue](https://github.com/otakumesi/obsidian-visual-problem-solving-frameworks/issues). It helps to say where you'd use it and how you'd like to write it as bullets. Pull requests are welcome too. We recommend having an AI coding agent (such as Claude Code or Codex) read the repository first and then write most of the change; `AGENTS.md` (loaded by Claude Code through `CLAUDE.md`) tells it how the code is laid out and what to check. Before opening one, please check that `npm test` and `npm run typecheck` pass (see "Build and test" below).
 
-New languages are welcome as well. The plugin only comes in English and Japanese because those are the languages I can check myself; if you can check another, a pull request that adds it to `src/i18n.ts` (and, if you like, a translated README) would be great.
+New languages and fixes to translations are welcome as well. All of the plugin's text, in every language, is written by AI. I check the English and Japanese myself; Simplified Chinese, Traditional Chinese and Korean are AI translations used as they are, and nobody has checked them yet. To add a language or fix one, send a pull request that adds or changes a file in `src/lang/` (English and Japanese are in `src/i18n.ts`), and, if you like, a translated README.
 
 ## Build and test
 
