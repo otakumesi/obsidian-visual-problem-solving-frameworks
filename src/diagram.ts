@@ -485,7 +485,7 @@ export class Diagram {
 	}
 
 	private buildPyramid(tool: Tool) {
-		const PAD = 16, BAND_PAD = 10, ITEM_GAP = 4, SIDE_GAP = 28, INDENT = 14, SLOPE = 2.2, FIT = 20, MIN_W = 240;
+		const PAD = 16, BAND_PAD = 10, ITEM_GAP = 4, SIDE_GAP = 24, INDENT = 14, SLOPE = 1.6, FIT = 20, MIN_W = 240;
 		const byNode = this.treeItems(tool, (n) => (n.depth === 1 ? 'op-funnel-stage' : n.depth >= 2 ? 'op-side-item' : null));
 		const head = byNode.get(tool.root)!;
 		const levels = tool.root.children;
@@ -513,7 +513,6 @@ export class Diagram {
 		const widthAt = (yy: number) => (yy - apex) * slope;
 		head.x = cx - head.w / 2;
 		head.y = PAD;
-		const sideX = cx + base / 2 + SIDE_GAP;
 		const n = Math.max(levels.length, 1);
 		bands.forEach((b, i) => {
 			const y1 = b.top, y2 = b.top + b.h, w1 = widthAt(y1), w2 = widthAt(y2);
@@ -523,6 +522,7 @@ export class Diagram {
 			b.it.x = cx - b.it.w / 2;
 			b.it.y = b.labelTop;
 			let sy = y1 + b.h / 2 - b.subH / 2;
+			const sideX = cx + w2 / 2 + SIDE_GAP;
 			for (const d of b.subs) {
 				const di = byNode.get(d)!;
 				di.x = sideX + (d.depth - 2) * INDENT;

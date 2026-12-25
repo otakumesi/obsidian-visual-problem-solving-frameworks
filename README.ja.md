@@ -139,6 +139,34 @@
 
 ![Stages](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/stages.png)
 
+**Pyramid**（ピラミッド）：狭い頂上から広い底辺へ段を積む
+
+```
+- Maslow's hierarchy of needs #diagram/pyramid
+  - Self-actualization
+  - Esteem
+    - Respect from others
+  - Love and belonging
+  - Safety
+  - Physiological needs
+```
+
+![Pyramid](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/pyramid.png)
+
+**KPI tree**：子の数から親の数を計算する。`[×]` は子を掛け、`[+]` は子を足す
+
+```
+- Revenue [×] #diagram/kpi-tree
+  - Customers [+]
+    - New [×]
+      - Visits [6,000]
+      - Conversion rate [2%]
+    - Returning [380]
+  - Average order value [3,000]
+```
+
+![KPI tree](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/kpi-tree.png)
+
 画像は英語の表示設定で撮影したもの。箇条書きの例も、画像に合わせて英語で書いている。
 
 ## 書き方

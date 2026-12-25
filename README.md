@@ -139,6 +139,34 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
 
 ![Stages](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/stages.png)
 
+**Pyramid** with levels from a narrow top to a wide base
+
+```
+- Maslow's hierarchy of needs #diagram/pyramid
+  - Self-actualization
+  - Esteem
+    - Respect from others
+  - Love and belonging
+  - Safety
+  - Physiological needs
+```
+
+![Pyramid](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/pyramid.png)
+
+**KPI tree** that computes each parent from its children: `[×]` multiplies them and `[+]` adds them up
+
+```
+- Revenue [×] #diagram/kpi-tree
+  - Customers [+]
+    - New [×]
+      - Visits [6,000]
+      - Conversion rate [2%]
+    - Returning [380]
+  - Average order value [3,000]
+```
+
+![KPI tree](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/kpi-tree.png)
+
 ## Syntax
 
 ```
