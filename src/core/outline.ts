@@ -1,11 +1,13 @@
 export const KINDS = {
 	'issue-tree': { family: 'tree', name: 'Issue tree' },
 	'logic-tree': { family: 'tree', name: 'Logic tree' },
+	'kpi-tree': { family: 'tree', name: 'KPI tree' },
 	'fishbone': { family: 'tree', name: 'Fishbone' },
 	'funnel': { family: 'tree', name: 'Funnel' },
 	'circles': { family: 'tree', name: 'Concentric circles' },
 	'cycle': { family: 'tree', name: 'Cycle' },
 	'stages': { family: 'tree', name: 'Stages' },
+	'pyramid': { family: 'tree', name: 'Pyramid' },
 	'concept-map': { family: 'graph', name: 'Concept map' },
 	'matrix': { family: 'matrix', name: '2×2 matrix' },
 	'venn': { family: 'venn', name: 'Venn diagram' },
@@ -307,7 +309,7 @@ export interface ConceptEdge {
 
 export interface Problem {
 	line: number;
-	kind: 'badLabel' | 'noTarget' | 'noSource' | 'extraQuadrant' | 'extraSet' | 'badOverlap' | 'dupSet' | 'extraCorner' | 'outOfRange';
+	kind: 'badLabel' | 'noTarget' | 'noSource' | 'extraQuadrant' | 'extraSet' | 'badOverlap' | 'dupSet' | 'extraCorner' | 'outOfRange' | 'kpiMismatch';
 }
 
 export interface ConceptGraph {

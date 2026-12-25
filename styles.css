@@ -394,3 +394,8 @@
 .op-actions button:active { background: color-mix(in srgb, currentColor 15%, transparent); }
 .op-actions button.mod-warning { color: var(--text-error); background: transparent; }
 .op-actions-note { align-self: center; padding: 0 12px; opacity: 0.75; white-space: nowrap; }
+
+.op-kpi-op { color: var(--text-accent); font-weight: 600; margin-right: 6px; }
+.op-kpi-value { font-size: var(--font-ui-smaller); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.op-kpi-value.is-mismatch { color: var(--text-error); }
+.op-node.is-root .op-kpi-value { color: inherit; opacity: 0.85; }

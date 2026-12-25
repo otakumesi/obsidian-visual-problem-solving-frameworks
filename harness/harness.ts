@@ -58,6 +58,33 @@ let text = `- 売上が落ちた理由 #diagram/issue-tree
 	- 統計 && 機械学習 && 言語学
 		- 計量言語学
 
+- マズローの欲求段階 #diagram/pyramid
+	- 自己実現
+	- 承認
+		- 認められたい
+	- 社会的欲求
+	- 安全
+	- 生理的欲求
+
+- Maslow's hierarchy of needs #diagram/pyramid
+	- Self-actualization
+	- Esteem
+	- Love and belonging
+	- Safety
+	- Physiological needs
+
+- 売上 [×] #diagram/kpi-tree
+	- 客数 [+]
+		- 新規 [×]
+			- 訪問 [6,000]
+			- 購入率 [2%]
+		- リピーター [380]
+	- 客単価 [3,000]
+
+- 利益 [−] [700] #diagram/kpi-tree
+	- 売上 [1,000]
+	- 費用 [400]
+
 - 採用の流れ #diagram/stages
 	- 応募
 		- Web のフォーム

@@ -10,6 +10,7 @@ import { axisText, matrixModel } from '../src/core/matrix.ts';
 import { vennModel } from '../src/core/venn.ts';
 import { axisLabel, positioningModel } from '../src/core/positioning.ts';
 import { buildProblems } from '../src/core/problems.ts';
+import { formatKpi, kpiModel } from '../src/core/kpi.ts';
 import { setLang, t } from '../src/i18n.ts';
 
 const PLUGIN_ID = 'visual-problem-solving-frameworks';
@@ -139,6 +140,32 @@ function describeTree(tool: Tool): Pick<DiagramReport, 'outline' | 'data' | 'fin
 	} else if (tool.kind === 'cycle') {
 		head.push('the root sits in the middle; children are steps clockwise from the top, the last leads back to the first; their children are notes');
 		tag = (_, i) => `step ${i + 1}`;
+	} else if (tool.kind === 'kpi-tree') {
+		const m = kpiModel(tool);
+		const show = (n: OutlineNode) => {
+			const k = m.items.get(n)!;
+			const parts = [k.op ? `children combined with ${k.op}` : '', k.written != null ? `written ${formatKpi(k.written, k.percent)}` : '',
+				k.op && n.children.length ? `computed ${k.computed != null ? formatKpi(k.computed) : 'unknown'}` : ''].filter(Boolean);
+			return parts.join(', ');
+		};
+		data.values = [...m.items.values()].map((k) => ({
+			line: L(k.node.line), text: k.text, op: k.op, written: k.written, computed: k.computed, mismatch: k.mismatch,
+		}));
+		head.push('an item ends in a value, [number] or [n%]; a parent ending in [×], [+], [−] or [÷] is computed from its children in order (− and ÷ take the first child minus or divided by the rest)');
+		head.push(`root: ${show(tool.root) || 'no value'}`);
+		for (const n of m.unknown) findings.push({ line: L(n.line), level: 'warning', message: 'cannot compute this item yet: a child has no value' });
+		const lines: string[] = [];
+		const walk = (ns: OutlineNode[], depth: number) => ns.forEach((n) => {
+			const extra = show(n);
+			lines.push(`${'  '.repeat(depth)}- ${label(n)}${extra ? `  [${extra}]` : ''}  (line ${L(n.line)})`);
+			walk(n.children, depth + 1);
+		});
+		walk(kids, 1);
+		if (!kids.length) findings.push({ line: L(tool.start), level: 'warning', message: 'the diagram has no items under it yet' });
+		return { outline: [...head, ...lines], data, findings };
+	} else if (tool.kind === 'pyramid') {
+		head.push('children are levels from the narrow top down to the wide base; their children are notes beside the level');
+		tag = (_, i) => `level ${i + 1}${i === 0 ? ', top' : i === kids.length - 1 ? ', base' : ''}`;
 	} else if (tool.kind === 'stages') {
 		head.push('children are stages as chevrons from left to right; their children are listed under the stage');
 		tag = (_, i) => `stage ${i + 1}`;

@@ -1,6 +1,6 @@
 ---
 name: visual-problem-solving-frameworks
-description: Use while writing or revising notes in an Obsidian vault that has the Visual Problem-Solving Frameworks plugin, to add a small diagram where a structure would help the reader think, and whenever the user asks for, or a note already has, one of its diagrams. The plugin draws bullet lists tagged #diagram/<kind> (the prefix can be changed) as an issue tree, logic tree, 5 whys, argument map, fishbone (Ishikawa), funnel (AARRR), concentric circles (circle of control, golden circle), cycle (PDCA, OODA), stages (a row of chevrons), concept map, causal loop diagram, 2×2 matrix (Eisenhower, impact–effort, SWOT, Ansoff), Venn diagram (3C analysis) or positioning map (stakeholder map, risk map, growth–share matrix / PPM). Also use it to read, summarize, critique, fix or extend such a diagram, even if the user doesn't name the plugin.
+description: Use while writing or revising notes in an Obsidian vault that has the Visual Problem-Solving Frameworks plugin, to add a small diagram where a structure would help the reader think, and whenever the user asks for, or a note already has, one of its diagrams. The plugin draws bullet lists tagged #diagram/<kind> (the prefix can be changed) as an issue tree, logic tree, 5 whys, argument map, KPI tree, fishbone (Ishikawa), funnel (marketing funnel, AARRR), pyramid (Maslow's hierarchy), concentric circles (circle of control, golden circle), cycle (PDCA, OODA), stages (a row of chevrons), concept map, causal loop diagram, 2×2 matrix (Eisenhower, impact–effort, SWOT, Ansoff), Venn diagram (3C analysis) or positioning map (stakeholder map, risk map, growth–share matrix / PPM). Also use it to read, summarize, critique, fix or extend such a diagram, even if the user doesn't name the plugin.
 ---
 
 # Visual Problem-Solving Frameworks
@@ -37,8 +37,10 @@ When you add one to a piece of writing:
 | The question | Kind (tag) | Shape | Children of the root | Deeper levels |
 |---|---|---|---|---|
 | What are the parts of this question? Why did it happen? Should we do it, for and against? | `issue-tree` | tree, left to right | Parts of the question, candidate answers, or reasons and objections | Break each part down further |
+| How does this metric break down, and what does it add up to? | `kpi-tree` | tree, left to right, with values computed upward | Drivers of the root metric, each ending in a value or an operator | Drivers of each driver |
 | What causes this effect, by kind of cause? | `fishbone` | Ishikawa diagram, the root is the head | Bones (cause categories), alternating above and below the spine | Causes along the bone, then causes of causes |
 | Where do we lose people or items between stages? | `funnel` | stages from wide to narrow | Stages, top to bottom | Notes shown beside the stage |
+| Which levels build on which, from a broad base to a narrow top? | `pyramid` | stacked levels, narrow at the top | Levels, from the top down to the base | Notes shown beside the level |
 | What can I control, what can I influence, what can I only watch? | `circles` | concentric circles | Rings, from the innermost out | Items placed inside the ring |
 | What repeats, in what order? | `cycle` | steps around a circle, the root in the middle | Steps, clockwise from the top; the last leads back to the first | Notes outside the step |
 | What are the stages, in order, from start to finish? | `stages` | chevrons in a row, left to right | Stages, in order | Items listed under the stage |
@@ -49,7 +51,7 @@ When you add one to a piece of writing:
 
 `logic-tree` is another name for `issue-tree` and is drawn the same way; prefer `issue-tree` unless the note already uses `logic-tree`.
 
-Some frameworks are drawn through another kind: 5 whys and argument maps are issue trees, causal loop diagrams are concept maps, Eisenhower, impact–effort and SWOT are 2×2 matrices, a 3C analysis is a Venn diagram of customer, competitor and company, where the customer-and-company overlap is what customers want that competitors don't offer, an OODA loop is a cycle, AARRR is a funnel, the golden circle is concentric circles, the Ansoff matrix is a 2×2 matrix, and stakeholder maps, risk maps and the growth–share matrix (PPM) are positioning maps. Use a 2×2 matrix to sort items into four groups by judgment, and a positioning map when each item has a score on both axes.
+Some frameworks are drawn through another kind: 5 whys and argument maps are issue trees, causal loop diagrams are concept maps, Eisenhower, impact–effort and SWOT are 2×2 matrices, a 3C analysis is a Venn diagram of customer, competitor and company, where the customer-and-company overlap is what customers want that competitors don't offer, an OODA loop is a cycle, the marketing funnel and AARRR are funnels, the golden circle is concentric circles, the Ansoff matrix is a 2×2 matrix, and stakeholder maps, risk maps and the growth–share matrix (PPM) are positioning maps. Use a 2×2 matrix to sort items into four groups by judgment, and a positioning map when each item has a score on both axes.
 
 ## How to work
 
@@ -97,6 +99,24 @@ Each child of the root is one stage. Write each stage's count in square brackets
 ### Concentric circles and cycle
 
 For circles, the first child is the innermost ring (for example, what you control) and the last the outermost (what you can only watch). For a cycle, the children are the steps in order. Three to eight steps reads well. The OODA preset is Observe, Orient, Decide, Act. Use a cycle only when the last step really leads back to the first; a sequence that ends is drawn as stages.
+
+### KPI tree
+
+Each item ends in its value in square brackets, `[6,000]` or `[2%]`. A parent ends in an operator instead, `[×]`, `[+]`, `[−]` or `[÷]` (`[*]`, `[x]`, `[-]` and `[/]` also work), and the plugin computes it from its children in the order written: `[−]` and `[÷]` take the first child and subtract or divide by the rest, so write the minuend or the numerator first. Leave the parent's own value out unless it is an actual figure to compare: a written value that differs from the computed one by more than 1% is reported as a problem. Put nothing after the brackets on the same line, since the value must end the line.
+
+```
+- Revenue [×] #diagram/kpi-tree
+  - Customers [+]
+    - New [120]
+    - Returning [380]
+  - Average order value [3,000]
+```
+
+The checker prints each item's written and computed value, and warns when a parent cannot be computed because a child has no value. Use a KPI tree when the numbers are known or estimated; for a breakdown without numbers, use an issue tree.
+
+### Pyramid
+
+The first child is the narrow top and the last the wide base, as in Maslow's hierarchy (the template). Use it when each level rests on the ones below; for stages that narrow down by count, use a funnel. Keep level names short, since the top level is the narrowest.
 
 ### Stages
 

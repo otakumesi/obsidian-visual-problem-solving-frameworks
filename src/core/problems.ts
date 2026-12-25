@@ -2,9 +2,11 @@ import { buildConceptGraph, familyOf, type Problem, type Tool } from './outline.
 import { matrixModel } from './matrix.ts';
 import { vennModel } from './venn.ts';
 import { positioningModel } from './positioning.ts';
+import { kpiModel } from './kpi.ts';
 
 export function buildProblems(tool: Tool): Problem[] {
 	const fam = familyOf(tool.kind);
+	if (tool.kind === 'kpi-tree') return kpiModel(tool).mismatch.map((n) => ({ line: n.line, kind: 'kpiMismatch' as const }));
 	if (fam === 'graph') return buildConceptGraph(tool).problems;
 	if (fam === 'matrix') return matrixModel(tool).extra.map((n) => ({ line: n.line, kind: 'extraQuadrant' as const }));
 	if (fam === 'venn') {

@@ -11,6 +11,7 @@ import {
 	StaleError, removeLine,
 } from '../src/core/edits.ts';
 import { buildProblems } from '../src/core/problems.ts';
+import { kpiModel, parseKpi, formatKpi, kpiValueText } from '../src/core/kpi.ts';
 import { fitScale } from '../src/core/zoom.ts';
 import { positioningModel, parsePosition, formatPosition, axisLabel, autoRange, fraction, valueAt } from '../src/core/positioning.ts';
 
@@ -407,7 +408,7 @@ test('fishbone is a tree kind, and 5 Whys is an issue tree template one level de
 	assert.equal(five.kind, 'issue-tree');
 	assert.deepEqual(templateLines(five, '').map((l) => l.match(/^\t*/)![0].length), [0, 1, 2, 3, 4, 5]);
 	assert.deepEqual(parts().map((p) => p.id),
-		['issue-tree', 'five-whys', 'argument-map', 'concept-map', 'causal-loop', 'fishbone', 'funnel', 'aarrr', 'circles', 'golden-circle', 'cycle', 'ooda', 'stages', 'matrix', 'eisenhower', 'impact-effort', 'swot', 'ansoff', 'venn', 'venn-3', 'three-cs', 'positioning', 'stakeholder-map', 'risk-map', 'ppm']);
+		['issue-tree', 'five-whys', 'argument-map', 'kpi-tree', 'concept-map', 'causal-loop', 'fishbone', 'funnel', 'marketing-funnel', 'aarrr', 'pyramid', 'circles', 'golden-circle', 'cycle', 'ooda', 'stages', 'matrix', 'eisenhower', 'impact-effort', 'swot', 'ansoff', 'venn', 'venn-3', 'three-cs', 'positioning', 'stakeholder-map', 'risk-map', 'ppm']);
 });
 
 test('argument map: reads (+) and (-) and lists objections to the claim without a rebuttal, never the rebuttals', () => {
@@ -538,4 +539,61 @@ test('stages is a tree kind: children are stages and grandchildren their items',
 	assert.deepEqual(tools[0].root.children.map((c) => [c.content, c.children.length]), [['Interview', 1], ['Offer', 0]]);
 	const { parts } = await import('../src/parts.ts');
 	assert.deepEqual(parts().filter((p) => p.kind === 'stages').map((p) => p.id), ['stages']);
+});
+
+test('KPI items read a value or an operator at the end', () => {
+	assert.deepEqual(parseKpi('Revenue [×] #diagram/kpi-tree'), { text: 'Revenue', op: '×', written: null, percent: false });
+	assert.deepEqual(parseKpi('Visits [6,000]'), { text: 'Visits', op: null, written: 6000, percent: false });
+	assert.deepEqual(parseKpi('購入率 ［２％］'), { text: '購入率', op: null, written: 0.02, percent: true });
+	assert.deepEqual(parseKpi('Profit [-] [1,200]'), { text: 'Profit', op: '−', written: 1200, percent: false });
+	assert.deepEqual(parseKpi('Rate [/]'), { text: 'Rate', op: '÷', written: null, percent: false });
+	assert.deepEqual(parseKpi('Plan for 2024'), { text: 'Plan for 2024', op: null, written: null, percent: false });
+	assert.equal(formatKpi(1500000), '1,500,000');
+	assert.equal(formatKpi(0.02, true), '2%');
+	assert.equal(formatKpi(0.0234), '0.0234');
+});
+
+test('a KPI tree computes each parent from its children in order', () => {
+	const { tools } = findTools([
+		'- Revenue [×] #diagram/kpi-tree',
+		'\t- Customers [+]',
+		'\t\t- New [×]',
+		'\t\t\t- Visits [6,000]',
+		'\t\t\t- Conversion rate [2%]',
+		'\t\t- Returning [380]',
+		'\t- Average order value [3,000]',
+		'- Profit [−] [500] #diagram/kpi-tree',
+		'\t- Sales [1,000]',
+		'\t- Cost [400]',
+		'- Rate [÷] #diagram/kpi-tree',
+		'\t- Orders [10]',
+		'\t- Visits',
+	]);
+	const m = kpiModel(tools[0]);
+	const v = (line: number) => m.items.get(nodeAtLine(tools[0].root, line)!)!;
+	assert.equal(v(2).computed, 120);
+	assert.equal(v(1).computed, 500);
+	assert.equal(v(0).computed, 1500000);
+	assert.equal(kpiValueText(v(0)), '= 1,500,000');
+	assert.equal(v(5).childOp, '+');
+	assert.equal(v(1).childOp, null);
+	assert.equal(v(6).childOp, '×');
+	assert.deepEqual(m.mismatch, []);
+	const p = kpiModel(tools[1]);
+	assert.equal(p.items.get(tools[1].root)!.computed, 600);
+	assert.deepEqual(buildProblems(tools[1]), [{ line: 7, kind: 'kpiMismatch' }]);
+	assert.equal(kpiValueText(p.items.get(tools[1].root)!), '500 ≠ 600');
+	const r = kpiModel(tools[2]);
+	assert.equal(r.items.get(tools[2].root)!.computed, null);
+	assert.equal(kpiValueText(r.items.get(tools[2].root)!), '= ?');
+	assert.deepEqual(r.unknown.map((n) => n.line), [10]);
+});
+
+test('pyramid is a tree kind with one template, and the new funnel and KPI templates are in place', async () => {
+	const { tools } = findTools(['- Needs #diagram/pyramid', '\t- Esteem', '\t\t- Respect', '\t- Safety']);
+	assert.equal(familyOf(tools[0].kind), 'tree');
+	const { parts } = await import('../src/parts.ts');
+	assert.deepEqual(parts().filter((p) => p.kind === 'pyramid').map((p) => p.id), ['pyramid']);
+	assert.deepEqual(parts().filter((p) => p.kind === 'funnel').map((p) => p.id), ['funnel', 'marketing-funnel', 'aarrr']);
+	assert.deepEqual(parts().filter((p) => p.kind === 'kpi-tree').map((p) => p.id), ['kpi-tree']);
 });

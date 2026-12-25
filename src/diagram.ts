@@ -17,6 +17,7 @@ import { fitScale } from './core/zoom.ts';
 import {
 	positioningModel, parsePosition, formatPosition, axisLabel, fraction, valueAt, pointOf, type PositioningModel,
 } from './core/positioning.ts';
+import { kpiModel, kpiValueText, type KpiItem } from './core/kpi.ts';
 import { buildProblems } from './core/problems.ts';
 
 function markDrop(it: { el: HTMLElement } | null, on: boolean) {
@@ -324,6 +325,7 @@ export class Diagram {
 		if (tool.kind === 'fishbone') this.buildFishbone(tool);
 		else if (tool.kind === 'funnel') this.buildFunnel(tool);
 		else if (tool.kind === 'stages') this.buildStages(tool);
+		else if (tool.kind === 'pyramid') this.buildPyramid(tool);
 		else if (tool.kind === 'circles') this.buildCircles(tool);
 		else if (tool.kind === 'cycle') this.buildCycle(tool);
 		else if (fam === 'tree') this.buildTree(tool);
@@ -365,6 +367,14 @@ export class Diagram {
 		const el = createDiv({ cls: 'op-node' + (isRoot ? ' is-root' : '') });
 		el.setText(text || '　');
 		if (!text) el.addClass('is-empty');
+		return el;
+	}
+
+	private kpiNodeEl(k: KpiItem, isRoot: boolean): HTMLElement {
+		const el = this.makeNodeEl(k.text, isRoot);
+		if (k.childOp) el.prepend(createSpan({ cls: 'op-kpi-op', text: k.childOp }));
+		const v = kpiValueText(k);
+		if (v) el.createDiv({ cls: 'op-kpi-value' + (k.mismatch ? ' is-mismatch' : ''), text: v });
 		return el;
 	}
 
@@ -472,6 +482,58 @@ export class Diagram {
 		});
 		const { maxX, maxY } = this.placeAll(PAD);
 		this.setSize(Math.max(maxX, cx + W / 2 + PAD), Math.max(maxY, y + PAD));
+	}
+
+	private buildPyramid(tool: Tool) {
+		const PAD = 16, BAND_PAD = 10, ITEM_GAP = 4, SIDE_GAP = 28, INDENT = 14, SLOPE = 2.2, FIT = 20, MIN_W = 240;
+		const byNode = this.treeItems(tool, (n) => (n.depth === 1 ? 'op-funnel-stage' : n.depth >= 2 ? 'op-side-item' : null));
+		const head = byNode.get(tool.root)!;
+		const levels = tool.root.children;
+		const apex = PAD + head.h + 12;
+		const bands = levels.map((lv) => {
+			const it = byNode.get(lv)!;
+			const subs = flatten(lv).filter((d) => d !== lv);
+			const subH = subs.reduce((a, d) => a + byNode.get(d)!.h + ITEM_GAP, 0);
+			return { lv, it, subs, subH, h: Math.max(it.h, subH) + BAND_PAD * 2, top: 0, labelTop: 0 };
+		});
+		let y = apex;
+		for (const b of bands) {
+			const need = apex + (b.it.w + FIT) / SLOPE;
+			b.top = y;
+			b.labelTop = y + (b.h - b.it.h) / 2;
+			if (b.labelTop < need) {
+				b.h = Math.max(b.h, need - y + b.it.h + BAND_PAD);
+				b.labelTop = y + b.h - b.it.h - BAND_PAD;
+			}
+			y += b.h + 2;
+		}
+		const base = Math.max(MIN_W, (y - apex) * SLOPE);
+		const slope = base / Math.max(y - apex, 1);
+		const cx = PAD + Math.max(base, head.w) / 2;
+		const widthAt = (yy: number) => (yy - apex) * slope;
+		head.x = cx - head.w / 2;
+		head.y = PAD;
+		const sideX = cx + base / 2 + SIDE_GAP;
+		const n = Math.max(levels.length, 1);
+		bands.forEach((b, i) => {
+			const y1 = b.top, y2 = b.top + b.h, w1 = widthAt(y1), w2 = widthAt(y2);
+			this.shape('polygon', {
+				points: `${cx - w1 / 2},${y1} ${cx + w1 / 2},${y1} ${cx + w2 / 2},${y2} ${cx - w2 / 2},${y2}`,
+			}, 'op-funnel-band').style.setProperty('--op-band', String(0.62 - 0.5 * (i / n)));
+			b.it.x = cx - b.it.w / 2;
+			b.it.y = b.labelTop;
+			let sy = y1 + b.h / 2 - b.subH / 2;
+			for (const d of b.subs) {
+				const di = byNode.get(d)!;
+				di.x = sideX + (d.depth - 2) * INDENT;
+				di.y = sy;
+				const ey = sy + di.h / 2;
+				if (d.depth === 2) this.path(`M ${cx + widthAt(ey) / 2 + 4} ${ey} L ${di.x - 4} ${ey}`, false).classList.add('op-side-line');
+				sy += di.h + ITEM_GAP;
+			}
+		});
+		const { maxX, maxY } = this.placeAll(PAD);
+		this.setSize(Math.max(maxX, cx + base / 2 + PAD), Math.max(maxY, y + PAD));
 	}
 
 	private buildStages(tool: Tool) {
@@ -738,7 +800,9 @@ export class Diagram {
 		const nodes = flatten(tool.root);
 
 		const unanswered = new Set(unansweredObjections(tool));
+		const kpi = tool.kind === 'kpi-tree' ? kpiModel(tool) : null;
 		const els = nodes.map((n) => {
+			if (kpi) return this.kpiNodeEl(kpi.items.get(n)!, n === tool.root);
 			const st = n === tool.root ? null : splitStance(n.content);
 			const el = this.makeNodeEl(displayText(st ? st.text : n.content), n === tool.root);
 			if (st?.stance) el.addClass(st.stance === '+' ? 'is-pro' : 'is-con');
@@ -1056,8 +1120,12 @@ export class Diagram {
 		const size = new Map(entries.map((e, i) => [e.el, measured[i]]));
 		const sz = (el: HTMLElement) => size.get(el)!;
 
-		const cw = (i: number) => (corners[i] ? sz(corners[i]!).w : 0);
-		const ch = (i: number) => (corners[i] ? sz(corners[i]!).h : 0);
+		const cornerSize = (i: number) => {
+			const c = corners[i];
+			return c ? sz(c) : { w: 0, h: 0 };
+		};
+		const cw = (i: number) => cornerSize(i).w;
+		const ch = (i: number) => cornerSize(i).h;
 		const W = Math.max(MINW, cw(0) + cw(1) + 3 * CPAD + 24, cw(2) + cw(3) + 3 * CPAD + 24, xEl ? sz(xEl).w : 0);
 		const H = Math.max(MINH, ch(0) + ch(2) + 3 * CPAD + 24, ch(1) + ch(3) + 3 * CPAD + 24);
 		const left = PAD + TICKW;

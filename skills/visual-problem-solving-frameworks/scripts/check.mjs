@@ -7,11 +7,13 @@ import { parseArgs } from "node:util";
 var KINDS = {
   "issue-tree": { family: "tree", name: "Issue tree" },
   "logic-tree": { family: "tree", name: "Logic tree" },
+  "kpi-tree": { family: "tree", name: "KPI tree" },
   "fishbone": { family: "tree", name: "Fishbone" },
   "funnel": { family: "tree", name: "Funnel" },
   "circles": { family: "tree", name: "Concentric circles" },
   "cycle": { family: "tree", name: "Cycle" },
   "stages": { family: "tree", name: "Stages" },
+  "pyramid": { family: "tree", name: "Pyramid" },
   "concept-map": { family: "graph", name: "Concept map" },
   "matrix": { family: "matrix", name: "2\xD72 matrix" },
   "venn": { family: "venn", name: "Venn diagram" },
@@ -507,9 +509,83 @@ function positioningModel(tool) {
   };
 }
 
+// src/core/kpi.ts
+var OP_RE = /\s*[[［]\s*([×xX*＊+＋\-−－÷/／])\s*[\]］]\s*$/;
+var VALUE_RE = /\s*[[［]\s*([-−－]?[\d０-９][\d０-９,，]*(?:[.．][\d０-９]+)?)\s*([%％])?\s*[\]］]\s*$/;
+var TOLERANCE = 0.01;
+function toOp(c) {
+  if ("\xD7xX*\uFF0A".includes(c)) return "\xD7";
+  if ("+\uFF0B".includes(c)) return "+";
+  if ("\xF7/\uFF0F".includes(c)) return "\xF7";
+  return "\u2212";
+}
+function halfWidth(s) {
+  return s.replace(/[０-９]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 65248)).replace(/[，,]/g, "").replace(/．/g, ".").replace(/[−－]/g, "-");
+}
+function parseKpi(content) {
+  let text = displayText(content);
+  let op = null, written = null, percent = false;
+  for (let i = 0; i < 2; i++) {
+    const o = op ? null : OP_RE.exec(text);
+    if (o) {
+      op = toOp(o[1]);
+      text = text.slice(0, o.index);
+      continue;
+    }
+    const v = written != null ? null : VALUE_RE.exec(text);
+    if (v) {
+      const n = Number(halfWidth(v[1]));
+      if (Number.isFinite(n)) {
+        percent = !!v[2];
+        written = percent ? n / 100 : n;
+        text = text.slice(0, v.index);
+        continue;
+      }
+    }
+    break;
+  }
+  return { text: text.trim(), op, written, percent };
+}
+function combine(op, vs) {
+  if (op === "+") return vs.reduce((a, b) => a + b, 0);
+  if (op === "\xD7") return vs.reduce((a, b) => a * b, 1);
+  if (op === "\u2212") return vs.slice(1).reduce((a, b) => a - b, vs[0]);
+  if (vs.slice(1).some((v) => v === 0)) return null;
+  return vs.slice(1).reduce((a, b) => a / b, vs[0]);
+}
+function kpiModel(tool) {
+  const items = /* @__PURE__ */ new Map();
+  const visit = (n, childOp) => {
+    const p = parseKpi(n.content);
+    const kids = n.children.map((c, i) => visit(c, p.op && i > 0 ? p.op : null));
+    const vals = kids.flatMap((k) => k.value == null ? [] : [k.value]);
+    const computed = p.op && kids.length && vals.length === kids.length ? combine(p.op, vals) : null;
+    const mismatch = computed != null && p.written != null && Math.abs(computed - p.written) > TOLERANCE * Math.max(Math.abs(p.written), Math.abs(computed));
+    const it = { node: n, ...p, childOp, computed, value: computed ?? p.written, mismatch };
+    items.set(n, it);
+    return it;
+  };
+  visit(tool.root, null);
+  const all = flatten(tool.root);
+  return {
+    items,
+    mismatch: all.filter((n) => items.get(n).mismatch),
+    unknown: all.filter((n) => {
+      const k = items.get(n);
+      return k.op && n.children.length && k.computed == null;
+    })
+  };
+}
+function formatKpi(v, percent = false) {
+  if (percent) return `${Number((v * 100).toFixed(2))}%`;
+  const digits = Math.abs(v) >= 1 || v === 0 ? 2 : 4;
+  return v.toLocaleString("en-US", { maximumFractionDigits: digits });
+}
+
 // src/core/problems.ts
 function buildProblems(tool) {
   const fam = familyOf(tool.kind);
+  if (tool.kind === "kpi-tree") return kpiModel(tool).mismatch.map((n) => ({ line: n.line, kind: "kpiMismatch" }));
   if (fam === "graph") return buildConceptGraph(tool).problems;
   if (fam === "matrix") return matrixModel(tool).extra.map((n) => ({ line: n.line, kind: "extraQuadrant" }));
   if (fam === "venn") {
@@ -661,7 +737,8 @@ var ja = {
     badOverlap: "\u91CD\u306A\u308A\u306F\u300CA && B\u300D\u306E\u5F62\u3067\u3001\u3053\u306E\u56F3\u306E\u96C6\u5408\u30922\u3064\u304B3\u3064\u66F8\u304F\u3002\u56F3\u306B\u306F\u8868\u793A\u3057\u3066\u3044\u307E\u305B\u3093",
     dupSet: "\u540C\u3058\u540D\u524D\u306E\u96C6\u5408\u304C\u307B\u304B\u306B\u3082\u3042\u308B\u3002\u91CD\u306A\u308A\u304C\u3069\u3061\u3089\u3092\u6307\u3059\u304B\u66D6\u6627\u306A\u306E\u3067\u3001\u540D\u524D\u3092\u5909\u3048\u3066\u304F\u3060\u3055\u3044",
     extraCorner: "\u56DB\u9685\u306E\u540D\u524D\u306F4\u3064\u307E\u3067\u3002\u70B9\u306B\u3059\u308B\u306A\u3089\u3001\u672B\u5C3E\u306B [x, y] \u3092\u66F8\u304F",
-    outOfRange: "\u8EF8\u306E\u7BC4\u56F2\u306E\u5916\u306B\u3042\u308B\u3002\u56F3\u3067\u306F\u7AEF\u306B\u7F6E\u3044\u3066\u3044\u307E\u3059"
+    outOfRange: "\u8EF8\u306E\u7BC4\u56F2\u306E\u5916\u306B\u3042\u308B\u3002\u56F3\u3067\u306F\u7AEF\u306B\u7F6E\u3044\u3066\u3044\u307E\u3059",
+    kpiMismatch: "\u66F8\u3044\u305F\u6570\u304C\u3001\u5B50\u304B\u3089\u8A08\u7B97\u3057\u305F\u6570\u3068\u5408\u308F\u306A\u3044"
   },
   issueTreeDesc: "\u554F\u3044\u3092\u3001\u7B54\u3048\u306E\u5019\u88DC\u306B\u5206\u89E3\u3057\u3066\u3044\u304F\u6728\uFF08\u30ED\u30B8\u30C3\u30AF\u30C4\u30EA\u30FC\uFF09",
   issueTreeRoot: "\u554F\u3044",
@@ -689,6 +766,16 @@ var ja = {
   goldenCircleDesc: "\u306A\u305C\uFF08Why\uFF09\u3092\u4E2D\u5FC3\u306B\u3001\u3069\u3046\u3084\u3063\u3066\uFF08How\uFF09\u3001\u4F55\u3092\uFF08What\uFF09\u3092\u5916\u5074\u306B\u91CD\u306D\u308B",
   goldenCircleRoot: "\u30B4\u30FC\u30EB\u30C7\u30F3\u30B5\u30FC\u30AF\u30EB",
   goldenCircleChildren: ["\u306A\u305C\uFF08Why\uFF09", "\u3069\u3046\u3084\u3063\u3066\uFF08How\uFF09", "\u4F55\u3092\uFF08What\uFF09"],
+  marketingFunnelName: "Marketing funnel",
+  marketingFunnelDesc: "\u8A8D\u77E5\u304B\u3089\u8CFC\u5165\u30FB\u7D99\u7D9A\u307E\u3067\u3001\u898B\u8FBC\u307F\u5BA2\u304C\u3069\u306E\u6BB5\u3067\u96E2\u308C\u308B\u304B\u3092\u898B\u308B",
+  marketingFunnelRoot: "\u30DE\u30FC\u30B1\u30C6\u30A3\u30F3\u30B0\u30D5\u30A1\u30CD\u30EB",
+  marketingFunnelChildren: ["\u8A8D\u77E5 [10,000]", "\u8208\u5473 [3,000]", "\u691C\u8A0E [800]", "\u8CFC\u5165 [200]", "\u7D99\u7D9A [120]"],
+  pyramidDesc: "\u4E0A\u307B\u3069\u72ED\u3044\u6BB5\u3092\u7A4D\u307F\u4E0A\u3052\u308B\u56F3\u3002\u5B50\u304C\u4E0A\u304B\u3089\u306E\u6BB5\u3001\u5B6B\u304C\u305D\u306E\u6BB5\u306E\u6CE8\u8A18",
+  pyramidRoot: "\u30DE\u30BA\u30ED\u30FC\u306E\u6B32\u6C42\u6BB5\u968E",
+  pyramidChildren: ["\u81EA\u5DF1\u5B9F\u73FE", "\u627F\u8A8D", "\u793E\u4F1A\u7684\u6B32\u6C42", "\u5B89\u5168", "\u751F\u7406\u7684\u6B32\u6C42"],
+  kpiTreeDesc: "\u6307\u6A19\u3092\u5206\u89E3\u3057\u3001\u5B50\u306E\u6570\u304B\u3089\u89AA\u306E\u6570\u3092\u8A08\u7B97\u3059\u308B\u3002\u672B\u5C3E\u306B [\u6570] \u304B [2%]\u3001\u89AA\u306B\u306F [\xD7] [+] [\u2212] [\xF7] \u3092\u66F8\u304F",
+  kpiTreeRoot: "\u58F2\u4E0A [\xD7]",
+  kpiTreeChildren: ["\u5BA2\u6570 [+]", "- \u65B0\u898F [\xD7]", "	- \u8A2A\u554F [6,000]", "	- \u8CFC\u5165\u7387 [2%]", "- \u30EA\u30D4\u30FC\u30BF\u30FC [380]", "\u5BA2\u5358\u4FA1 [3,000]"],
   aarrrName: "AARRR funnel",
   aarrrDesc: "\u7372\u5F97\u30FB\u6D3B\u6027\u5316\u30FB\u7D99\u7D9A\u30FB\u7D39\u4ECB\u30FB\u53CE\u76CA\u306E5\u6BB5\u3067\u3001\u30B5\u30FC\u30D3\u30B9\u306E\u5229\u7528\u8005\u3092\u8FFD\u3046",
   aarrrRoot: "AARRR",
@@ -854,7 +941,8 @@ var en = {
     badOverlap: `write an overlap as "A && B", naming two or three of this diagram's sets. It is not shown`,
     dupSet: "another set has the same name, so it is hard to tell which one an overlap means. Rename one of them",
     extraCorner: "a positioning map has up to four corner names. To make this a point, add [x, y] at the end",
-    outOfRange: "this point is outside the axis range. It is drawn at the edge"
+    outOfRange: "this point is outside the axis range. It is drawn at the edge",
+    kpiMismatch: "the number written here differs from the one computed from its children"
   },
   issueTreeDesc: "Break a question down into possible answers (a logic tree)",
   issueTreeRoot: "Question",
@@ -882,6 +970,16 @@ var en = {
   goldenCircleDesc: "Why in the middle, then how and what around it",
   goldenCircleRoot: "Golden circle",
   goldenCircleChildren: ["Why", "How", "What"],
+  marketingFunnelName: "Marketing funnel",
+  marketingFunnelDesc: "See at which stage prospects drop off, from awareness to purchase and loyalty",
+  marketingFunnelRoot: "Marketing funnel",
+  marketingFunnelChildren: ["Awareness [10,000]", "Interest [3,000]", "Consideration [800]", "Purchase [200]", "Loyalty [120]"],
+  pyramidDesc: "Levels stacked from a narrow top to a wide base. Children are the levels from the top, grandchildren notes beside each",
+  pyramidRoot: "Maslow's hierarchy of needs",
+  pyramidChildren: ["Self-actualization", "Esteem", "Love and belonging", "Safety", "Physiological needs"],
+  kpiTreeDesc: "Break a metric down and compute each parent from its children. End an item with [number] or [2%], and a parent with [\xD7], [+], [\u2212] or [\xF7]",
+  kpiTreeRoot: "Revenue [\xD7]",
+  kpiTreeChildren: ["Customers [+]", "- New [\xD7]", "	- Visits [6,000]", "	- Conversion rate [2%]", "- Returning [380]", "Average order value [3,000]"],
   aarrrName: "AARRR funnel",
   aarrrDesc: "Follow users through acquisition, activation, retention, referral and revenue",
   aarrrRoot: "AARRR",
@@ -1014,6 +1112,40 @@ function describeTree(tool) {
   } else if (tool.kind === "cycle") {
     head.push("the root sits in the middle; children are steps clockwise from the top, the last leads back to the first; their children are notes");
     tag = (_, i) => `step ${i + 1}`;
+  } else if (tool.kind === "kpi-tree") {
+    const m = kpiModel(tool);
+    const show = (n) => {
+      const k = m.items.get(n);
+      const parts = [
+        k.op ? `children combined with ${k.op}` : "",
+        k.written != null ? `written ${formatKpi(k.written, k.percent)}` : "",
+        k.op && n.children.length ? `computed ${k.computed != null ? formatKpi(k.computed) : "unknown"}` : ""
+      ].filter(Boolean);
+      return parts.join(", ");
+    };
+    data.values = [...m.items.values()].map((k) => ({
+      line: L(k.node.line),
+      text: k.text,
+      op: k.op,
+      written: k.written,
+      computed: k.computed,
+      mismatch: k.mismatch
+    }));
+    head.push("an item ends in a value, [number] or [n%]; a parent ending in [\xD7], [+], [\u2212] or [\xF7] is computed from its children in order (\u2212 and \xF7 take the first child minus or divided by the rest)");
+    head.push(`root: ${show(tool.root) || "no value"}`);
+    for (const n of m.unknown) findings.push({ line: L(n.line), level: "warning", message: "cannot compute this item yet: a child has no value" });
+    const lines = [];
+    const walk = (ns, depth) => ns.forEach((n) => {
+      const extra = show(n);
+      lines.push(`${"  ".repeat(depth)}- ${label(n)}${extra ? `  [${extra}]` : ""}  (line ${L(n.line)})`);
+      walk(n.children, depth + 1);
+    });
+    walk(kids, 1);
+    if (!kids.length) findings.push({ line: L(tool.start), level: "warning", message: "the diagram has no items under it yet" });
+    return { outline: [...head, ...lines], data, findings };
+  } else if (tool.kind === "pyramid") {
+    head.push("children are levels from the narrow top down to the wide base; their children are notes beside the level");
+    tag = (_, i) => `level ${i + 1}${i === 0 ? ", top" : i === kids.length - 1 ? ", base" : ""}`;
   } else if (tool.kind === "stages") {
     head.push("children are stages as chevrons from left to right; their children are listed under the stage");
     tag = (_, i) => `stage ${i + 1}`;

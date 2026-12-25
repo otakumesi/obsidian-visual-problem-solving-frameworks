@@ -2,7 +2,7 @@
 
 English | [日本語](README.ja.md)
 
-An Obsidian plugin that turns a bullet list into a diagram, right in your note. Add a tag such as `#diagram/issue-tree` to a bullet, and it becomes an issue tree, fishbone, funnel, concentric circles, cycle, stages, concept map (which also makes causal loop diagrams), 2×2 matrix, Venn diagram or positioning map.
+An Obsidian plugin that turns a bullet list into a diagram, right in your note. Add a tag such as `#diagram/issue-tree` to a bullet, and it becomes an issue tree, KPI tree, fishbone, funnel, pyramid, concentric circles, cycle, stages, concept map (which also makes causal loop diagrams), 2×2 matrix, Venn diagram or positioning map.
 
 You can edit a diagram by clicking and typing, and every edit is written back to the bullets. The bullets stay the source of truth: nothing else is saved in your note, so without the plugin it still reads as an ordinary list.
 
@@ -160,6 +160,14 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
   - Kept after abstracts [120]
   - Kept after full text [25]
 
+- Maslow's hierarchy #diagram/pyramid  ← a pyramid: children are levels, from the narrow top down to the base
+  - Self-actualization
+  - Esteem
+    - Respect from others        ← grandchildren are listed beside the level
+  - Love and belonging
+  - Safety
+  - Physiological needs
+
 - Circles of control #diagram/circles  ← concentric circles: children are rings, inside out
   - Control
     - My actions                 ← grandchildren are placed inside the ring
@@ -179,6 +187,12 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
   - Screen
   - Interview
   - Offer
+
+- Revenue [×] #diagram/kpi-tree
+  - Customers [+]
+    - New [120]
+    - Returning [380]
+  - Average order value [3,000]
 
 - #diagram/concept-map              ← one link per line
   - Photosynthesis - (makes) -> Oxygen
@@ -224,13 +238,15 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
 
 `#diagram/logic-tree` is drawn the same way as an issue tree, for those who know it as a logic tree.
 
+In a KPI tree (the last example above), an item ends in its value, such as `[6,000]` or `[2%]`. A parent that ends in `[×]`, `[+]`, `[−]` or `[÷]` is computed from its children in the order they are written: `[−]` and `[÷]` take the first child and subtract or divide by the rest (`[*]`, `[x]`, `[-]` and `[/]` also work). The computed value shows under the name, and the operator before each child after the first, so a branch reads as a formula: the example shows Customers = 500 and Revenue = 1,500,000. A parent may also have a value of its own, such as an actual figure: when it differs from the computed one by more than 1%, both are shown and the line is listed as a problem.
+
 In a positioning map, larger x is further right and larger y is higher. A range `[from, to]` at the end of an axis line fixes that axis, with `from` at the left or bottom end, so `[2, 0]` puts high values on the left. Without one, the axis runs from 0 to a round number above the largest value. Dashed lines split the map at the middle of each range. Points may also be written with full-width `［ ］` and `，` or `、`.
 
 A Venn overlap can also join the names with `∩` instead of `&&`, with a space on each side (full-width `＆＆` also works). A set name may contain `&` or `＆`, such as `R&D` or `Research ＆ Development`.
 
 Concept map lines don't have to be nested, but nesting saves typing: a line under a concept can leave out the start of its link, which then starts from that concept: `- (contains) -> Oxygen` or `-> Oxygen` under `- Water`, or just `- Oxygen` for an unnamed link. You can also write arrows as `→ ← ↔ —` and brackets as full-width `（ ）`. Lines added from the diagram use `-`, `->` and `( )`, which are easy to type on any keyboard.
 
-The insert menu also has a 5 Whys template (an issue tree that goes one level deeper per "why?"), a causal loop template, an OODA loop (a cycle of observe, orient, decide and act), an AARRR funnel, a golden circle (why, how and what as concentric circles), a blank 2×2 matrix (four unnamed quadrants) and presets: Eisenhower matrix, impact–effort matrix, SWOT analysis and Ansoff matrix. For Venn diagrams there are two templates (two sets with their overlap, and three sets) and a 3C analysis preset: customer, competitor and company, where `Customer && Company` is what customers want that competitors don't offer. For positioning maps there is a blank template and three presets: stakeholder map (interest and power), risk map (likelihood and impact, from 1 to 5) and growth–share matrix (PPM: relative market share and market growth, with sales as the circle size, and Stars, Question marks, Cash cows and Dogs in the corners).
+The pyramid template is Maslow's hierarchy of needs, and the KPI tree template breaks revenue down into customers and average order value. The insert menu also has a 5 Whys template (an issue tree that goes one level deeper per "why?"), a causal loop template, an OODA loop (a cycle of observe, orient, decide and act), a marketing funnel (awareness, interest, consideration, purchase and loyalty), an AARRR funnel, a golden circle (why, how and what as concentric circles), a blank 2×2 matrix (four unnamed quadrants) and presets: Eisenhower matrix, impact–effort matrix, SWOT analysis and Ansoff matrix. For Venn diagrams there are two templates (two sets with their overlap, and three sets) and a 3C analysis preset: customer, competitor and company, where `Customer && Company` is what customers want that competitors don't offer. For positioning maps there is a blank template and three presets: stakeholder map (interest and power), risk map (likelihood and impact, from 1 to 5) and growth–share matrix (PPM: relative market share and market growth, with sales as the circle size, and Stars, Question marks, Cash cows and Dogs in the corners).
 
 - Items starting with a word you list in the settings are not drawn. Use this for lines that belong in the bullets but not in the picture, such as comments from other people or tools (for example, items starting with `💬`). They stay in the bullets and move with the item they belong to
 - Block IDs at the end of a line (`^abc123`) survive edits
@@ -262,7 +278,7 @@ When you insert with `+` or a command, the framework appears as a diagram right 
 
 ## Working in a diagram
 
-| Action | Tree kinds (issue tree, fishbone, funnel, concentric circles, cycle, stages) | Concept map |
+| Action | Tree kinds (issue tree, KPI tree, fishbone, funnel, pyramid, concentric circles, cycle, stages) | Concept map |
 |---|---|---|
 | Click | Select (in the side pane, also moves the editor cursor) | Same |
 | Tab / Enter | Add a child / add a sibling | Add a link from the concept / add the next line |
@@ -314,7 +330,7 @@ To find them, and only while **Other notes** is on, the plugin reads the notes i
 
 ### When something is written wrong
 
-The diagram draws what it can, and a bar above it lists the lines to fix, with the reason. Click one to jump to the line. It catches relations it can't read (`A - (makes) B` becomes a single concept), arrows missing one end, a fifth quadrant in a 2×2 matrix, a fourth set in a Venn diagram, an overlap that doesn't name two or three of the sets, a fifth corner name in a positioning map (usually a point missing its numbers), and a point outside the range written for its axis.
+The diagram draws what it can, and a bar above it lists the lines to fix, with the reason. Click one to jump to the line. It catches relations it can't read (`A - (makes) B` becomes a single concept), arrows missing one end, a fifth quadrant in a 2×2 matrix, a fourth set in a Venn diagram, an overlap that doesn't name two or three of the sets, a fifth corner name in a positioning map (usually a point missing its numbers), a point outside the range written for its axis, and a KPI tree value that differs from the one computed from its children.
 
 When the note is open in an editor, diagram edits go through the editor, so Cmd+Z undoes them, even while the focus is in a diagram inside the editor.
 
