@@ -54,7 +54,7 @@ A new kind touches all of these; a template or preset of an existing kind needs 
 
 ## Releasing (maintainer)
 
-A new framework raises the minor version; everything else the patch.
+A new kind of diagram with a shape of its own (such as a canvas) raises the minor version. Everything else raises the patch: a template, preset or feature of an existing kind, a small variation on one (such as a pyramid from the funnel), and fixes.
 
 1. `npm version minor` (or `patch`) `--no-git-tag-version`; `version-bump.mjs` updates `manifest.json` and `versions.json`.
 2. Commit as `Release x.y.z`, then push `main` and the tag `x.y.z` (no leading `v`).
