@@ -70,6 +70,7 @@ const ja = {
 	kpiNeeded: (v: string) => `必要 ${v}`,
 	fromNote: (path: string) => `${path.replace(/\.md$/, '')} から。押すとそのノートを開く`,
 	backToBullets: '箇条書きに戻す',
+	bulletsShort: '箇条書き',
 	showBullets: '箇条書きで表示',
 	showDiagram: '図で表示',
 
@@ -305,6 +306,7 @@ const en: Strings = {
 	kpiNeeded: (v: string) => `needs ${v}`,
 	fromNote: (path: string) => `From ${path.replace(/\.md$/, '')}. Click to open it`,
 	backToBullets: 'Back to bullets',
+	bulletsShort: 'Bullets',
 	showBullets: 'Show as bullets',
 	showDiagram: 'Show as diagram',
 	confirmDeleteMany: (name, n) => `"${name}" appears in ${n} places. Delete all of them (with the items and comments under them)?`,

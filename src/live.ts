@@ -125,7 +125,9 @@ class PartWidget extends WidgetType {
 			},
 			openAt: (path, line) => openAt(this.app, path, line),
 		}, (bar) => {
-			const b = bar.createEl('button', { text: t().backToBullets, cls: 'op-toggle' });
+			const b = bar.createEl('button', { cls: 'op-toggle', attr: { 'aria-label': t().backToBullets } });
+			setIcon(b.createSpan({ cls: 'op-toggle-icon' }), 'undo-2');
+			b.createSpan({ text: t().bulletsShort });
 			b.addEventListener('click', () => {
 				const st = domStates.get(dom);
 				if (st) setShown(view, st.widget.rootPos, false);

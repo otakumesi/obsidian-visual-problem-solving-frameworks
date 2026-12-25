@@ -297,7 +297,7 @@ When you insert with `+` or a command, the framework appears as a diagram right 
 
 ## Where diagrams appear
 
-- **In the editor**: put the cursor on an item and run the command "Toggle diagram / bullets" (assign a hotkey in Settings → Hotkeys; the plugin sets none by default), or click the icon at the right end of a `#diagram/…` line. The item and the lines under it turn into a diagram in place. "Back to bullets" in the diagram turns it back. Each note remembers which items you turned into diagrams until you close Obsidian
+- **In the editor**: put the cursor on an item and run the command "Toggle diagram / bullets" (assign a hotkey in Settings → Hotkeys; the plugin sets none by default), or click the icon at the right end of a `#diagram/…` line. The item and the lines under it turn into a diagram in place. The "Bullets" button (with a back arrow) in the diagram's toolbar turns it back. Each note remembers which items you turned into diagrams until you close Obsidian
 - **Reading view and hover preview**: diagrams are drawn in place. Switch with "Show as bullets / Show as diagram"
 - **Side pane** (command "Open diagram pane"): the diagram of the open note. It follows the bullets as you type, and clicking an item moves the editor cursor to its line. Not shown until you open it
 
