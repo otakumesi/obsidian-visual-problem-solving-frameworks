@@ -26,6 +26,7 @@ export const ko: Strings = {
 	zoomIn: '확대',
 	otherNotes: '다른 노트',
 	otherNotesDesc: '[[링크]]로 쓴 개념에 대해, 다른 노트의 개념도에 있는 연결선도 표시합니다',
+	copyLabel: '복사',
 	copyMenuDesc: '도표를 AI에 넘길 수 있는 형태로 복사합니다',
 	copyForAI: 'AI용으로 복사 (읽는 법 포함)',
 	copyJSON: 'JSON으로 복사',

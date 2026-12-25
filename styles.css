@@ -37,11 +37,13 @@
 	height: auto;
 	white-space: nowrap;
 }
-.op-toolbar button.op-copy { display: inline-flex; align-items: center; }
+.op-toolbar button.op-copy { display: inline-flex; align-items: center; gap: 4px; }
 .op-toolbar button.op-toggle { display: inline-flex; align-items: center; gap: 4px; }
 .op-toggle-icon { display: inline-flex; }
 .op-toggle-icon svg { width: 14px; height: 14px; }
-.op-toolbar button.op-copy svg { width: 14px; height: 14px; }
+.op-copy-icon { display: inline-flex; }
+.op-copy-icon svg { width: 14px; height: 14px; }
+.is-phone .op-copy-label { display: none; }
 .op-picker { max-width: 14em; font-size: var(--font-ui-smaller); }
 
 .op-scroller {

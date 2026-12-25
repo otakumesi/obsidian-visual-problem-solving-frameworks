@@ -26,6 +26,7 @@ export const zhCN: Strings = {
 	zoomIn: '放大',
 	otherNotes: '其他笔记',
 	otherNotesDesc: '对于写成 [[链接]] 的概念，也显示其他笔记的概念图中的连线',
+	copyLabel: '复制',
 	copyMenuDesc: '以可交给 AI 的形式复制图表',
 	copyForAI: '复制给 AI（附读法说明）',
 	copyJSON: '复制为 JSON',
