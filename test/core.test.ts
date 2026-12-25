@@ -384,12 +384,9 @@ test('Venn diagram: set names may contain & or ＆, also inside an overlap', () 
 	assert.equal(overlapParts('研究 ＆ 開発'), null);
 });
 
-test('logic-tree is drawn like an issue tree and keeps its own tag', () => {
-	const { tools } = findTools(['- 売上が落ちた #diagram/logic-tree', '\t- (+) 客数が減った', '\t- (-) 季節のせい']);
-	assert.equal(tools[0].kind, 'logic-tree');
-	assert.equal(familyOf('logic-tree'), 'tree');
-	assert.deepEqual(unansweredObjections(tools[0]).map((n) => n.line), [2]);
-	assert.equal(rootContent('売上が下がった', 'logic-tree'), '売上が下がった #diagram/logic-tree');
+test('logic-tree is no longer a diagram tag', () => {
+	const { tools } = findTools(['- 売上が落ちた #diagram/logic-tree', '\t- 客数が減った']);
+	assert.equal(tools.length, 0);
 });
 
 test('Venn layout: each region\'s anchor lies in exactly its sets', () => {

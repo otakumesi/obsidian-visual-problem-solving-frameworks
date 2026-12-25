@@ -264,9 +264,7 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
   - Finance [3, 7, 120]
 ```
 
-`#diagram/logic-tree` is drawn the same way as an issue tree, for those who know it as a logic tree.
-
-In a KPI tree (the last example above), an item ends in its value, such as `[6,000]` or `[2%]`. A parent that ends in `[×]`, `[+]`, `[−]` or `[÷]` is computed from its children in the order they are written: `[−]` and `[÷]` take the first child and subtract or divide by the rest (`[*]`, `[x]`, `[-]` and `[/]` also work). The computed value shows under the name, and the operator before each child after the first, so a branch reads as a formula: the example shows Customers = 500 and Revenue = 1,500,000. A parent may also have a value of its own, such as an actual figure: when it differs from the computed one by more than 1%, both are shown and the line is listed as a problem.
+In a KPI tree (also called a driver tree; the last example above), an item ends in its value, such as `[6,000]` or `[2%]`. A parent that ends in `[×]`, `[+]`, `[−]` or `[÷]` is computed from its children in the order they are written: `[−]` and `[÷]` take the first child and subtract or divide by the rest (`[*]`, `[x]`, `[-]` and `[/]` also work). The computed value shows under the name, and the operator before each child after the first, so a branch reads as a formula: the example shows Customers = 500 and Revenue = 1,500,000. A parent may also have a value of its own, such as an actual figure: when it differs from the computed one by more than 1%, both are shown and the line is listed as a problem.
 
 In a positioning map, larger x is further right and larger y is higher. A range `[from, to]` at the end of an axis line fixes that axis, with `from` at the left or bottom end, so `[2, 0]` puts high values on the left. Without one, the axis runs from 0 to a round number above the largest value. Dashed lines split the map at the middle of each range. Points may also be written with full-width `［ ］` and `，` or `、`.
 
