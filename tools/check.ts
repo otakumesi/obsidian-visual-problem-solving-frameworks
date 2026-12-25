@@ -168,15 +168,10 @@ function describeTree(tool: Tool): Pick<DiagramReport, 'outline' | 'data' | 'fin
 		const m = canvasModel(tool);
 		const where = (sl: { col: number; row: number; colSpan: number; rowSpan: number }) =>
 			`column ${sl.col + 1}${sl.colSpan > 1 ? `–${sl.col + sl.colSpan}` : ''}, row ${sl.row + 1}${sl.rowSpan > 1 ? `–${sl.row + sl.rowSpan}` : ''}`;
-		head.push(`layout: ${m.layoutName ?? 'none, a plain grid'}${m.known ? '' : ' (unknown, drawn as a plain grid)'}; ${m.layout.cols} columns`);
-		head.push(m.free
-			? 'children are blocks; a block ending in [row, column] sits there (each a number or a range, such as [1-2, 2-3]), the others fill the next free cell; their children are notes inside the block; a [number] at the end of a note is added to the block total'
-			: 'children are blocks placed by the layout in order; their children are notes inside the block; a [number] at the end of a note is added to the block total');
-		if (m.balance) head.push(`left total ${formatKpi(m.balance.left)}, right total ${formatKpi(m.balance.right)}${m.unbalanced ? ' (they differ)' : ''}`);
-		if (m.empty.length) findings.push({ line: L(tool.start), level: 'warning', message: `the layout has ${m.empty.length} empty block(s)` });
+		head.push(`${m.layout.cols} columns${m.layoutName && m.known ? ` (layout: ${m.layoutName})` : ' (automatic: the widest position written, or a plain grid)'}`);
+		head.push('children are blocks; a block ending in [row, column] sits there (each a number or a range, such as [1-2, 2-3]), the others fill the next free cell; their children are notes inside the block; a [number] at the end of a note is added to the block total');
 		data.layout = m.layoutName;
 		data.blocks = m.blocks.map((b) => ({ line: L(b.node.line), text: label(b.node), slot: b.slot, total: b.total, items: b.node.children.map(toItem) }));
-		data.balance = m.balance;
 		const byNode = new Map(m.blocks.map((b) => [b.node, b]));
 		tag = (n) => {
 			const b = byNode.get(n);

@@ -406,7 +406,7 @@ test('fishbone is a tree kind, and 5 Whys is an issue tree template one level de
 	assert.equal(five.kind, 'issue-tree');
 	assert.deepEqual(templateLines(five, '').map((l) => l.match(/^\t*/)![0].length), [0, 1, 2, 3, 4, 5]);
 	assert.deepEqual(parts().map((p) => p.id),
-		['issue-tree', 'five-whys', 'argument-map', 'kpi-tree', 'concept-map', 'causal-loop', 'fishbone', 'funnel', 'marketing-funnel', 'aarrr', 'pyramid', 'circles', 'golden-circle', 'cycle', 'ooda', 'stages', 'matrix', 'eisenhower', 'impact-effort', 'swot', 'ansoff', 'venn', 'venn-3', 'three-cs', 'business-model-canvas', 'lean-canvas', 'balance-sheet', 'kpt', 'positioning', 'stakeholder-map', 'risk-map', 'ppm']);
+		['issue-tree', 'five-whys', 'argument-map', 'kpi-tree', 'concept-map', 'causal-loop', 'fishbone', 'funnel', 'marketing-funnel', 'aarrr', 'pyramid', 'circles', 'golden-circle', 'cycle', 'ooda', 'stages', 'matrix', 'eisenhower', 'impact-effort', 'swot', 'ansoff', 'venn', 'venn-3', 'three-cs', 'canvas', 'business-model-canvas', 'lean-canvas', 'balance-sheet', 'kpt', 'positioning', 'stakeholder-map', 'risk-map', 'ppm']);
 });
 
 test('argument map: reads (+) and (-) and lists objections to the claim without a rebuttal, never the rebuttals', () => {
@@ -596,30 +596,22 @@ test('pyramid is a tree kind with one template, and the new funnel and KPI templ
 	assert.deepEqual(parts().filter((p) => p.kind === 'kpi-tree').map((p) => p.id), ['kpi-tree']);
 });
 
-test('a canvas places blocks by its layout line, totals values and checks the balance', () => {
+test('a canvas totals values, flows blocks without a position, and reads a column count up to 24', () => {
 	const { tools } = findTools([
 		'- BS #diagram/canvas',
-		'\t- layout: balance-sheet',
-		'\t- Assets',
+		'\t- Assets [1-2, 1]',
 		'\t\t- Cash [300]',
 		'\t\t- Equipment [700]',
-		'\t- Liabilities',
+		'\t- Liabilities [1, 2]',
 		'\t\t- Loans [400]',
-		'\t- Equity',
-		'\t\t- Capital [500]',
+		'\t- Equity [2, 2]',
 		'- Board #diagram/canvas',
 		'\t- A',
 		'\t- B',
 		'\t- C',
 		'\t- D',
-		'- X #diagram/canvas',
-		'\t- layout: kpt',
-		'\t- Keep',
-		'\t- Problem',
-		'\t- Try',
-		'\t- More',
 		'- Y #diagram/canvas',
-		'\t- layout: mystery',
+		'\t- layout: lean',
 		'\t- One',
 		'- Z #diagram/canvas',
 		'\t- layout: 2 columns',
@@ -628,23 +620,24 @@ test('a canvas places blocks by its layout line, totals values and checks the ba
 		'\t- C',
 	]);
 	const bs = canvasModel(tools[0]);
-	assert.equal(bs.layoutName, 'balance-sheet');
-	assert.deepEqual(bs.blocks.map((b) => [b.node.content, b.slot.col, b.slot.row, b.slot.rowSpan, b.total]),
-		[['Assets', 0, 0, 2, 1000], ['Liabilities', 1, 0, 1, 400], ['Equity', 1, 1, 1, 500]]);
-	assert.deepEqual(bs.balance, { left: 1000, right: 900 });
-	assert.deepEqual(buildProblems(tools[0]), [{ line: 0, kind: 'unbalanced' }]);
+	assert.deepEqual(bs.blocks.map((b) => [b.text, b.slot.col, b.slot.row, b.slot.rowSpan, b.total]),
+		[['Assets', 0, 0, 2, 1000], ['Liabilities', 1, 0, 1, 400], ['Equity', 1, 1, 1, null]]);
+	assert.deepEqual(bs.holes.map((h) => [h.row, h.col]), [[2, 0], [2, 1]]);
+	assert.deepEqual(buildProblems(tools[0]), []);
 	const grid = canvasModel(tools[1]);
 	assert.equal(grid.layout.cols, 2);
 	assert.deepEqual(grid.blocks.map((b) => [b.slot.col, b.slot.row]), [[0, 0], [1, 0], [0, 1], [1, 1]]);
-	assert.deepEqual(buildProblems(tools[2]), [{ line: 19, kind: 'extraBlock' }]);
-	assert.equal(canvasModel(tools[2]).layout.rows, 3);
-	assert.deepEqual(buildProblems(tools[3]), [{ line: 21, kind: 'unknownLayout' }]);
-	assert.equal(blockOf(tools[0], nodeAtLine(tools[0].root, 3)!)!.content, 'Assets');
-	const two = canvasModel(tools[4]);
+	assert.deepEqual(buildProblems(tools[2]), [{ line: 13, kind: 'unknownLayout' }]);
+	assert.equal(blockOf(tools[0], nodeAtLine(tools[0].root, 3)!)!.content, 'Assets [1-2, 1]');
+	const two = canvasModel(tools[3]);
 	assert.equal(two.known, true);
 	assert.deepEqual(two.blocks.map((b) => [b.slot.col, b.slot.row]), [[0, 0], [1, 0], [0, 1]]);
-	assert.deepEqual(buildProblems(tools[4]), []);
-	assert.equal(canvasModel(findTools(['- W #diagram/canvas', '\t- layout: 3列', '\t- A']).tools[0]).layout.cols, 3);
+	assert.deepEqual(two.holes.map((h) => [h.row, h.col]), [[1, 1], [2, 0], [2, 1]]);
+	assert.deepEqual(buildProblems(tools[3]), []);
+	const cols = (l: string) => canvasModel(findTools(['- W #diagram/canvas', `\t- layout: ${l}`, '\t- A']).tools[0]);
+	assert.equal(cols('3列').layout.cols, 3);
+	assert.equal(cols('12 columns').layout.cols, 12);
+	assert.equal(cols('25 columns').known, false);
 });
 
 test('setFirstChild adds, changes or removes a canvas layout line, and moveSibling reorders blocks', async () => {
@@ -676,7 +669,6 @@ test('canvas blocks can be placed by [row, column], with ranges, and the rest fl
 		'\t- Clash [2, 1-2]',
 	]);
 	const m = canvasModel(tools[0]);
-	assert.equal(m.free, true);
 	assert.deepEqual(m.blocks.map((b) => [b.text, b.slot.row, b.slot.col, b.slot.rowSpan, b.slot.colSpan]),
 		[['Tall', 0, 0, 2, 1], ['Next', 0, 1, 1, 1], ['Wide', 0, 2, 1, 1], ['Flow', 1, 1, 1, 1], ['Clash', 1, 0, 1, 2]]);
 	assert.deepEqual(buildProblems(tools[0]), [{ line: 6, kind: 'overlapBlock' }]);

@@ -18,7 +18,7 @@ import {
 	positioningModel, parsePosition, formatPosition, axisLabel, fraction, valueAt, pointOf, type PositioningModel,
 } from './core/positioning.ts';
 import { formatKpi, kpiModel, kpiValueText, parseKpi, type KpiItem } from './core/kpi.ts';
-import { blockOf, canvasModel, columnsOf, withSlot, type CanvasModel, type Slot } from './core/canvas.ts';
+import { blockOf, blockSuffix, canvasModel, columnsOf, formatBlock, parseBlock, withSlot, type CanvasModel, type Slot } from './core/canvas.ts';
 import { buildProblems } from './core/problems.ts';
 
 function markDrop(it: { el: HTMLElement } | null, on: boolean) {
@@ -72,12 +72,6 @@ interface EdgeItem {
 }
 
 const kindName = (tool: Tool) => (tool.kind === 'matrix' ? t().matrixName : KINDS[tool.kind].name);
-const LAYOUT_NAMES: Record<string, string> = {
-	'business-model': 'Business model canvas',
-	'lean': 'Lean canvas',
-	'balance-sheet': 'Balance sheet',
-	'kpt': 'KPT',
-};
 
 const HINT: Record<Family, () => string> = {
 	tree: () => t().hintTree, graph: () => t().hintGraph, matrix: () => t().hintMatrix, venn: () => t().hintVenn, positioning: () => t().hintPositioning,
@@ -251,7 +245,7 @@ export class Diagram {
 		if (!name) return w.layoutAuto;
 		const n = columnsOf(name);
 		if (n) return w.layoutColumns(n);
-		return LAYOUT_NAMES[name] ?? name;
+		return name;
 	}
 
 	private showLayoutMenu(e: MouseEvent) {
@@ -267,9 +261,7 @@ export class Diagram {
 		};
 		const add = (value: string | null) => menu.addItem((i) => i.setTitle(this.layoutLabel(value)).setChecked(current === value).onClick(() => choose(value)));
 		add(null);
-		for (let n = 1; n <= 4; n++) add(`${n} columns`);
-		menu.addSeparator();
-		for (const name of ['business-model', 'lean', 'balance-sheet', 'kpt']) add(name);
+		for (let n = 1; n <= Math.max(12, columnsOf(m.layoutName ?? '') ?? 0); n++) add(`${n} columns`);
 		menu.showAtMouseEvent(e);
 	}
 
@@ -581,7 +573,7 @@ export class Diagram {
 	}
 
 	private buildCanvas(tool: Tool) {
-		const PAD = 16, GAP = 6, IPAD = 10, ITEM_GAP = 6, MIN_UNIT = 80, MIN_ROW_W = 360, MIN_H = 72, TITLE_GAP = 8;
+		const PAD = 16, GAP = 6, IPAD = 10, ITEM_GAP = 6, MIN_UNIT = 80, MIN_ROW_W = 360, MIN_H = 72, TITLE_GAP = 8, HOLE_H = 36;
 		const m = canvasModel(tool);
 		const entries: { node: OutlineNode; el: HTMLElement }[] = [];
 		const add = (node: OutlineNode, el: HTMLElement) => {
@@ -667,10 +659,9 @@ export class Diagram {
 				p.it.y = by + IPAD + t.h + TITLE_GAP + p.dy;
 			}
 		});
-		for (const sl of m.empty) rect(PAD + sl.col * (unit + GAP), rowY(sl.row), widthOf(sl.colSpan), spanH(sl.row, sl.rowSpan), 'op-canvas-block').classList.add('is-empty');
-		const board = { m, unit, gap: GAP, pad: PAD, top, rowH: rowH.slice(), minH: MIN_H, rects };
+		const board = { m, unit, gap: GAP, pad: PAD, top, rowH: [...rowH, HOLE_H], minH: MIN_H, rects };
 		this.board = board;
-		if (m.free) {
+		{
 			for (const bl of blocks) {
 				const r = this.slotRect(bl.b.slot);
 				for (const side of ['left', 'right', 'bottom'] as const) {
@@ -686,8 +677,22 @@ export class Diagram {
 				}
 			}
 		}
+		for (const hole of m.holes) {
+			const r = this.slotRect(hole);
+			const h = this.canvas.createDiv({ cls: `op-canvas-hole${hole.row === rows ? ' is-new-row' : ''}`, text: '+',
+				attr: { 'aria-label': t().addBlock, role: 'button' } });
+			h.style.left = `${r.x}px`;
+			h.style.top = `${r.y}px`;
+			h.style.width = `${r.w}px`;
+			h.style.height = `${r.h}px`;
+			h.addEventListener('pointerdown', (e) => e.stopPropagation());
+			h.addEventListener('click', (e) => {
+				e.stopPropagation();
+				this.useHole(hole);
+			});
+		}
 		const { maxX, maxY } = this.placeAll(PAD);
-		this.setSize(Math.max(maxX, PAD + widthOf(cols) + PAD), Math.max(maxY, rowY(rows) - GAP + PAD));
+		this.setSize(Math.max(maxX, PAD + widthOf(cols) + PAD), Math.max(maxY, rowY(rows) + HOLE_H + PAD));
 	}
 
 	private board: {
@@ -770,9 +775,27 @@ export class Diagram {
 		window.addEventListener('pointercancel', onCancel);
 	}
 
+	private useHole(hole: Slot) {
+		const tool = this.tool;
+		if (!tool || this.editing) return;
+		if (this.pickingBlock()) {
+			const src = this.picking!;
+			const bl = this.board!.m.blocks.find((b) => b.node === src.node);
+			this.picking = null;
+			this.setSelected({ type: 'node', key: src.key });
+			if (bl) {
+				const col = Math.max(0, Math.min(this.board!.m.layout.cols - bl.slot.colSpan, hole.col));
+				this.placeBlock(bl.node, { ...bl.slot, col, row: hole.row });
+			}
+			return;
+		}
+		const root = tool.root.line;
+		this.host.apply((lines) => addChild(lines, root, lines[root], formatBlock('', hole).trim()));
+	}
+
 	private pickingBlock(): boolean {
 		const src = this.picking;
-		return !!src && !!this.board?.m.free && this.tool?.kind === 'canvas' && src.node?.parent === this.tool.root;
+		return !!src && !!this.board && this.tool?.kind === 'canvas' && src.node?.parent === this.tool.root;
 	}
 
 	private placePickedBlock(e: PointerEvent): boolean {
@@ -2234,7 +2257,8 @@ export class Diagram {
 		const primary = it.lines[0];
 		const content = parseLine(this.lines[primary]).content;
 		const fam = familyOf(kind);
-		const initial = it.isRoot ? rootEditable(content) : fam === 'graph' ? conceptTextIn(content, primary, it.key)
+		const block = kind === 'canvas' && nodeAtLine(tool.root, primary)?.parent === tool.root && !!parseBlock(content).spec;
+		const initial = it.isRoot ? rootEditable(content) : block ? parseBlock(content).text : fam === 'graph' ? conceptTextIn(content, primary, it.key)
 			: fam === 'tree' ? splitStance(content).text
 			: fam === 'positioning' && !axisOf(content) ? parsePosition(content)?.text ?? content : content;
 		const snapshot = this.lines;
@@ -2269,6 +2293,7 @@ export class Diagram {
 					const c = parseLine(snapshot[l]).content;
 					let nc: string;
 					if (l === tool.start) nc = rootContent(text, kind);
+					else if (block) nc = `${text} ${blockSuffix(c).trim()}`;
 					else if (fam === 'graph') nc = renameInLine(c, l, it.key, text);
 					else if (fam === 'tree') nc = splitStance(c).prefix + text;
 					else if (fam === 'positioning' && !axisOf(c) && parsePosition(c)) nc = formatPosition({ ...parsePosition(c)!, text });
@@ -2329,7 +2354,7 @@ export class Diagram {
 			this.dragPoint(e, it);
 			return;
 		}
-		if (this.tool?.kind === 'canvas' && this.board?.m.free && e.pointerType === 'mouse' && it.node?.parent === this.tool.root) {
+		if (this.tool?.kind === 'canvas' && this.board && e.pointerType === 'mouse' && it.node?.parent === this.tool.root) {
 			this.dragBlock(e, it);
 			return;
 		}

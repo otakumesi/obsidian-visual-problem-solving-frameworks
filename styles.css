@@ -417,3 +417,7 @@
 .op-canvas-handle.is-bottom { cursor: ns-resize; }
 .op-canvas-handle:hover { background: var(--interactive-accent); opacity: 0.35; border-radius: 4px; }
 .op-canvas-target { fill: var(--interactive-accent); fill-opacity: 0.12; stroke: var(--interactive-accent); stroke-dasharray: 4 3; }
+.op-canvas-hole { position: absolute; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 1px dashed var(--background-modifier-border); border-radius: 6px; color: var(--text-faint); font-size: 18px; cursor: pointer; opacity: 0; transition: opacity 0.1s; }
+.op-diagram:hover .op-canvas-hole, .is-mobile .op-canvas-hole { opacity: 1; }
+.op-canvas-hole:hover { color: var(--interactive-accent); border-color: var(--interactive-accent); }
+.is-dragging .op-canvas-hole { opacity: 0; }

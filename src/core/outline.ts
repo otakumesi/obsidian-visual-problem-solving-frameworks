@@ -309,7 +309,7 @@ export interface ConceptEdge {
 
 export interface Problem {
 	line: number;
-	kind: 'badLabel' | 'noTarget' | 'noSource' | 'extraQuadrant' | 'extraSet' | 'badOverlap' | 'dupSet' | 'extraCorner' | 'outOfRange' | 'kpiMismatch' | 'unknownLayout' | 'extraBlock' | 'unbalanced' | 'overlapBlock';
+	kind: 'badLabel' | 'noTarget' | 'noSource' | 'extraQuadrant' | 'extraSet' | 'badOverlap' | 'dupSet' | 'extraCorner' | 'outOfRange' | 'kpiMismatch' | 'unknownLayout' | 'overlapBlock';
 }
 
 export interface ConceptGraph {

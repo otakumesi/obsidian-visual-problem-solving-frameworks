@@ -11,9 +11,7 @@ export function buildProblems(tool: Tool): Problem[] {
 		const m = canvasModel(tool);
 		return [
 			...(m.layoutLine && !m.known ? [{ line: m.layoutLine.line, kind: 'unknownLayout' as const }] : []),
-			...m.extra.map((n) => ({ line: n.line, kind: 'extraBlock' as const })),
 			...m.overlap.map((n) => ({ line: n.line, kind: 'overlapBlock' as const })),
-			...(m.unbalanced ? [{ line: tool.root.line, kind: 'unbalanced' as const }] : []),
 		].sort((a, b) => a.line - b.line);
 	}
 	if (tool.kind === 'kpi-tree') return kpiModel(tool).mismatch.map((n) => ({ line: n.line, kind: 'kpiMismatch' as const }));
