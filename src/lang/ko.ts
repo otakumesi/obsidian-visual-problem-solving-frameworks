@@ -32,7 +32,6 @@ export const ko: Strings = {
 	layoutMenu: '레이아웃',
 	fewerColumns: '열 줄이기',
 	moreColumns: '열 늘리기',
-	layoutAuto: '자동',
 	layoutColumns: (n: number) => `${n}열`,
 	addBlock: '여기에 상자 추가',
 	growBlock: '이쪽으로 한 칸 넓히기',

@@ -327,24 +327,16 @@ export class Diagram {
 		if (n !== m.layout.cols || !columnsOf(m.layoutName ?? '')) this.chooseLayout(`${n} columns`);
 	}
 
-	private layoutLabel(name: string | null): string {
-		const w = t();
-		if (!name) return w.layoutAuto;
-		const n = columnsOf(name);
-		if (n) return w.layoutColumns(n);
-		return name;
-	}
 
 	private showLayoutMenu(e: MouseEvent) {
 		const tool = this.tool;
 		if (!tool || tool.kind !== 'canvas') return;
 		const m = canvasModel(tool);
-		const current = m.layoutName ? (columnsOf(m.layoutName) ? `${columnsOf(m.layoutName)} columns` : m.layoutName) : null;
+		const { min } = this.columnRange(m);
 		const menu = new Menu();
-		const choose = (value: string | null) => this.chooseLayout(value);
-		const add = (value: string | null) => menu.addItem((i) => i.setTitle(this.layoutLabel(value)).setChecked(current === value).onClick(() => choose(value)));
-		add(null);
-		for (let n = 1; n <= Math.max(12, columnsOf(m.layoutName ?? '') ?? 0); n++) add(`${n} columns`);
+		for (let n = min; n <= Math.max(12, m.layout.cols); n++) {
+			menu.addItem((i) => i.setTitle(t().layoutColumns(n)).setChecked(m.layout.cols === n).onClick(() => this.chooseLayout(`${n} columns`)));
+		}
 		menu.showAtMouseEvent(e);
 	}
 
@@ -434,7 +426,7 @@ export class Diagram {
 		if (tool.kind === 'canvas') {
 			const m = canvasModel(tool);
 			const { min, max } = this.columnRange(m);
-			const label = m.layoutName ? this.layoutLabel(m.layoutName) : `${t().layoutAuto} ${t().layoutColumns(m.layout.cols)}`;
+			const label = m.known ? t().layoutColumns(m.layout.cols) : m.layoutName ?? '';
 			this.layoutBtn?.setText(`${label} ▾`);
 			if (this.colsDown) this.colsDown.disabled = m.layout.cols <= min;
 			if (this.colsUp) this.colsUp.disabled = m.layout.cols >= max;

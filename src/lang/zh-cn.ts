@@ -32,7 +32,6 @@ export const zhCN: Strings = {
 	layoutMenu: '布局',
 	fewerColumns: '减少列数',
 	moreColumns: '增加列数',
-	layoutAuto: '自动',
 	layoutColumns: (n: number) => `${n} 列`,
 	addBlock: '在此添加方框',
 	growBlock: '向这一侧扩展一格',

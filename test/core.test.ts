@@ -779,3 +779,18 @@ test('every language\'s templates draw the same diagram as the English ones, wit
 		setLang('ja');
 	}
 });
+
+test('an inserted canvas template states its column count', async () => {
+	const { setLang } = await import('../src/i18n.ts');
+	const { allParts, templateLines } = await import('../src/parts.ts');
+	setLang('en');
+	const cols = Object.fromEntries(allParts().filter((p) => p.kind === 'canvas').map((p) => [p.id, templateLines(p, '')[1]]));
+	assert.deepEqual(cols, {
+		'canvas': '\t- layout: 3 columns',
+		'business-model-canvas': '\t- layout: 10 columns',
+		'lean-canvas': '\t- layout: 10 columns',
+		'balance-sheet': '\t- layout: 2 columns',
+		'kpt': '\t- layout: 2 columns',
+	});
+	assert.equal(templateLines(allParts().find((p) => p.id === 'matrix')!, '')[1].includes('layout'), false);
+});

@@ -32,7 +32,6 @@ export const zhTW: Strings = {
 	layoutMenu: '版面',
 	fewerColumns: '減少欄數',
 	moreColumns: '增加欄數',
-	layoutAuto: '自動',
 	layoutColumns: (n: number) => `${n} 欄`,
 	addBlock: '在這裡新增方框',
 	growBlock: '往這一側擴大一格',

@@ -1,4 +1,5 @@
-import { toolTag, type ToolKind } from './core/outline.ts';
+import { findTools, toolTag, type ToolKind } from './core/outline.ts';
+import { canvasModel } from './core/canvas.ts';
 import { t } from './i18n.ts';
 
 export interface Part {
@@ -117,10 +118,14 @@ export function defaultPartIds(): string[] {
 export function templateLines(part: Part, ind: string): string[] {
 	const root = part.root ? `${part.root} ${toolTag(part.kind)}` : toolTag(part.kind);
 
-	return [`${ind}- ${root}`, ...part.children.map((c) => {
+	const lines = [`${ind}- ${root}`, ...part.children.map((c) => {
 		const m = /^(\t*)- (.*)$/.exec(c);
 		return m ? `${ind}\t${m[1]}\t- ${m[2]}` : `${ind}\t- ${c}`;
 	})];
+	if (part.kind !== 'canvas') return lines;
+	const tool = findTools(lines).tools[0];
+	if (!tool || canvasModel(tool).layoutLine) return lines;
+	return [lines[0], `${ind}\t- layout: ${canvasModel(tool).layout.cols} columns`, ...lines.slice(1)];
 }
 
 export const COMMAND_NAMES: Record<string, string> = {
