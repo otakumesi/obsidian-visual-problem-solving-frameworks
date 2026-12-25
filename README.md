@@ -332,7 +332,7 @@ In a positioning map, drag a point to move it: the numbers in its bullet change 
 
 Click or tap an item and a small bubble of actions appears next to it: add a child or a sibling (in a concept map, a link or the next line), rename, move (connect, in a concept map) and delete. To move, press Move and then click or tap the new parent, concept or quadrant. This is how you edit on a phone or tablet, where swiping scrolls the diagram as usual; with a mouse you can also drag.
 
-On a phone or tablet, a diagram wider than the screen opens shrunk to fit its width (down to half size). Once you press a zoom button, the diagram keeps the size you chose.
+On a phone or tablet, a diagram wider than the screen opens shrunk to fit its width (down to half size). The size button in the toolbar shows the current size; press it to pick a size or to fit the width again. Once you pick a size, the diagram keeps it.
 
 The [Outliner](https://github.com/vslinko/obsidian-outliner) plugin pairs well with this one: it lets you reshape the bullets themselves, for example moving an item up or down or changing its indent together with its children, and folding branches. The diagram follows the bullets, so it is redrawn after each change.
 
