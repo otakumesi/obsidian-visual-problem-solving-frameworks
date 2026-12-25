@@ -87,6 +87,7 @@ const HINT: Record<Family, () => string> = {
 	tree: () => t().hintTree, graph: () => t().hintGraph, matrix: () => t().hintMatrix, venn: () => t().hintVenn, positioning: () => t().hintPositioning,
 };
 const SVG_NS = 'http://www.w3.org/2000/svg';
+const ZOOM_STEPS = [50, 75, 100, 125, 150, 200];
 
 const diagramOf = new WeakMap<Element, Diagram>();
 let resizeObserver: ResizeObserver | null = null;
@@ -254,14 +255,8 @@ export class Diagram {
 		this.problemsEl = this.el.createDiv({ cls: 'op-problems' });
 		this.notesEl = this.el.createDiv({ cls: 'op-problems is-note' });
 		this.toolbar.after(this.problemsEl, this.notesEl);
-		const zoom = this.toolbar.createDiv({ cls: 'op-zoom' });
-		const btn = (text: string, title: string, f: () => void) => {
-			const b = zoom.createEl('button', { text, attr: { 'aria-label': title } });
-			b.addEventListener('click', f);
-		};
-		btn('－', t().zoomOut, () => this.zoomBy(1 / 1.2));
-		btn('100%', t().zoomReset, () => this.zoomBy(0));
-		btn('＋', t().zoomIn, () => this.zoomBy(1.2));
+		this.zoomBtn = this.toolbar.createEl('button', { cls: 'op-zoom op-zoom-menu', text: '100% ▾', attr: { 'aria-label': t().zoomMenu } });
+		this.zoomBtn.addEventListener('click', (e) => this.showZoomMenu(e));
 		if (this.host.externals) {
 			this.externalBtn = this.toolbar.createEl('button', {
 				text: t().otherNotes, cls: 'op-external-toggle', attr: { 'aria-label': t().otherNotesDesc },
@@ -359,9 +354,23 @@ export class Diagram {
 		if (changed || force) this.relayout();
 	}
 
-	private zoomBy(f: number) {
-		this.fitWidth = false;
-		this.setScale(f ? this.scale * f : 1);
+	private zoomBtn: HTMLButtonElement | null = null;
+
+	private showZoomMenu(e: MouseEvent) {
+		const menu = new Menu();
+		const cur = Math.round(this.scale * 100);
+		menu.addItem((i) => i.setTitle(t().zoomFit).setChecked(this.fitWidth).onClick(() => {
+			this.fitWidth = true;
+			this.fit();
+			this.applyScale();
+		}));
+		for (const n of ZOOM_STEPS) {
+			menu.addItem((i) => i.setTitle(`${n}%`).setChecked(!this.fitWidth && cur === n).onClick(() => {
+				this.fitWidth = false;
+				this.setScale(n / 100);
+			}));
+		}
+		menu.showAtMouseEvent(e);
 	}
 
 	private setScale(s: number) {
@@ -370,6 +379,7 @@ export class Diagram {
 	}
 
 	private applyScale() {
+		this.zoomBtn?.setText(`${Math.round(this.scale * 100)}% ▾`);
 		this.canvas.style.transform = `scale(${this.scale})`;
 		this.sizer.style.width = `${this.size.w * this.scale}px`;
 		this.sizer.style.height = `${this.size.h * this.scale}px`;
