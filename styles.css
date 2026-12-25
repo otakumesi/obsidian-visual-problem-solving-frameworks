@@ -399,3 +399,10 @@
 .op-kpi-value { font-size: var(--font-ui-smaller); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .op-kpi-value.is-mismatch { color: var(--text-error); }
 .op-node.is-root .op-kpi-value { color: inherit; opacity: 0.85; }
+
+.op-canvas-block { fill: var(--background-primary-alt); stroke: var(--background-modifier-border); stroke-width: 1; }
+.op-canvas-block.is-empty { fill: none; stroke-dasharray: 4 4; }
+.op-node.op-canvas-title { background: transparent; border-color: transparent; padding: 0 2px; font-weight: 600; }
+.op-node.op-canvas-item { max-width: 200px; background: var(--background-primary); font-size: var(--font-ui-small); }
+.op-node.op-canvas-item.is-sub { color: var(--text-muted); border-style: dashed; }
+.op-canvas-value { margin-left: 6px; color: var(--text-muted); font-variant-numeric: tabular-nums; }

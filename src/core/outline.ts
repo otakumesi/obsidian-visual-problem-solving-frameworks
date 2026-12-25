@@ -8,6 +8,7 @@ export const KINDS = {
 	'cycle': { family: 'tree', name: 'Cycle' },
 	'stages': { family: 'tree', name: 'Stages' },
 	'pyramid': { family: 'tree', name: 'Pyramid' },
+	'canvas': { family: 'tree', name: 'Canvas' },
 	'concept-map': { family: 'graph', name: 'Concept map' },
 	'matrix': { family: 'matrix', name: '2×2 matrix' },
 	'venn': { family: 'venn', name: 'Venn diagram' },
@@ -309,7 +310,7 @@ export interface ConceptEdge {
 
 export interface Problem {
 	line: number;
-	kind: 'badLabel' | 'noTarget' | 'noSource' | 'extraQuadrant' | 'extraSet' | 'badOverlap' | 'dupSet' | 'extraCorner' | 'outOfRange' | 'kpiMismatch';
+	kind: 'badLabel' | 'noTarget' | 'noSource' | 'extraQuadrant' | 'extraSet' | 'badOverlap' | 'dupSet' | 'extraCorner' | 'outOfRange' | 'kpiMismatch' | 'unknownLayout' | 'extraBlock' | 'unbalanced';
 }
 
 export interface ConceptGraph {

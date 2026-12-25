@@ -14,6 +14,7 @@ var KINDS = {
   "cycle": { family: "tree", name: "Cycle" },
   "stages": { family: "tree", name: "Stages" },
   "pyramid": { family: "tree", name: "Pyramid" },
+  "canvas": { family: "tree", name: "Canvas" },
   "concept-map": { family: "graph", name: "Concept map" },
   "matrix": { family: "matrix", name: "2\xD72 matrix" },
   "venn": { family: "venn", name: "Venn diagram" },
@@ -44,9 +45,9 @@ var hiddenPrefixes = [];
 function setHiddenPrefixes(list) {
   hiddenPrefixes = list.map((x) => x.trim()).filter((x) => x.length > 0);
 }
-function indentWidth(s) {
+function indentWidth(s2) {
   let w = 0;
-  for (const c of s) w += c === "	" ? TAB_WIDTH - w % TAB_WIDTH : 1;
+  for (const c of s2) w += c === "	" ? TAB_WIDTH - w % TAB_WIDTH : 1;
   return w;
 }
 function parseLine(raw) {
@@ -262,8 +263,8 @@ function buildConceptGraph(tool) {
   return { nodes: [...nodes.values()], edges, problems };
 }
 var COUNT_RE_G = /[[［]\s*(\d[\d,]*(?:\.\d+)?)\s*[\]］]/g;
-function toNumber(s) {
-  const n = Number(s.replace(/,/g, ""));
+function toNumber(s2) {
+  const n = Number(s2.replace(/,/g, ""));
   return Number.isFinite(n) ? n : null;
 }
 function stageNumber(text) {
@@ -304,7 +305,7 @@ function findLoops(g, max = 30) {
   const loops = [];
   const seen = /* @__PURE__ */ new Set();
   for (const start of g.nodes) {
-    const s = order.get(start.key);
+    const s2 = order.get(start.key);
     const path = [start.key];
     const used = [];
     const onPath = /* @__PURE__ */ new Set([start.key]);
@@ -322,7 +323,7 @@ function findLoops(g, max = 30) {
           loops.push({ edges: es, nodes: [...path], polarity });
           continue;
         }
-        if (onPath.has(to) || order.get(to) < s) continue;
+        if (onPath.has(to) || order.get(to) < s2) continue;
         onPath.add(to);
         path.push(to);
         used.push(edge);
@@ -409,13 +410,13 @@ function vennModel(tool) {
   }
   const index = /* @__PURE__ */ new Map();
   const dup = [];
-  sets.forEach((s, i) => {
-    const k = setKey(s.content);
+  sets.forEach((s2, i) => {
+    const k = setKey(s2.content);
     if (!k) return;
     const list = index.get(k);
     if (list) {
       list.push(i);
-      dup.push(s);
+      dup.push(s2);
     } else index.set(k, [i]);
   });
   const n = sets.length;
@@ -448,7 +449,7 @@ var NUM = String.raw`[-−－]?[0-9０-９]+(?:[.．][0-9０-９]+)?`;
 var SEP2 = String.raw`\s*[,，、]\s*`;
 var POSITION_RE = new RegExp(String.raw`\s*[[［]\s*(${NUM})${SEP2}(${NUM})(?:${SEP2}(${NUM}))?\s*[\]］]\s*$`);
 var RANGE_RE = new RegExp(String.raw`\s*[[［]\s*(${NUM})${SEP2}(${NUM})\s*[\]］]\s*$`);
-var toNumber2 = (s) => Number(s.replace(/[０-９．]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/[−－]/g, "-"));
+var toNumber2 = (s2) => Number(s2.replace(/[０-９．]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/[−－]/g, "-"));
 function parsePosition(content) {
   const m = POSITION_RE.exec(content);
   if (!m) return null;
@@ -519,8 +520,8 @@ function toOp(c) {
   if ("\xF7/\uFF0F".includes(c)) return "\xF7";
   return "\u2212";
 }
-function halfWidth(s) {
-  return s.replace(/[０-９]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 65248)).replace(/[，,]/g, "").replace(/．/g, ".").replace(/[−－]/g, "-");
+function halfWidth(s2) {
+  return s2.replace(/[０-９]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 65248)).replace(/[，,]/g, "").replace(/．/g, ".").replace(/[−－]/g, "-");
 }
 function parseKpi(content) {
   let text = displayText(content);
@@ -582,9 +583,68 @@ function formatKpi(v, percent = false) {
   return v.toLocaleString("en-US", { maximumFractionDigits: digits });
 }
 
+// src/core/canvas.ts
+var s = (col, row, colSpan, rowSpan) => ({ col, row, colSpan, rowSpan });
+var NINE_BLOCK = {
+  cols: 10,
+  rows: 3,
+  slots: [s(0, 0, 2, 2), s(2, 0, 2, 1), s(2, 1, 2, 1), s(4, 0, 2, 2), s(6, 0, 2, 1), s(6, 1, 2, 1), s(8, 0, 2, 2), s(0, 2, 5, 1), s(5, 2, 5, 1)]
+};
+var LAYOUTS = {
+  "business-model": NINE_BLOCK,
+  "lean": NINE_BLOCK,
+  "balance-sheet": { cols: 2, rows: 2, slots: [s(0, 0, 1, 2), s(1, 0, 1, 1), s(1, 1, 1, 1)], balance: [[0], [1, 2]] },
+  "kpt": { cols: 2, rows: 2, slots: [s(0, 0, 1, 1), s(0, 1, 1, 1), s(1, 0, 1, 2)] }
+};
+function gridLayout(n) {
+  const cols = n <= 3 ? Math.max(n, 1) : n === 4 ? 2 : 3;
+  const rows = Math.max(1, Math.ceil(n / cols));
+  return { cols, rows, slots: Array.from({ length: n }, (_, i) => s(i % cols, Math.floor(i / cols), 1, 1)) };
+}
+var LAYOUT_RE = /^layout\s*[:：]\s*(.*)$/i;
+var TOLERANCE2 = 5e-3;
+function layoutName(content) {
+  const m = LAYOUT_RE.exec(displayText(content));
+  return m ? m[1].trim().toLowerCase() : null;
+}
+function blockTotal(node) {
+  const vs = node.children.map((c) => parseKpi(c.content).written).filter((v) => v != null);
+  return vs.length ? vs.reduce((a, b) => a + b, 0) : null;
+}
+function canvasModel(tool) {
+  const kids = tool.root.children;
+  const layoutLine = kids.find((k) => layoutName(k.content) != null) ?? null;
+  const name = layoutLine ? layoutName(layoutLine.content) : null;
+  const blocksIn = kids.filter((k) => k !== layoutLine);
+  const known = name == null || name === "" || name in LAYOUTS;
+  const base = name && LAYOUTS[name] ? LAYOUTS[name] : gridLayout(blocksIn.length);
+  const blocks = blocksIn.slice(0, base.slots.length).map((node, i) => ({ node, slot: base.slots[i], total: blockTotal(node) }));
+  const extra = blocksIn.slice(base.slots.length);
+  const extraSlots = extra.map((_, i) => s(0, base.rows + i, base.cols, 1));
+  extra.forEach((node, i) => blocks.push({ node, slot: extraSlots[i], total: blockTotal(node) }));
+  const layout = { ...base, rows: base.rows + extra.length, slots: [...base.slots, ...extraSlots] };
+  const empty = base.slots.slice(blocksIn.length);
+  let balance = null;
+  if (base.balance) {
+    const sum = (idx) => idx.map((i) => blocks[i]?.total).reduce((a, t2) => t2 == null ? a : (a ?? 0) + t2, null);
+    const left = sum(base.balance[0]), right = sum(base.balance[1]);
+    if (left != null && right != null) balance = { left, right };
+  }
+  const unbalanced = !!balance && Math.abs(balance.left - balance.right) > TOLERANCE2 * Math.max(Math.abs(balance.left), Math.abs(balance.right));
+  return { layoutLine, layoutName: name, known, layout, blocks, extra, empty, balance, unbalanced };
+}
+
 // src/core/problems.ts
 function buildProblems(tool) {
   const fam = familyOf(tool.kind);
+  if (tool.kind === "canvas") {
+    const m = canvasModel(tool);
+    return [
+      ...m.layoutLine && !m.known ? [{ line: m.layoutLine.line, kind: "unknownLayout" }] : [],
+      ...m.extra.map((n) => ({ line: n.line, kind: "extraBlock" })),
+      ...m.unbalanced ? [{ line: tool.root.line, kind: "unbalanced" }] : []
+    ].sort((a, b) => a.line - b.line);
+  }
   if (tool.kind === "kpi-tree") return kpiModel(tool).mismatch.map((n) => ({ line: n.line, kind: "kpiMismatch" }));
   if (fam === "graph") return buildConceptGraph(tool).problems;
   if (fam === "matrix") return matrixModel(tool).extra.map((n) => ({ line: n.line, kind: "extraQuadrant" }));
@@ -738,7 +798,10 @@ var ja = {
     dupSet: "\u540C\u3058\u540D\u524D\u306E\u96C6\u5408\u304C\u307B\u304B\u306B\u3082\u3042\u308B\u3002\u91CD\u306A\u308A\u304C\u3069\u3061\u3089\u3092\u6307\u3059\u304B\u66D6\u6627\u306A\u306E\u3067\u3001\u540D\u524D\u3092\u5909\u3048\u3066\u304F\u3060\u3055\u3044",
     extraCorner: "\u56DB\u9685\u306E\u540D\u524D\u306F4\u3064\u307E\u3067\u3002\u70B9\u306B\u3059\u308B\u306A\u3089\u3001\u672B\u5C3E\u306B [x, y] \u3092\u66F8\u304F",
     outOfRange: "\u8EF8\u306E\u7BC4\u56F2\u306E\u5916\u306B\u3042\u308B\u3002\u56F3\u3067\u306F\u7AEF\u306B\u7F6E\u3044\u3066\u3044\u307E\u3059",
-    kpiMismatch: "\u66F8\u3044\u305F\u6570\u304C\u3001\u5B50\u304B\u3089\u8A08\u7B97\u3057\u305F\u6570\u3068\u5408\u308F\u306A\u3044"
+    kpiMismatch: "\u66F8\u3044\u305F\u6570\u304C\u3001\u5B50\u304B\u3089\u8A08\u7B97\u3057\u305F\u6570\u3068\u5408\u308F\u306A\u3044",
+    unknownLayout: "\u77E5\u3089\u306A\u3044\u30EC\u30A4\u30A2\u30A6\u30C8\u3002business-model\u30FBlean\u30FBbalance-sheet\u30FBkpt \u306E\u3069\u308C\u304B\u3092\u66F8\u304F\u3002\u4ECA\u306F\u67A0\u3092\u9806\u306B\u4E26\u3079\u3066\u3044\u307E\u3059",
+    extraBlock: "\u3053\u306E\u30EC\u30A4\u30A2\u30A6\u30C8\u306E\u67A0\u3088\u308A\u591A\u3044\u3002\u4E0B\u306B\u4E26\u3079\u3066\u3044\u307E\u3059",
+    unbalanced: "\u5DE6\u53F3\u306E\u5408\u8A08\u304C\u5408\u308F\u306A\u3044\uFF08\u8CB8\u501F\u5BFE\u7167\u8868\u306A\u3089\u3001\u8CC7\u7523\u3068\u3001\u8CA0\u50B5\uFF0B\u7D14\u8CC7\u7523\uFF09"
   },
   issueTreeDesc: "\u554F\u3044\u3092\u3001\u7B54\u3048\u306E\u5019\u88DC\u306B\u5206\u89E3\u3057\u3066\u3044\u304F\u6728\uFF08\u30ED\u30B8\u30C3\u30AF\u30C4\u30EA\u30FC\uFF09",
   issueTreeRoot: "\u554F\u3044",
@@ -766,6 +829,22 @@ var ja = {
   goldenCircleDesc: "\u306A\u305C\uFF08Why\uFF09\u3092\u4E2D\u5FC3\u306B\u3001\u3069\u3046\u3084\u3063\u3066\uFF08How\uFF09\u3001\u4F55\u3092\uFF08What\uFF09\u3092\u5916\u5074\u306B\u91CD\u306D\u308B",
   goldenCircleRoot: "\u30B4\u30FC\u30EB\u30C7\u30F3\u30B5\u30FC\u30AF\u30EB",
   goldenCircleChildren: ["\u306A\u305C\uFF08Why\uFF09", "\u3069\u3046\u3084\u3063\u3066\uFF08How\uFF09", "\u4F55\u3092\uFF08What\uFF09"],
+  bmcName: "Business model canvas",
+  bmcDesc: "9\u3064\u306E\u67A0\u3067\u3001\u4E8B\u696D\u306E\u4ED5\u7D44\u307F\u30921\u679A\u306B\u307E\u3068\u3081\u308B\u3002\u67A0\u306B\u5B50\u3092\u66F8\u304F\u3068\u3001\u4ED8\u7B8B\u306E\u3088\u3046\u306B\u4E26\u3076",
+  bmcRoot: "\u30D3\u30B8\u30CD\u30B9\u30E2\u30C7\u30EB",
+  bmcChildren: ["layout: business-model", "\u30AD\u30FC\u30D1\u30FC\u30C8\u30CA\u30FC", "- \u90E8\u54C1\u306E\u4ED5\u5165\u308C\u5148", "\u4E3B\u8981\u6D3B\u52D5", "- \u958B\u767A", "\u30AD\u30FC\u30EA\u30BD\u30FC\u30B9", "- \u6280\u8853\u8005", "\u4FA1\u5024\u63D0\u6848", "- \u624B\u4F5C\u696D\u306E\u6642\u9593\u3092\u6E1B\u3089\u3059", "\u9867\u5BA2\u3068\u306E\u95A2\u4FC2", "- \u30BB\u30EB\u30D5\u30B5\u30FC\u30D3\u30B9", "\u30C1\u30E3\u30CD\u30EB", "- Web \u30B5\u30A4\u30C8", "\u9867\u5BA2\u30BB\u30B0\u30E1\u30F3\u30C8", "- \u4E2D\u5C0F\u4F01\u696D", "\u30B3\u30B9\u30C8\u69CB\u9020", "- \u4EBA\u4EF6\u8CBB", "\u53CE\u76CA\u306E\u6D41\u308C", "- \u6708\u984D\u306E\u5229\u7528\u6599"],
+  leanName: "Lean canvas",
+  leanDesc: "\u8AB2\u984C\u3068\u89E3\u6C7A\u7B56\u304B\u3089\u59CB\u3081\u308B\u3001\u65B0\u3057\u3044\u4E8B\u696D\u306E\u305F\u3081\u306E9\u3064\u306E\u67A0",
+  leanRoot: "\u65B0\u3057\u3044\u4E8B\u696D",
+  leanChildren: ["layout: lean", "\u8AB2\u984C", "\u30BD\u30EA\u30E5\u30FC\u30B7\u30E7\u30F3", "\u4E3B\u8981\u6307\u6A19", "\u72EC\u81EA\u306E\u4FA1\u5024\u63D0\u6848", "\u5727\u5012\u7684\u306A\u512A\u4F4D\u6027", "\u30C1\u30E3\u30CD\u30EB", "\u9867\u5BA2\u30BB\u30B0\u30E1\u30F3\u30C8", "\u30B3\u30B9\u30C8\u69CB\u9020", "\u53CE\u76CA\u306E\u6D41\u308C"],
+  balanceSheetName: "Balance sheet",
+  balanceSheetDesc: "\u5DE6\u306B\u8CC7\u7523\u3001\u53F3\u306B\u8CA0\u50B5\u3068\u7D14\u8CC7\u7523\u3002\u9805\u76EE\u306B [\u91D1\u984D] \u3092\u66F8\u304F\u3068\u3001\u67A0\u306E\u5408\u8A08\u3068\u5DE6\u53F3\u306E\u4E00\u81F4\u3092\u78BA\u304B\u3081\u308B",
+  balanceSheetRoot: "\u8CB8\u501F\u5BFE\u7167\u8868",
+  balanceSheetChildren: ["layout: balance-sheet", "\u8CC7\u7523", "- \u73FE\u91D1 [300]", "- \u58F2\u639B\u91D1 [200]", "- \u8A2D\u5099 [500]", "\u8CA0\u50B5", "- \u501F\u5165\u91D1 [400]", "- \u8CB7\u639B\u91D1 [100]", "\u7D14\u8CC7\u7523", "- \u8CC7\u672C\u91D1 [300]", "- \u5229\u76CA\u5270\u4F59\u91D1 [200]"],
+  kptName: "KPT",
+  kptDesc: "\u3075\u308A\u304B\u3048\u308A\u3067\u3001\u7D9A\u3051\u308B\u3053\u3068\u30FB\u554F\u984C\u30FB\u6B21\u306B\u8A66\u3059\u3053\u3068\u3092\u5206\u3051\u308B",
+  kptRoot: "\u3075\u308A\u304B\u3048\u308A",
+  kptChildren: ["layout: kpt", "Keep", "- \u671D\u306E\u77ED\u3044\u6253\u3061\u5408\u308F\u305B", "Problem", "- \u30EC\u30D3\u30E5\u30FC\u304C\u9045\u308C\u308B", "Try", "- \u30EC\u30D3\u30E5\u30FC\u306E\u62C5\u5F53\u3092\u6C7A\u3081\u308B"],
   marketingFunnelName: "Marketing funnel",
   marketingFunnelDesc: "\u8A8D\u77E5\u304B\u3089\u8CFC\u5165\u30FB\u7D99\u7D9A\u307E\u3067\u3001\u898B\u8FBC\u307F\u5BA2\u304C\u3069\u306E\u6BB5\u3067\u96E2\u308C\u308B\u304B\u3092\u898B\u308B",
   marketingFunnelRoot: "\u30DE\u30FC\u30B1\u30C6\u30A3\u30F3\u30B0\u30D5\u30A1\u30CD\u30EB",
@@ -942,7 +1021,10 @@ var en = {
     dupSet: "another set has the same name, so it is hard to tell which one an overlap means. Rename one of them",
     extraCorner: "a positioning map has up to four corner names. To make this a point, add [x, y] at the end",
     outOfRange: "this point is outside the axis range. It is drawn at the edge",
-    kpiMismatch: "the number written here differs from the one computed from its children"
+    kpiMismatch: "the number written here differs from the one computed from its children",
+    unknownLayout: "unknown layout. Write business-model, lean, balance-sheet or kpt. The blocks are drawn in a plain grid for now",
+    extraBlock: "more blocks than this layout has. It is drawn below",
+    unbalanced: "the two sides do not add up to the same total (on a balance sheet, assets and liabilities plus net assets)"
   },
   issueTreeDesc: "Break a question down into possible answers (a logic tree)",
   issueTreeRoot: "Question",
@@ -970,6 +1052,22 @@ var en = {
   goldenCircleDesc: "Why in the middle, then how and what around it",
   goldenCircleRoot: "Golden circle",
   goldenCircleChildren: ["Why", "How", "What"],
+  bmcName: "Business model canvas",
+  bmcDesc: "Lay out how a business works in nine blocks. Children of a block are shown like sticky notes",
+  bmcRoot: "Business model",
+  bmcChildren: ["layout: business-model", "Key partners", "- Parts suppliers", "Key activities", "- Development", "Key resources", "- Engineers", "Value propositions", "- Less manual work", "Customer relationships", "- Self-service", "Channels", "- Website", "Customer segments", "- Small businesses", "Cost structure", "- Salaries", "Revenue streams", "- Monthly subscription"],
+  leanName: "Lean canvas",
+  leanDesc: "Nine blocks for a new business, starting from the problem and the solution",
+  leanRoot: "New business",
+  leanChildren: ["layout: lean", "Problem", "Solution", "Key metrics", "Unique value proposition", "Unfair advantage", "Channels", "Customer segments", "Cost structure", "Revenue streams"],
+  balanceSheetName: "Balance sheet",
+  balanceSheetDesc: "Assets on the left, liabilities and equity on the right. Put an [amount] in items to see block totals and whether the sides balance",
+  balanceSheetRoot: "Balance sheet",
+  balanceSheetChildren: ["layout: balance-sheet", "Assets", "- Cash [300]", "- Accounts receivable [200]", "- Equipment [500]", "Liabilities", "- Loans [400]", "- Accounts payable [100]", "Equity", "- Share capital [300]", "- Retained earnings [200]"],
+  kptName: "KPT",
+  kptDesc: "Sort a retrospective into what to keep, what went wrong and what to try next",
+  kptRoot: "Retrospective",
+  kptChildren: ["layout: kpt", "Keep", "- Short morning check-in", "Problem", "- Reviews are slow", "Try", "- Assign a reviewer"],
   marketingFunnelName: "Marketing funnel",
   marketingFunnelDesc: "See at which stage prospects drop off, from awareness to purchase and loyalty",
   marketingFunnelRoot: "Marketing funnel",
@@ -1026,9 +1124,9 @@ function t() {
 
 // tools/check.ts
 var PLUGIN_ID = "visual-problem-solving-frameworks";
-var say = (s) => process.stdout.write(`${s}
+var say = (s2) => process.stdout.write(`${s2}
 `);
-var warn = (s) => process.stderr.write(`${s}
+var warn = (s2) => process.stderr.write(`${s2}
 `);
 var BROKEN_LINK = /(^|\s)-\s*[（(]|-[(（]/;
 var POSITIONS = ["top left", "top right", "bottom left", "bottom right"];
@@ -1143,6 +1241,21 @@ function describeTree(tool) {
     walk(kids, 1);
     if (!kids.length) findings.push({ line: L(tool.start), level: "warning", message: "the diagram has no items under it yet" });
     return { outline: [...head, ...lines], data, findings };
+  } else if (tool.kind === "canvas") {
+    const m = canvasModel(tool);
+    const where = (sl) => `column ${sl.col + 1}${sl.colSpan > 1 ? `\u2013${sl.col + sl.colSpan}` : ""}, row ${sl.row + 1}${sl.rowSpan > 1 ? `\u2013${sl.row + sl.rowSpan}` : ""}`;
+    head.push(`layout: ${m.layoutName ?? "none, a plain grid"}${m.known ? "" : " (unknown, drawn as a plain grid)"}; ${m.layout.cols} columns`);
+    head.push("children are blocks placed by the layout in order; their children are notes inside the block; a [number] at the end of a note is added to the block total");
+    if (m.balance) head.push(`left total ${formatKpi(m.balance.left)}, right total ${formatKpi(m.balance.right)}${m.unbalanced ? " (they differ)" : ""}`);
+    if (m.empty.length) findings.push({ line: L(tool.start), level: "warning", message: `the layout has ${m.empty.length} empty block(s)` });
+    data.layout = m.layoutName;
+    data.blocks = m.blocks.map((b) => ({ line: L(b.node.line), text: label(b.node), slot: b.slot, total: b.total, items: b.node.children.map(toItem) }));
+    data.balance = m.balance;
+    const byNode = new Map(m.blocks.map((b) => [b.node, b]));
+    tag = (n) => {
+      const b = byNode.get(n);
+      return b ? `${where(b.slot)}${b.total != null ? `, total ${formatKpi(b.total)}` : ""}` : "layout line";
+    };
   } else if (tool.kind === "pyramid") {
     head.push("children are levels from the narrow top down to the wide base; their children are notes beside the level");
     tag = (_, i) => `level ${i + 1}${i === 0 ? ", top" : i === kids.length - 1 ? ", base" : ""}`;
@@ -1226,7 +1339,7 @@ function describeVenn(tool) {
   return {
     outline,
     data: {
-      sets: m.sets.map((s) => ({ line: L(s.line), text: label(s) })),
+      sets: m.sets.map((s2) => ({ line: L(s2.line), text: label(s2) })),
       regions: m.regions.map((r) => ({ sets: r.sets.map(name), lines: r.nodes.map((n) => L(n.line)), items: r.items.map(toItem) }))
     },
     findings
@@ -1336,15 +1449,15 @@ function tagFindings(lines, parsed, tools) {
 }
 function checkFile(file, opts) {
   const from = opts.settings ?? findSettingsFile(file);
-  const s = readSettings(from);
-  setTagBase(opts.tagBase ?? s.tagBase ?? "diagram");
-  setHiddenPrefixes([...s.hiddenPrefixes ?? [], ...opts.hide]);
+  const s2 = readSettings(from);
+  setTagBase(opts.tagBase ?? s2.tagBase ?? "diagram");
+  setHiddenPrefixes([...s2.hiddenPrefixes ?? [], ...opts.hide]);
   const text = readFileSync(file === "-" ? 0 : file, "utf8");
   const lines = text.split(/\r?\n/);
   const { parsed, tools } = findTools(lines);
   return {
     file: file === "-" ? "(stdin)" : file,
-    settings: { tagBase: getTagBase(), hiddenPrefixes: [...s.hiddenPrefixes ?? [], ...opts.hide], from },
+    settings: { tagBase: getTagBase(), hiddenPrefixes: [...s2.hiddenPrefixes ?? [], ...opts.hide], from },
     diagrams: tools.map((tl) => describe(tl, parsed)),
     findings: tagFindings(lines, parsed, tools)
   };

@@ -17,7 +17,8 @@ import { fitScale } from './core/zoom.ts';
 import {
 	positioningModel, parsePosition, formatPosition, axisLabel, fraction, valueAt, pointOf, type PositioningModel,
 } from './core/positioning.ts';
-import { kpiModel, kpiValueText, type KpiItem } from './core/kpi.ts';
+import { formatKpi, kpiModel, kpiValueText, parseKpi, type KpiItem } from './core/kpi.ts';
+import { blockOf, canvasModel } from './core/canvas.ts';
 import { buildProblems } from './core/problems.ts';
 
 function markDrop(it: { el: HTMLElement } | null, on: boolean) {
@@ -326,6 +327,7 @@ export class Diagram {
 		else if (tool.kind === 'funnel') this.buildFunnel(tool);
 		else if (tool.kind === 'stages') this.buildStages(tool);
 		else if (tool.kind === 'pyramid') this.buildPyramid(tool);
+		else if (tool.kind === 'canvas') this.buildCanvas(tool);
 		else if (tool.kind === 'circles') this.buildCircles(tool);
 		else if (tool.kind === 'cycle') this.buildCycle(tool);
 		else if (fam === 'tree') this.buildTree(tool);
@@ -424,7 +426,7 @@ export class Diagram {
 		return { maxX: maxX + pad, maxY: maxY + pad };
 	}
 
-	private shape(tag: 'polygon' | 'circle', attrs: Record<string, string | number>, cls: string): SVGElement {
+	private shape(tag: 'polygon' | 'circle' | 'rect', attrs: Record<string, string | number>, cls: string): SVGElement {
 		const el = activeDocument.createElementNS(SVG_NS, tag);
 		for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
 		el.classList.add(cls);
@@ -534,6 +536,97 @@ export class Diagram {
 		});
 		const { maxX, maxY } = this.placeAll(PAD);
 		this.setSize(Math.max(maxX, cx + base / 2 + PAD), Math.max(maxY, y + PAD));
+	}
+
+	private buildCanvas(tool: Tool) {
+		const PAD = 16, GAP = 6, IPAD = 10, ITEM_GAP = 6, MIN_UNIT = 80, MIN_ROW_W = 360, MIN_H = 72, TITLE_GAP = 8;
+		const m = canvasModel(tool);
+		const entries: { node: OutlineNode; el: HTMLElement }[] = [];
+		const add = (node: OutlineNode, el: HTMLElement) => {
+			entries.push({ node, el });
+			return el;
+		};
+		add(tool.root, this.makeNodeEl(displayText(tool.root.content), true));
+		const blocks = m.blocks.map((b) => {
+			const title = add(b.node, this.makeNodeEl(displayText(b.node.content), false));
+			title.addClass('op-canvas-title');
+			if (b.total != null) title.createDiv({ cls: 'op-kpi-value', text: `= ${formatKpi(b.total)}` });
+			const items = flatten(b.node).filter((d) => d !== b.node).map((d) => {
+				const k = parseKpi(d.content);
+				const el = add(d, this.makeNodeEl(k.text, false));
+				el.addClass('op-canvas-item');
+				if (d.depth >= 3) el.addClass('is-sub');
+				if (k.written != null) el.createSpan({ cls: 'op-canvas-value', text: formatKpi(k.written, k.percent) });
+				return { node: d, el };
+			});
+			return { b, title, items };
+		});
+		const sizes = this.measure(entries.map((e) => e.el));
+		entries.forEach((e, i) => {
+			const it: Item = {
+				key: String(e.node.line), el: e.el, lines: [e.node.line], isRoot: e.node === tool.root, node: e.node,
+				x: 0, y: 0, w: sizes[i].w, h: sizes[i].h,
+			};
+			this.items.set(it.key, it);
+		});
+		const item = (n: OutlineNode) => this.items.get(String(n.line))!;
+		const { cols, rows } = m.layout;
+		let unit = Math.max(MIN_UNIT, MIN_ROW_W / cols);
+		for (const bl of blocks) {
+			const need = Math.max(item(bl.b.node).w, ...bl.items.map((x) => item(x.node).w)) + 2 * IPAD;
+			unit = Math.max(unit, (need - (bl.b.slot.colSpan - 1) * GAP) / bl.b.slot.colSpan);
+		}
+		const widthOf = (span: number) => span * unit + (span - 1) * GAP;
+		const flows = blocks.map((bl) => {
+			const inner = widthOf(bl.b.slot.colSpan) - 2 * IPAD;
+			let x = 0, y = 0, lineH = 0;
+			const pos = bl.items.map((x0) => {
+				const it = item(x0.node);
+				if (x > 0 && x + it.w > inner) {
+					x = 0;
+					y += lineH + ITEM_GAP;
+					lineH = 0;
+				}
+				const p = { it, dx: x, dy: y };
+				x += it.w + ITEM_GAP;
+				lineH = Math.max(lineH, it.h);
+				return p;
+			});
+			const flowH = pos.length ? y + lineH : 0;
+			return { pos, need: IPAD + item(bl.b.node).h + (flowH ? TITLE_GAP + flowH : 0) + IPAD };
+		});
+		const rowH = new Array<number>(rows).fill(MIN_H);
+		const spanH = (row: number, span: number) => rowH.slice(row, row + span).reduce((a, h) => a + h, 0) + (span - 1) * GAP;
+		blocks.forEach((bl, i) => {
+			if (bl.b.slot.rowSpan === 1) rowH[bl.b.slot.row] = Math.max(rowH[bl.b.slot.row], flows[i].need);
+		});
+		blocks.forEach((bl, i) => {
+			const { row, rowSpan } = bl.b.slot;
+			const short = flows[i].need - spanH(row, rowSpan);
+			if (rowSpan > 1 && short > 0) for (let r = row; r < row + rowSpan; r++) rowH[r] += short / rowSpan;
+		});
+		const head = item(tool.root);
+		head.x = PAD;
+		head.y = PAD;
+		const top = PAD + head.h + 12;
+		const rowY = (row: number) => top + rowH.slice(0, row).reduce((a, h) => a + h + GAP, 0);
+		const rect = (x: number, y: number, w: number, h: number, cls: string) =>
+			this.shape('rect', { x, y, width: w, height: h, rx: 6 }, cls);
+		blocks.forEach((bl, i) => {
+			const { col, row, colSpan, rowSpan } = bl.b.slot;
+			const bx = PAD + col * (unit + GAP), by = rowY(row);
+			rect(bx, by, widthOf(colSpan), spanH(row, rowSpan), 'op-canvas-block');
+			const t = item(bl.b.node);
+			t.x = bx + IPAD;
+			t.y = by + IPAD;
+			for (const p of flows[i].pos) {
+				p.it.x = bx + IPAD + p.dx;
+				p.it.y = by + IPAD + t.h + TITLE_GAP + p.dy;
+			}
+		});
+		for (const sl of m.empty) rect(PAD + sl.col * (unit + GAP), rowY(sl.row), widthOf(sl.colSpan), spanH(sl.row, sl.rowSpan), 'op-canvas-block').classList.add('is-empty');
+		const { maxX, maxY } = this.placeAll(PAD);
+		this.setSize(Math.max(maxX, PAD + widthOf(cols) + PAD), Math.max(maxY, rowY(rows) - GAP + PAD));
 	}
 
 	private buildStages(tool: Tool) {
@@ -2131,6 +2224,15 @@ export class Diagram {
 			if (!q || !sn || quadrantOf(tool, sn) === q) return;
 			const qe = this.lines[q.line];
 			this.host.apply((lines) => moveNode(lines, s, se, q.line, qe));
+			return;
+		}
+		if (this.tool?.kind === 'canvas') {
+			const tool = this.tool;
+			const sn = nodeAtLine(tool.root, s), dn = nodeAtLine(tool.root, d);
+			const b = dn && blockOf(tool, dn);
+			if (!b || !sn || sn.parent === tool.root || sn === tool.root) return;
+			const be = this.lines[b.line];
+			this.host.apply((lines) => moveNode(lines, s, se, b.line, be));
 			return;
 		}
 		if (fam === 'tree') {

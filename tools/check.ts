@@ -11,6 +11,7 @@ import { vennModel } from '../src/core/venn.ts';
 import { axisLabel, positioningModel } from '../src/core/positioning.ts';
 import { buildProblems } from '../src/core/problems.ts';
 import { formatKpi, kpiModel } from '../src/core/kpi.ts';
+import { canvasModel } from '../src/core/canvas.ts';
 import { setLang, t } from '../src/i18n.ts';
 
 const PLUGIN_ID = 'visual-problem-solving-frameworks';
@@ -163,6 +164,22 @@ function describeTree(tool: Tool): Pick<DiagramReport, 'outline' | 'data' | 'fin
 		walk(kids, 1);
 		if (!kids.length) findings.push({ line: L(tool.start), level: 'warning', message: 'the diagram has no items under it yet' });
 		return { outline: [...head, ...lines], data, findings };
+	} else if (tool.kind === 'canvas') {
+		const m = canvasModel(tool);
+		const where = (sl: { col: number; row: number; colSpan: number; rowSpan: number }) =>
+			`column ${sl.col + 1}${sl.colSpan > 1 ? `–${sl.col + sl.colSpan}` : ''}, row ${sl.row + 1}${sl.rowSpan > 1 ? `–${sl.row + sl.rowSpan}` : ''}`;
+		head.push(`layout: ${m.layoutName ?? 'none, a plain grid'}${m.known ? '' : ' (unknown, drawn as a plain grid)'}; ${m.layout.cols} columns`);
+		head.push('children are blocks placed by the layout in order; their children are notes inside the block; a [number] at the end of a note is added to the block total');
+		if (m.balance) head.push(`left total ${formatKpi(m.balance.left)}, right total ${formatKpi(m.balance.right)}${m.unbalanced ? ' (they differ)' : ''}`);
+		if (m.empty.length) findings.push({ line: L(tool.start), level: 'warning', message: `the layout has ${m.empty.length} empty block(s)` });
+		data.layout = m.layoutName;
+		data.blocks = m.blocks.map((b) => ({ line: L(b.node.line), text: label(b.node), slot: b.slot, total: b.total, items: b.node.children.map(toItem) }));
+		data.balance = m.balance;
+		const byNode = new Map(m.blocks.map((b) => [b.node, b]));
+		tag = (n) => {
+			const b = byNode.get(n);
+			return b ? `${where(b.slot)}${b.total != null ? `, total ${formatKpi(b.total)}` : ''}` : 'layout line';
+		};
 	} else if (tool.kind === 'pyramid') {
 		head.push('children are levels from the narrow top down to the wide base; their children are notes beside the level');
 		tag = (_, i) => `level ${i + 1}${i === 0 ? ', top' : i === kids.length - 1 ? ', base' : ''}`;

@@ -12,6 +12,7 @@ import {
 } from '../src/core/edits.ts';
 import { buildProblems } from '../src/core/problems.ts';
 import { kpiModel, parseKpi, formatKpi, kpiValueText } from '../src/core/kpi.ts';
+import { canvasModel, blockOf } from '../src/core/canvas.ts';
 import { fitScale } from '../src/core/zoom.ts';
 import { positioningModel, parsePosition, formatPosition, axisLabel, autoRange, fraction, valueAt } from '../src/core/positioning.ts';
 
@@ -408,7 +409,7 @@ test('fishbone is a tree kind, and 5 Whys is an issue tree template one level de
 	assert.equal(five.kind, 'issue-tree');
 	assert.deepEqual(templateLines(five, '').map((l) => l.match(/^\t*/)![0].length), [0, 1, 2, 3, 4, 5]);
 	assert.deepEqual(parts().map((p) => p.id),
-		['issue-tree', 'five-whys', 'argument-map', 'kpi-tree', 'concept-map', 'causal-loop', 'fishbone', 'funnel', 'marketing-funnel', 'aarrr', 'pyramid', 'circles', 'golden-circle', 'cycle', 'ooda', 'stages', 'matrix', 'eisenhower', 'impact-effort', 'swot', 'ansoff', 'venn', 'venn-3', 'three-cs', 'positioning', 'stakeholder-map', 'risk-map', 'ppm']);
+		['issue-tree', 'five-whys', 'argument-map', 'kpi-tree', 'concept-map', 'causal-loop', 'fishbone', 'funnel', 'marketing-funnel', 'aarrr', 'pyramid', 'circles', 'golden-circle', 'cycle', 'ooda', 'stages', 'matrix', 'eisenhower', 'impact-effort', 'swot', 'ansoff', 'venn', 'venn-3', 'three-cs', 'business-model-canvas', 'lean-canvas', 'balance-sheet', 'kpt', 'positioning', 'stakeholder-map', 'risk-map', 'ppm']);
 });
 
 test('argument map: reads (+) and (-) and lists objections to the claim without a rebuttal, never the rebuttals', () => {
@@ -596,4 +597,45 @@ test('pyramid is a tree kind with one template, and the new funnel and KPI templ
 	assert.deepEqual(parts().filter((p) => p.kind === 'pyramid').map((p) => p.id), ['pyramid']);
 	assert.deepEqual(parts().filter((p) => p.kind === 'funnel').map((p) => p.id), ['funnel', 'marketing-funnel', 'aarrr']);
 	assert.deepEqual(parts().filter((p) => p.kind === 'kpi-tree').map((p) => p.id), ['kpi-tree']);
+});
+
+test('a canvas places blocks by its layout line, totals values and checks the balance', () => {
+	const { tools } = findTools([
+		'- BS #diagram/canvas',
+		'\t- layout: balance-sheet',
+		'\t- Assets',
+		'\t\t- Cash [300]',
+		'\t\t- Equipment [700]',
+		'\t- Liabilities',
+		'\t\t- Loans [400]',
+		'\t- Equity',
+		'\t\t- Capital [500]',
+		'- Board #diagram/canvas',
+		'\t- A',
+		'\t- B',
+		'\t- C',
+		'\t- D',
+		'- X #diagram/canvas',
+		'\t- layout: kpt',
+		'\t- Keep',
+		'\t- Problem',
+		'\t- Try',
+		'\t- More',
+		'- Y #diagram/canvas',
+		'\t- layout: mystery',
+		'\t- One',
+	]);
+	const bs = canvasModel(tools[0]);
+	assert.equal(bs.layoutName, 'balance-sheet');
+	assert.deepEqual(bs.blocks.map((b) => [b.node.content, b.slot.col, b.slot.row, b.slot.rowSpan, b.total]),
+		[['Assets', 0, 0, 2, 1000], ['Liabilities', 1, 0, 1, 400], ['Equity', 1, 1, 1, 500]]);
+	assert.deepEqual(bs.balance, { left: 1000, right: 900 });
+	assert.deepEqual(buildProblems(tools[0]), [{ line: 0, kind: 'unbalanced' }]);
+	const grid = canvasModel(tools[1]);
+	assert.equal(grid.layout.cols, 2);
+	assert.deepEqual(grid.blocks.map((b) => [b.slot.col, b.slot.row]), [[0, 0], [1, 0], [0, 1], [1, 1]]);
+	assert.deepEqual(buildProblems(tools[2]), [{ line: 19, kind: 'extraBlock' }]);
+	assert.equal(canvasModel(tools[2]).layout.rows, 3);
+	assert.deepEqual(buildProblems(tools[3]), [{ line: 21, kind: 'unknownLayout' }]);
+	assert.equal(blockOf(tools[0], nodeAtLine(tools[0].root, 3)!)!.content, 'Assets');
 });
