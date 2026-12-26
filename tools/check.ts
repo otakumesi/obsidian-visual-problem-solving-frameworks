@@ -168,7 +168,7 @@ function describeTree(tool: Tool): Pick<DiagramReport, 'outline' | 'data' | 'fin
 	} else if (tool.kind === 'canvas') {
 		const m = canvasModel(tool);
 		const where = (sl: { col: number; row: number; colSpan: number; rowSpan: number }) =>
-			`column ${sl.col + 1}${sl.colSpan > 1 ? `–${sl.col + sl.colSpan}` : ''}, row ${sl.row + 1}${sl.rowSpan > 1 ? `–${sl.row + sl.rowSpan}` : ''}`;
+			`row ${sl.row + 1}${sl.rowSpan > 1 ? `–${sl.row + sl.rowSpan}` : ''}, column ${sl.col + 1}${sl.colSpan > 1 ? `–${sl.col + sl.colSpan}` : ''}`;
 		head.push(`${m.layout.cols} columns (the widest position written, or a plain grid)`);
 		head.push('children are blocks; a block ending in [row, column] sits there (each a number or a range, such as [1-2, 2-3]), the others fill the next free cell; their children are notes inside the block; a [number] at the end of a note is added to the block total');
 		data.blocks = m.blocks.map((b) => ({ line: L(b.node.line), text: label(b.node), slot: b.slot, total: b.total, items: b.node.children.map(toItem) }));

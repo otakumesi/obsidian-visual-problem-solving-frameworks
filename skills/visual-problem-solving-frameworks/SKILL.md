@@ -1,6 +1,6 @@
 ---
 name: visual-problem-solving-frameworks
-description: Use while writing or revising notes in an Obsidian vault that has the Visual Problem-Solving Frameworks plugin, to add a small diagram where a structure would help the reader think, and whenever the user asks for, or a note already has, one of its diagrams. The plugin draws bullet lists tagged #diagram/<kind> (the prefix can be changed) as an issue tree, 5 whys, argument map, KPI tree, fishbone (Ishikawa), funnel (marketing funnel, AARRR), pyramid (Maslow's hierarchy), concentric circles (circle of control, golden circle), cycle (PDCA, OODA), stages (a row of chevrons), concept map, causal loop diagram, 2×2 matrix (Eisenhower, impact–effort, SWOT, Ansoff), Venn diagram (3C analysis) or positioning map (stakeholder map, risk map, growth–share matrix / PPM). Also use it to read, summarize, critique, fix or extend such a diagram, even if the user doesn't name the plugin.
+description: Use while writing or revising notes in an Obsidian vault that has the Visual Problem-Solving Frameworks plugin, to add a small diagram where a structure would help the reader think, and whenever the user asks for, or a note already has, one of its diagrams. The plugin draws bullet lists tagged #diagram/<kind> (the prefix can be changed) as an issue tree, 5 whys, argument map, KPI tree, fishbone (Ishikawa), funnel (marketing funnel, AARRR), pyramid (Maslow's hierarchy), concentric circles (circle of control, golden circle), cycle (PDCA, OODA), stages (a row of chevrons), concept map, causal loop diagram, 2×2 matrix (Eisenhower, impact–effort, SWOT, Ansoff), Venn diagram (3C analysis), positioning map (stakeholder map, risk map, growth–share matrix / PPM) or canvas (business model canvas, lean canvas, balance sheet, KPT retrospective). Also use it to read, summarize, critique, fix or extend such a diagram, even if the user doesn't name the plugin.
 ---
 
 # Visual Problem-Solving Frameworks
@@ -48,8 +48,9 @@ When you add one to a piece of writing:
 | How do these options sort on two criteria? | `matrix` | 2×2 grid | Optional axes, then exactly four quadrants | Items inside the quadrant |
 | What do these two or three things share, and what is only in one? | `venn` | two or three overlapping circles | Two or three sets, and overlaps written `A && B` | Items in that region |
 | Where does each item stand on two measures I can score? | `positioning` | points on two axes | Optional axes, up to four corner names, and points written `name [x, y]` | Not drawn |
+| What goes in each part of a fixed template, such as a business model? | `canvas` | blocks on a grid | Blocks, each optionally ending in `[row, column]` | Notes inside the block |
 
-Some frameworks are drawn through another kind: 5 whys and argument maps are issue trees, causal loop diagrams are concept maps, Eisenhower, impact–effort and SWOT are 2×2 matrices, a 3C analysis is a Venn diagram of customer, competitor and company, where the customer-and-company overlap is what customers want that competitors don't offer, an OODA loop is a cycle, the marketing funnel and AARRR are funnels, the golden circle is concentric circles, the Ansoff matrix is a 2×2 matrix, and stakeholder maps, risk maps and the growth–share matrix (PPM) are positioning maps. Use a 2×2 matrix to sort items into four groups by judgment, and a positioning map when each item has a score on both axes.
+Some frameworks are drawn through another kind: 5 whys and argument maps are issue trees, causal loop diagrams are concept maps, Eisenhower, impact–effort and SWOT are 2×2 matrices, a 3C analysis is a Venn diagram of customer, competitor and company, where the customer-and-company overlap is what customers want that competitors don't offer, an OODA loop is a cycle, the marketing funnel and AARRR are funnels, the golden circle is concentric circles, the Ansoff matrix is a 2×2 matrix, stakeholder maps, risk maps and the growth–share matrix (PPM) are positioning maps, and the business model canvas, lean canvas, balance sheet and KPT retrospective are canvases. Use a 2×2 matrix to sort items into four groups by judgment, and a positioning map when each item has a score on both axes.
 
 ## How to work
 
@@ -215,6 +216,27 @@ Presets: Eisenhower (urgent and important), impact–effort (`x: Low effort → 
 
 Presets: stakeholder map (above), risk map (`x: Likelihood low → high [1, 5]`, `y: Impact low → high [1, 5]`) and growth–share matrix (`x: Relative market share high → low [2, 0]`, `y: Market growth % low → high [0, 20]`; Stars, Question marks, Cash cows, Dogs; points with sales as the size).
 
+### Canvas (business model canvas, lean canvas, balance sheet, KPT)
+
+```
+- Retrospective #diagram/canvas
+	- Keep [1, 1]
+		- Short morning check-in
+	- Problem [2, 1]
+		- Reviews are slow
+	- Try [1-2, 2]
+		- Assign a reviewer
+```
+
+- **Each child of the root is a block, and its children are the notes inside it**, drawn like sticky notes. Deeper levels are drawn as smaller notes in the same block.
+- **A block ending in `[row, column]` sits there**, counting from 1 at the top left. Each part is a number or a range: `[1-2, 3-4]` spans rows 1 and 2 and columns 3 and 4.
+- A block without a position takes the next free cell after the block before it, left to right, then the next row. When no block has a position, the grid is as many columns as blocks up to three, two columns for four blocks, and three for more. Give every block a position, or none: a mix is hard to predict.
+- The canvas is as wide as its right-most block; there is no column count to set. Gaps are fine and stay empty. Two blocks on the same cell are reported as a problem.
+- A note ending in a number in square brackets, `Cash [300]`, adds to its block's total, shown in the block's header. Only the block's direct notes are added.
+- When the user moves or resizes a block in the diagram, the plugin writes a position on every block. A `layout:` line from an early test version is no longer read; it is reported, and can be deleted.
+
+Presets: business model canvas (`Key partners [1-2, 1-2]`, `Key activities [1, 3-4]`, `Key resources [2, 3-4]`, `Value propositions [1-2, 5-6]`, `Customer relationships [1, 7-8]`, `Channels [2, 7-8]`, `Customer segments [1-2, 9-10]`, `Cost structure [3, 1-5]`, `Revenue streams [3, 6-10]`), lean canvas (the same grid with Problem, Solution, Key metrics, Unique value proposition, Unfair advantage, Channels, Customer segments, Cost structure, Revenue streams), balance sheet (`Assets [1-2, 1]`, `Liabilities [1, 2]`, `Equity [2, 2]`, with amounts so each block shows its total) and KPT (above).
+
 ## Reading and critiquing a diagram
 
 Read the bullets with the shape in mind, not as a plain list: the level of an item and its order carry the meaning (a matrix item's position, a funnel's stage order, a cycle's direction).
@@ -239,7 +261,7 @@ It finds the vault's plugin settings by looking upward from the note. Override t
 
 The exit code is 0 when there is nothing to fix and 1 when it found problems or warnings:
 
-- **problem**: lines the plugin itself flags above the diagram (a link it can't read, an arrow with nothing at one end, a fifth quadrant).
+- **problem**: lines the plugin itself flags above the diagram (a link it can't read, an arrow with nothing at one end, a fifth quadrant, two canvas blocks on the same cell).
 - **warning**: things the plugin accepts silently but that are probably mistakes: an unknown kind such as `#diagram/isue-tree`, a tag on a line that is not a bullet, a tag with something stuck to its end, a tag with the default prefix in a vault that uses another one, a tagged item inside another diagram, a plain-text line inside a diagram, mixed tabs and spaces, a concept whose name looks like a broken link, a missing quadrant, or a tree diagram with nothing under it.
 
 It can't know what you meant, so it doesn't replace reading its output. If Node.js isn't available, check the rules above by hand.
