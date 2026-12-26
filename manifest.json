@@ -3,7 +3,7 @@
 	"name": "Visual Problem-Solving Frameworks",
 	"version": "0.6.0",
 	"minAppVersion": "1.13.0",
-	"description": "Turn bullet lists into issue trees, concept maps with causal loops, fishbones, funnels, concentric circles, cycles, 2×2 matrices and Venn diagrams, and edit them from the bullets or the diagram.",
+	"description": "Turn bullet lists into issue trees, KPI trees, fishbones, 2×2 matrices, positioning maps, Venn diagrams, canvases, funnels and concept maps, and edit them from the bullets or the diagram.",
 	"author": "otakumesi",
 	"isDesktopOnly": false
 }
