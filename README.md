@@ -2,7 +2,7 @@
 
 English | [日本語](README.ja.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [한국어](README.ko.md)
 
-An Obsidian plugin that turns a bullet list into a diagram, right in your note. Add a tag such as `#diagram/issue-tree` to a bullet, and it becomes an issue tree, KPI tree, fishbone, 2×2 matrix, positioning map, Venn diagram, stages, funnel, cycle, pyramid, concentric circles or concept map (which also makes causal loop diagrams).
+An Obsidian plugin that turns a bullet list into a diagram, right in your note. Add a tag such as `#diagram/issue-tree` to a bullet, and it becomes an issue tree, KPI tree, fishbone, 2×2 matrix, positioning map, Venn diagram, canvas (such as a business model canvas), stages, funnel, cycle, pyramid, concentric circles or concept map (which also makes causal loop diagrams).
 
 You can edit a diagram by clicking and typing, and every edit is written back to the bullets. The bullets stay the source of truth: nothing else is saved in your note, so without the plugin it still reads as an ordinary list.
 
@@ -117,6 +117,37 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
 
 ![Venn diagram](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/venn.png)
 
+**Canvas** as a business model canvas: each block ends in where it sits, `[row, column]`, and a range such as `[1-2, 5-6]` spans several cells. Amounts in square brackets add up to the block's total
+
+```
+- Coffee subscription #diagram/canvas
+  - Key partners [1-2, 1-2]
+    - Local roasters
+    - Delivery service
+  - Key activities [1, 3-4]
+    - Picking beans
+  - Key resources [2, 3-4]
+    - Roaster network
+  - Value propositions [1-2, 5-6]
+    - Fresh beans every month
+    - No need to choose
+  - Customer relationships [1, 7-8]
+    - Taste survey
+  - Channels [2, 7-8]
+    - Website
+    - Social media
+  - Customer segments [1-2, 9-10]
+    - Home coffee fans
+  - Cost structure [3, 1-5]
+    - Beans [1,200]
+    - Shipping [600]
+  - Revenue streams [3, 6-10]
+    - Monthly plan [2,400]
+    - Gift boxes [300]
+```
+
+![Canvas](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/canvas.png)
+
 ### Steps and flow
 
 **Stages** in order, from left to right
@@ -229,6 +260,12 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
   - Company A && Company B
     - Room to decide         ← an overlap joins the set names with &&
 
+- Retrospective #diagram/canvas  ← children are blocks on a grid
+  - Keep [1, 1]              ← [row, column]: where the block sits
+    - Short check-ins        ← grandchildren are notes inside the block
+  - Problem [2, 1]
+  - Try [1-2, 2]             ← a range spans cells: rows 1–2 of column 2
+
 - Hiring #diagram/stages           ← stages: children are drawn as chevrons, left to right
   - Apply
     - Online form            ← grandchildren are listed under the stage
@@ -284,9 +321,11 @@ In a positioning map, larger x is further right and larger y is higher. A range 
 
 A Venn overlap can also join the names with `∩` instead of `&&`, with a space on each side (full-width `＆＆` also works). A set name may contain `&` or `＆`, such as `R&D` or `Research ＆ Development`.
 
+In a canvas, rows and columns count from 1 at the top left. A block without a position takes the next free cell, and when no block has one, the blocks fill a plain grid. The canvas is as wide as its right-most block, and gaps stay empty. A note ending in an amount in square brackets, such as `Cash [300]`, adds to its block's total. Positions may also be written with full-width `［ ］` and `，` or `、`.
+
 Concept map lines don't have to be nested, but nesting saves typing: a line under a concept can leave out the start of its link, which then starts from that concept: `- (contains) -> Oxygen` or `-> Oxygen` under `- Water`, or just `- Oxygen` for an unnamed link. You can also write arrows as `→ ← ↔ —` and brackets as full-width `（ ）`. Lines added from the diagram use `-`, `->` and `( )`, which are easy to type on any keyboard.
 
-The pyramid template is Maslow's hierarchy of needs, and the KPI tree template breaks revenue down into customers and average order value. The insert menu also has a 5 Whys template (an issue tree that goes one level deeper per "why?"), a causal loop template, an OODA loop (a cycle of observe, orient, decide and act), a marketing funnel (awareness, interest, consideration, purchase and loyalty), an AARRR funnel, a golden circle (why, how and what as concentric circles), a blank 2×2 matrix (four unnamed quadrants) and presets: Eisenhower matrix, impact–effort matrix, SWOT analysis and Ansoff matrix. For Venn diagrams there are two templates (two sets with their overlap, and three sets) and a 3C analysis preset: customer, competitor and company, where `Customer && Company` is what customers want that competitors don't offer. For positioning maps there is a blank template and three presets: stakeholder map (interest and power), risk map (likelihood and impact, from 1 to 5) and growth–share matrix (PPM: relative market share and market growth, with sales as the circle size, and Stars, Question marks, Cash cows and Dogs in the corners).
+The pyramid template is Maslow's hierarchy of needs, and the KPI tree template breaks revenue down into customers and average order value. The insert menu also has a 5 Whys template (an issue tree that goes one level deeper per "why?"), a causal loop template, an OODA loop (a cycle of observe, orient, decide and act), a marketing funnel (awareness, interest, consideration, purchase and loyalty), an AARRR funnel, a golden circle (why, how and what as concentric circles), a blank 2×2 matrix (four unnamed quadrants) and presets: Eisenhower matrix, impact–effort matrix, SWOT analysis and Ansoff matrix. For Venn diagrams there are two templates (two sets with their overlap, and three sets) and a 3C analysis preset: customer, competitor and company, where `Customer && Company` is what customers want that competitors don't offer. For positioning maps there is a blank template and three presets: stakeholder map (interest and power), risk map (likelihood and impact, from 1 to 5) and growth–share matrix (PPM: relative market share and market growth, with sales as the circle size, and Stars, Question marks, Cash cows and Dogs in the corners). For canvases there is a blank canvas and four presets: business model canvas, lean canvas, balance sheet (assets, liabilities and equity, with amounts) and KPT retrospective (keep, problem, try).
 
 - Items starting with a word you list in the settings are not drawn. Use this for lines that belong in the bullets but not in the picture, such as comments from other people or tools (for example, items starting with `💬`). They stay in the bullets and move with the item they belong to
 - Block IDs at the end of a line (`^abc123`) survive edits
@@ -334,6 +373,10 @@ In a Venn diagram, Tab on a set or an overlap adds an item to it, and Tab on the
 
 In a positioning map, drag a point to move it: the numbers in its bullet change to match, rounded to a tenth of the axis range. On a phone or tablet, tap the point, press Move and tap where it should go. Tab on the title, or Tab or Enter on a point, adds a point in the middle. Renaming a point keeps its numbers.
 
+In a canvas, Tab on a block, or Enter on a note, adds a note. With a mouse, drag a block to move it, or drag its left, right or bottom edge to resize it, and drag a note onto another block to move it there. On a phone or tablet, tap a block and thin bars appear on the sides it can grow toward: tap one to grow the block by a cell, or a small arrow inside to shrink it, and press Move and tap an empty cell to move it. The + in an empty cell adds a block there, and the thin + column on the right adds one in a new column; when the last column is empty again, the canvas narrows. Moving or resizing a block writes a position on every block, so the others stay where they are.
+
+In a canvas, a 2×2 matrix, a Venn diagram and a positioning map, you can select several items (the notes in a canvas, the points in a positioning map) and delete them at once. With a mouse, drag from an empty spot, or Shift+drag anywhere, to draw a selection box, and Shift+click to add or remove one. On a phone or tablet, tap an item, press Select, and tap more. Then press Del or Delete, and confirm, to delete them with the items under them.
+
 Click or tap an item and a small bubble of actions appears next to it: add a child or a sibling (in a concept map, a link or the next line), rename, move (connect, in a concept map) and delete. To move, press Move and then click or tap the new parent, concept or quadrant. This is how you edit on a phone or tablet, where swiping scrolls the diagram as usual; with a mouse you can also drag.
 
 On a phone or tablet, a diagram wider than the screen opens shrunk to fit its width (down to half size). The size button in the toolbar shows the current size; press it to pick a size or to fit the width again. Once you pick a size, the diagram keeps it.
@@ -370,7 +413,7 @@ To find them, and only while **Other notes** is on, the plugin reads the notes i
 
 ### When something is written wrong
 
-The diagram draws what it can, and a bar above it lists the lines to fix, with the reason. Click one to jump to the line. It catches relations it can't read (`A - (makes) B` becomes a single concept), arrows missing one end, a fifth quadrant in a 2×2 matrix, a fourth set in a Venn diagram, an overlap that doesn't name two or three of the sets, a fifth corner name in a positioning map (usually a point missing its numbers), a point outside the range written for its axis, and a KPI tree value that differs from the one computed from its children.
+The diagram draws what it can, and a bar above it lists the lines to fix, with the reason. Click one to jump to the line. It catches relations it can't read (`A - (makes) B` becomes a single concept), arrows missing one end, a fifth quadrant in a 2×2 matrix, a fourth set in a Venn diagram, an overlap that doesn't name two or three of the sets, a fifth corner name in a positioning map (usually a point missing its numbers), a point outside the range written for its axis, two canvas blocks on the same cell, and a KPI tree value that differs from the one computed from its children.
 
 When the note is open in an editor, diagram edits go through the editor, so Cmd+Z undoes them, even while the focus is in a diagram inside the editor.
 
