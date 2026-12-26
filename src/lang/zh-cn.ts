@@ -123,7 +123,7 @@ export const zhCN: Strings = {
 		extraCorner: '四角的名称最多 4 个。要作为点，请在末尾加上 [x, y]',
 		outOfRange: '超出了坐标轴的范围。图中把它放在边缘',
 		kpiMismatch: '这里写的数与由子项计算出的数不一致',
-		unknownLayout: '列数请写成“layout: 3 columns”，取 1 到 24 之间的数。目前自动决定列数',
+		unusedLayout: '列数由方框的位置决定，这一行已不再使用，可以删除',
 		overlapBlock: '此方框与前面的方框位置重叠。请检查 [行, 列]',
 	},
 	issueTreeDesc: '把问题分解为可能的答案（逻辑树）',

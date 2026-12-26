@@ -625,12 +625,6 @@ function gridLayout(n, fixed) {
   return { cols, rows, slots: Array.from({ length: n }, (_, i) => s(i % cols, Math.floor(i / cols), 1, 1)) };
 }
 var LAYOUT_RE = /^layout\s*[:：]\s*(.*)$/i;
-var COLUMNS_RE = /^(\d{1,2})\s*(?:columns?|cols?|列)$/;
-function columnsOf(name) {
-  const m = COLUMNS_RE.exec(name);
-  const n = m ? Number(m[1]) : 0;
-  return n >= 1 && n <= MAX_COLUMNS ? n : null;
-}
 function layoutName(content) {
   const m = LAYOUT_RE.exec(displayText(content));
   return m ? m[1].trim().toLowerCase() : null;
@@ -655,15 +649,12 @@ function blockTotal(node) {
 function canvasModel(tool) {
   const kids = tool.root.children;
   const layoutLine = kids.find((k) => layoutName(k.content) != null) ?? null;
-  const name = layoutLine ? layoutName(layoutLine.content) : null;
   const blocksIn = kids.filter((k) => k !== layoutLine);
-  const columns = name ? columnsOf(name) : null;
-  const known = name == null || name === "" || !!columns;
   const parsed = blocksIn.map((node) => ({ node, ...parseBlock(node.content) }));
   const overlap = [];
   const auto = gridLayout(blocksIn.length).cols;
   const widest = Math.max(0, ...parsed.map((p) => p.spec?.end ?? 0));
-  const cols = Math.min(MAX_COLUMNS, Math.max(columns ?? (parsed.every((p) => p.spec) && widest ? 0 : auto), widest, 1));
+  const cols = Math.min(MAX_COLUMNS, Math.max(parsed.every((p) => p.spec) && widest ? 0 : auto, widest, 1));
   const taken = /* @__PURE__ */ new Set();
   const free = (row, col) => !taken.has(`${row}:${col}`);
   let r = 0, c = 0;
@@ -704,7 +695,7 @@ function canvasModel(tool) {
   for (let y = 0; y <= rows; y++) for (let x = 0; x < cols; x++) if (free(y, x)) holes.push(s(x, y, 1, 1));
   const reach = Math.min(MAX_COLUMNS, cols + 1);
   if (reach > cols) for (let y = 0; y < rows; y++) holes.push(s(cols, y, 1, 1));
-  return { layoutLine, layoutName: name, known, layout: { cols, rows, slots: blocks.map((b) => b.slot) }, reach, blocks, overlap, holes };
+  return { layoutLine, layout: { cols, rows, slots: blocks.map((b) => b.slot) }, reach, blocks, overlap, holes };
 }
 
 // src/core/problems.ts
@@ -713,7 +704,7 @@ function buildProblems(tool) {
   if (tool.kind === "canvas") {
     const m = canvasModel(tool);
     return [
-      ...m.layoutLine && !m.known ? [{ line: m.layoutLine.line, kind: "unknownLayout" }] : [],
+      ...m.layoutLine ? [{ line: m.layoutLine.line, kind: "unusedLayout" }] : [],
       ...m.overlap.map((n) => ({ line: n.line, kind: "overlapBlock" }))
     ].sort((a, b) => a.line - b.line);
   }
@@ -880,7 +871,7 @@ var zhCN = {
     extraCorner: "\u56DB\u89D2\u7684\u540D\u79F0\u6700\u591A 4 \u4E2A\u3002\u8981\u4F5C\u4E3A\u70B9\uFF0C\u8BF7\u5728\u672B\u5C3E\u52A0\u4E0A [x, y]",
     outOfRange: "\u8D85\u51FA\u4E86\u5750\u6807\u8F74\u7684\u8303\u56F4\u3002\u56FE\u4E2D\u628A\u5B83\u653E\u5728\u8FB9\u7F18",
     kpiMismatch: "\u8FD9\u91CC\u5199\u7684\u6570\u4E0E\u7531\u5B50\u9879\u8BA1\u7B97\u51FA\u7684\u6570\u4E0D\u4E00\u81F4",
-    unknownLayout: "\u5217\u6570\u8BF7\u5199\u6210\u201Clayout: 3 columns\u201D\uFF0C\u53D6 1 \u5230 24 \u4E4B\u95F4\u7684\u6570\u3002\u76EE\u524D\u81EA\u52A8\u51B3\u5B9A\u5217\u6570",
+    unusedLayout: "\u5217\u6570\u7531\u65B9\u6846\u7684\u4F4D\u7F6E\u51B3\u5B9A\uFF0C\u8FD9\u4E00\u884C\u5DF2\u4E0D\u518D\u4F7F\u7528\uFF0C\u53EF\u4EE5\u5220\u9664",
     overlapBlock: "\u6B64\u65B9\u6846\u4E0E\u524D\u9762\u7684\u65B9\u6846\u4F4D\u7F6E\u91CD\u53E0\u3002\u8BF7\u68C0\u67E5 [\u884C, \u5217]"
   },
   issueTreeDesc: "\u628A\u95EE\u9898\u5206\u89E3\u4E3A\u53EF\u80FD\u7684\u7B54\u6848\uFF08\u903B\u8F91\u6811\uFF09",
@@ -1124,7 +1115,7 @@ var zhTW = {
     extraCorner: "\u56DB\u89D2\u7684\u540D\u7A31\u6700\u591A 4 \u500B\u3002\u8981\u4F5C\u70BA\u9EDE\uFF0C\u8ACB\u5728\u7D50\u5C3E\u52A0\u4E0A [x, y]",
     outOfRange: "\u8D85\u51FA\u5EA7\u6A19\u8EF8\u7684\u7BC4\u570D\u3002\u5716\u4E2D\u628A\u5B83\u653E\u5728\u908A\u7DE3",
     kpiMismatch: "\u9019\u88E1\u5BEB\u7684\u6578\u5B57\u8207\u7531\u5B50\u9805\u76EE\u7B97\u51FA\u7684\u6578\u5B57\u4E0D\u4E00\u81F4",
-    unknownLayout: "\u6B04\u6578\u8ACB\u5BEB\u6210\u300Clayout: 3 columns\u300D\uFF0C\u53D6 1 \u5230 24 \u4E4B\u9593\u7684\u6578\u5B57\u3002\u76EE\u524D\u81EA\u52D5\u6C7A\u5B9A\u6B04\u6578",
+    unusedLayout: "\u6B04\u6578\u7531\u65B9\u6846\u7684\u4F4D\u7F6E\u6C7A\u5B9A\uFF0C\u9019\u4E00\u884C\u5DF2\u4E0D\u518D\u4F7F\u7528\uFF0C\u53EF\u4EE5\u522A\u9664",
     overlapBlock: "\u9019\u500B\u65B9\u6846\u8207\u524D\u9762\u7684\u65B9\u6846\u4F4D\u7F6E\u91CD\u758A\u3002\u8ACB\u6AA2\u67E5 [\u5217, \u6B04]"
   },
   issueTreeDesc: "\u628A\u554F\u984C\u62C6\u89E3\u6210\u53EF\u80FD\u7684\u7B54\u6848\uFF08\u908F\u8F2F\u6A39\uFF09",
@@ -1368,7 +1359,7 @@ var ko = {
     extraCorner: "\uB124 \uBAA8\uC11C\uB9AC\uC758 \uC774\uB984\uC740 4\uAC1C\uAE4C\uC9C0\uC785\uB2C8\uB2E4. \uC810\uC73C\uB85C \uB9CC\uB4E4\uB824\uBA74 \uB05D\uC5D0 [x, y]\uB97C \uC4F0\uC138\uC694",
     outOfRange: "\uCD95 \uBC94\uC704\uB97C \uBC97\uC5B4\uB0AC\uC2B5\uB2C8\uB2E4. \uAC00\uC7A5\uC790\uB9AC\uC5D0 \uADF8\uB838\uC2B5\uB2C8\uB2E4",
     kpiMismatch: "\uC5EC\uAE30 \uC4F4 \uC22B\uC790\uAC00 \uD558\uC704 \uD56D\uBAA9\uC73C\uB85C \uACC4\uC0B0\uD55C \uC22B\uC790\uC640 \uB2E4\uB985\uB2C8\uB2E4",
-    unknownLayout: '\uC5F4 \uC218\uB294 "layout: 3 columns"\uCC98\uB7FC 1\uBD80\uD130 24\uAE4C\uC9C0\uC758 \uC22B\uC790\uB85C \uC4F0\uC138\uC694. \uC9C0\uAE08\uC740 \uC5F4 \uC218\uB97C \uC790\uB3D9\uC73C\uB85C \uC815\uD558\uACE0 \uC788\uC2B5\uB2C8\uB2E4',
+    unusedLayout: "\uC5F4 \uC218\uB294 \uC0C1\uC790\uC758 \uC704\uCE58\uB85C \uC815\uD574\uC9C0\uBBC0\uB85C \uC774 \uC904\uC740 \uB354 \uC774\uC0C1 \uC4F0\uC774\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uC9C0\uC6CC\uB3C4 \uB429\uB2C8\uB2E4",
     overlapBlock: "\uC774 \uC0C1\uC790\uAC00 \uC55E\uC758 \uC0C1\uC790\uC640 \uC704\uCE58\uAC00 \uACB9\uCE69\uB2C8\uB2E4. [\uD589, \uC5F4]\uC744 \uD655\uC778\uD558\uC138\uC694"
   },
   issueTreeDesc: "\uC9C8\uBB38\uC744 \uAC00\uB2A5\uD55C \uB2F5\uC73C\uB85C \uCABC\uAC1C \uB098\uAC00\uB294 \uD2B8\uB9AC (\uB85C\uC9C1 \uD2B8\uB9AC)",
@@ -1616,7 +1607,7 @@ var ja = {
     extraCorner: "\u56DB\u9685\u306E\u540D\u524D\u306F4\u3064\u307E\u3067\u3002\u70B9\u306B\u3059\u308B\u306A\u3089\u3001\u672B\u5C3E\u306B [x, y] \u3092\u66F8\u304F",
     outOfRange: "\u8EF8\u306E\u7BC4\u56F2\u306E\u5916\u306B\u3042\u308B\u3002\u56F3\u3067\u306F\u7AEF\u306B\u7F6E\u3044\u3066\u3044\u307E\u3059",
     kpiMismatch: "\u66F8\u3044\u305F\u6570\u304C\u3001\u5B50\u304B\u3089\u8A08\u7B97\u3057\u305F\u6570\u3068\u5408\u308F\u306A\u3044",
-    unknownLayout: "\u5217\u306E\u6570\u306F\u300Clayout: 3 columns\u300D\u306E\u3088\u3046\u306B\u30011\u301C24 \u306E\u6570\u3067\u66F8\u304F\u3002\u4ECA\u306F\u5217\u306E\u6570\u3092\u81EA\u52D5\u3067\u6C7A\u3081\u3066\u3044\u307E\u3059",
+    unusedLayout: "\u5217\u306E\u6570\u306F\u7BB1\u306E\u4F4D\u7F6E\u3067\u6C7A\u307E\u308B\u306E\u3067\u3001\u3053\u306E\u884C\u306F\u3082\u3046\u4F7F\u3063\u3066\u3044\u306A\u3044\u3002\u6D88\u3057\u3066\u3088\u3044",
     overlapBlock: "\u524D\u306E\u67A0\u3068\u5834\u6240\u304C\u91CD\u306A\u3063\u3066\u3044\u308B\u3002[\u884C, \u5217] \u3092\u78BA\u304B\u3081\u308B"
   },
   issueTreeDesc: "\u554F\u3044\u3092\u3001\u7B54\u3048\u306E\u5019\u88DC\u306B\u5206\u89E3\u3057\u3066\u3044\u304F\u6728\uFF08\u30ED\u30B8\u30C3\u30AF\u30C4\u30EA\u30FC\uFF09",
@@ -1858,7 +1849,7 @@ var en = {
     extraCorner: "a positioning map has up to four corner names. To make this a point, add [x, y] at the end",
     outOfRange: "this point is outside the axis range. It is drawn at the edge",
     kpiMismatch: "the number written here differs from the one computed from its children",
-    unknownLayout: 'write the number of columns as "layout: 3 columns", from 1 to 24. The number of columns is chosen automatically for now',
+    unusedLayout: "this line is no longer used: the number of columns follows where the boxes sit. You can delete it",
     overlapBlock: "this block overlaps an earlier one. Check its [row, column]"
   },
   issueTreeDesc: "Break a question down into possible answers (a logic tree)",
@@ -2088,14 +2079,13 @@ function describeTree(tool) {
   } else if (tool.kind === "canvas") {
     const m = canvasModel(tool);
     const where = (sl) => `column ${sl.col + 1}${sl.colSpan > 1 ? `\u2013${sl.col + sl.colSpan}` : ""}, row ${sl.row + 1}${sl.rowSpan > 1 ? `\u2013${sl.row + sl.rowSpan}` : ""}`;
-    head.push(`${m.layout.cols} columns${m.layoutName && m.known ? ` (layout: ${m.layoutName})` : " (automatic: the widest position written, or a plain grid)"}`);
+    head.push(`${m.layout.cols} columns (the widest position written, or a plain grid)`);
     head.push("children are blocks; a block ending in [row, column] sits there (each a number or a range, such as [1-2, 2-3]), the others fill the next free cell; their children are notes inside the block; a [number] at the end of a note is added to the block total");
-    data.layout = m.layoutName;
     data.blocks = m.blocks.map((b) => ({ line: L(b.node.line), text: label(b.node), slot: b.slot, total: b.total, items: b.node.children.map(toItem) }));
     const byNode = new Map(m.blocks.map((b) => [b.node, b]));
     tag = (n) => {
       const b = byNode.get(n);
-      return b ? `${where(b.slot)}${b.total != null ? `, total ${formatKpi(b.total)}` : ""}` : "layout line";
+      return b ? `${where(b.slot)}${b.total != null ? `, total ${formatKpi(b.total)}` : ""}` : "unused layout line";
     };
   } else if (tool.kind === "pyramid") {
     head.push("children are levels from the narrow top down to the wide base; their children are notes beside the level");

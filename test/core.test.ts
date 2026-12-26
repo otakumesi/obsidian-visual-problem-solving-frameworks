@@ -679,7 +679,7 @@ test('pyramid is a tree kind with one template, and the new funnel and KPI templ
 	assert.deepEqual(parts().filter((p) => p.kind === 'kpi-tree').map((p) => p.id), ['kpi-tree']);
 });
 
-test('a canvas totals values, flows blocks without a position, and reads a column count up to 24', () => {
+test('a canvas totals values, flows blocks without a position, and flags an old layout line as unused', () => {
 	const { tools } = findTools([
 		'- BS #diagram/canvas',
 		'\t- Assets [1-2, 1]',
@@ -710,17 +710,12 @@ test('a canvas totals values, flows blocks without a position, and reads a colum
 	const grid = canvasModel(tools[1]);
 	assert.equal(grid.layout.cols, 2);
 	assert.deepEqual(grid.blocks.map((b) => [b.slot.col, b.slot.row]), [[0, 0], [1, 0], [0, 1], [1, 1]]);
-	assert.deepEqual(buildProblems(tools[2]), [{ line: 13, kind: 'unknownLayout' }]);
+	assert.deepEqual(buildProblems(tools[2]), [{ line: 13, kind: 'unusedLayout' }]);
 	assert.equal(blockOf(tools[0], nodeAtLine(tools[0].root, 3)!)!.content, 'Assets [1-2, 1]');
 	const two = canvasModel(tools[3]);
-	assert.equal(two.known, true);
-	assert.deepEqual(two.blocks.map((b) => [b.slot.col, b.slot.row]), [[0, 0], [1, 0], [0, 1]]);
-	assert.deepEqual(two.holes.map((h) => [h.row, h.col]), [[1, 1], [2, 0], [2, 1], [0, 2], [1, 2]]);
-	assert.deepEqual(buildProblems(tools[3]), []);
-	const cols = (l: string) => canvasModel(findTools(['- W #diagram/canvas', `\t- layout: ${l}`, '\t- A']).tools[0]);
-	assert.equal(cols('3列').layout.cols, 3);
-	assert.equal(cols('12 columns').layout.cols, 12);
-	assert.equal(cols('25 columns').known, false);
+	assert.deepEqual(two.blocks.map((b) => [b.text, b.slot.col, b.slot.row]), [['A', 0, 0], ['B', 1, 0], ['C', 2, 0]]);
+	assert.deepEqual(two.holes.map((h) => [h.row, h.col]), [[1, 0], [1, 1], [1, 2], [0, 3]]);
+	assert.deepEqual(buildProblems(tools[3]), [{ line: 16, kind: 'unusedLayout' }]);
 });
 
 test('setFirstChild adds, changes or removes a canvas layout line, and moveSibling reorders blocks', async () => {
@@ -744,7 +739,6 @@ test('canvas blocks can be placed by [row, column], with ranges, and the rest fl
 	assert.equal(withSlot('See [[Plan|the plan]] [1, 1]', { row: 1, col: 1, rowSpan: 1, colSpan: 2 }), 'See [[Plan|the plan]] [2, 2-3]');
 	const { tools } = findTools([
 		'- C #diagram/canvas',
-		'\t- layout: 3 columns',
 		'\t- Tall [1-2, 1]',
 		'\t- Next',
 		'\t- Wide [1, 3]',
@@ -754,7 +748,7 @@ test('canvas blocks can be placed by [row, column], with ranges, and the rest fl
 	const m = canvasModel(tools[0]);
 	assert.deepEqual(m.blocks.map((b) => [b.text, b.slot.row, b.slot.col, b.slot.rowSpan, b.slot.colSpan]),
 		[['Tall', 0, 0, 2, 1], ['Next', 0, 1, 1, 1], ['Wide', 0, 2, 1, 1], ['Flow', 1, 1, 1, 1], ['Clash', 1, 0, 1, 2]]);
-	assert.deepEqual(buildProblems(tools[0]), [{ line: 6, kind: 'overlapBlock' }]);
+	assert.deepEqual(buildProblems(tools[0]), [{ line: 5, kind: 'overlapBlock' }]);
 });
 
 test('every language\'s templates draw the same diagram as the English ones, with no problems', async () => {
@@ -788,9 +782,12 @@ test('a canvas grows to its widest box and offers a + column to its right', () =
 	assert.deepEqual(a.holes.filter((h) => h.col === 2).map((h) => h.row), [0]);
 	const b = m(['- T #diagram/canvas', '\t- A [1, 1]', '\t- B [1, 3]']);
 	assert.equal(b.layout.cols, 3);
-	const c = m(['- T #diagram/canvas', '\t- layout: 4 columns', '\t- A [1, 1]', '\t- B [1, 6]']);
+	const c = m(['- T #diagram/canvas', '\t- A [1, 1]', '\t- B [1, 6]']);
 	assert.equal(c.layout.cols, 6);
 	assert.equal(c.blocks[1].slot.col, 5);
+	const old = m(['- T #diagram/canvas', '\t- layout: 4 columns', '\t- A [1, 1]', '\t- B [1, 2]']);
+	assert.equal(old.layout.cols, 2);
+	assert.deepEqual(old.blocks.map((b) => b.text), ['A', 'B']);
 	const d = m(['- T #diagram/canvas', '\t- A', '\t- B', '\t- C', '\t- D']);
 	assert.equal(d.layout.cols, 2);
 });

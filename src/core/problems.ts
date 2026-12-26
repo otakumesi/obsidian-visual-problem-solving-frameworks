@@ -10,7 +10,7 @@ export function buildProblems(tool: Tool): Problem[] {
 	if (tool.kind === 'canvas') {
 		const m = canvasModel(tool);
 		return [
-			...(m.layoutLine && !m.known ? [{ line: m.layoutLine.line, kind: 'unknownLayout' as const }] : []),
+			...(m.layoutLine ? [{ line: m.layoutLine.line, kind: 'unusedLayout' as const }] : []),
 			...m.overlap.map((n) => ({ line: n.line, kind: 'overlapBlock' as const })),
 		].sort((a, b) => a.line - b.line);
 	}

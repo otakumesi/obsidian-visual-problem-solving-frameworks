@@ -169,14 +169,13 @@ function describeTree(tool: Tool): Pick<DiagramReport, 'outline' | 'data' | 'fin
 		const m = canvasModel(tool);
 		const where = (sl: { col: number; row: number; colSpan: number; rowSpan: number }) =>
 			`column ${sl.col + 1}${sl.colSpan > 1 ? `–${sl.col + sl.colSpan}` : ''}, row ${sl.row + 1}${sl.rowSpan > 1 ? `–${sl.row + sl.rowSpan}` : ''}`;
-		head.push(`${m.layout.cols} columns${m.layoutName && m.known ? ` (layout: ${m.layoutName})` : ' (automatic: the widest position written, or a plain grid)'}`);
+		head.push(`${m.layout.cols} columns (the widest position written, or a plain grid)`);
 		head.push('children are blocks; a block ending in [row, column] sits there (each a number or a range, such as [1-2, 2-3]), the others fill the next free cell; their children are notes inside the block; a [number] at the end of a note is added to the block total');
-		data.layout = m.layoutName;
 		data.blocks = m.blocks.map((b) => ({ line: L(b.node.line), text: label(b.node), slot: b.slot, total: b.total, items: b.node.children.map(toItem) }));
 		const byNode = new Map(m.blocks.map((b) => [b.node, b]));
 		tag = (n) => {
 			const b = byNode.get(n);
-			return b ? `${where(b.slot)}${b.total != null ? `, total ${formatKpi(b.total)}` : ''}` : 'layout line';
+			return b ? `${where(b.slot)}${b.total != null ? `, total ${formatKpi(b.total)}` : ''}` : 'unused layout line';
 		};
 	} else if (tool.kind === 'pyramid') {
 		head.push('children are levels from the narrow top down to the wide base; their children are notes beside the level');

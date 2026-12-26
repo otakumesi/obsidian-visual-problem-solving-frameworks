@@ -25,14 +25,6 @@ export function gridLayout(n: number, fixed?: number): CanvasLayout {
 }
 
 const LAYOUT_RE = /^layout\s*[:：]\s*(.*)$/i;
-const COLUMNS_RE = /^(\d{1,2})\s*(?:columns?|cols?|列)$/;
-
-export function columnsOf(name: string): number | null {
-	const m = COLUMNS_RE.exec(name);
-	const n = m ? Number(m[1]) : 0;
-	return n >= 1 && n <= MAX_COLUMNS ? n : null;
-}
-
 export function layoutName(content: string): string | null {
 	const m = LAYOUT_RE.exec(displayText(content));
 	return m ? m[1].trim().toLowerCase() : null;
@@ -86,8 +78,6 @@ export function formatBlock(text: string, slot: Slot): string {
 
 export interface CanvasModel {
 	layoutLine: OutlineNode | null;
-	layoutName: string | null;
-	known: boolean;
 	layout: CanvasLayout;
 	reach: number;
 	blocks: CanvasBlock[];
@@ -103,15 +93,12 @@ function blockTotal(node: OutlineNode): number | null {
 export function canvasModel(tool: Tool): CanvasModel {
 	const kids = tool.root.children;
 	const layoutLine = kids.find((k) => layoutName(k.content) != null) ?? null;
-	const name = layoutLine ? layoutName(layoutLine.content) : null;
 	const blocksIn = kids.filter((k) => k !== layoutLine);
-	const columns = name ? columnsOf(name) : null;
-	const known = name == null || name === '' || !!columns;
 	const parsed = blocksIn.map((node) => ({ node, ...parseBlock(node.content) }));
 	const overlap: OutlineNode[] = [];
 	const auto = gridLayout(blocksIn.length).cols;
 	const widest = Math.max(0, ...parsed.map((p) => p.spec?.end ?? 0));
-	const cols = Math.min(MAX_COLUMNS, Math.max(columns ?? (parsed.every((p) => p.spec) && widest ? 0 : auto), widest, 1));
+	const cols = Math.min(MAX_COLUMNS, Math.max(parsed.every((p) => p.spec) && widest ? 0 : auto, widest, 1));
 	const taken = new Set<string>();
 	const free = (row: number, col: number) => !taken.has(`${row}:${col}`);
 	let r = 0, c = 0;
@@ -152,7 +139,7 @@ export function canvasModel(tool: Tool): CanvasModel {
 	for (let y = 0; y <= rows; y++) for (let x = 0; x < cols; x++) if (free(y, x)) holes.push(s(x, y, 1, 1));
 	const reach = Math.min(MAX_COLUMNS, cols + 1);
 	if (reach > cols) for (let y = 0; y < rows; y++) holes.push(s(cols, y, 1, 1));
-	return { layoutLine, layoutName: name, known, layout: { cols, rows, slots: blocks.map((b) => b.slot) }, reach, blocks, overlap, holes };
+	return { layoutLine, layout: { cols, rows, slots: blocks.map((b) => b.slot) }, reach, blocks, overlap, holes };
 }
 
 export function blockOf(tool: Tool, node: OutlineNode): OutlineNode | null {

@@ -123,7 +123,7 @@ export const ko: Strings = {
 		extraCorner: '네 모서리의 이름은 4개까지입니다. 점으로 만들려면 끝에 [x, y]를 쓰세요',
 		outOfRange: '축 범위를 벗어났습니다. 가장자리에 그렸습니다',
 		kpiMismatch: '여기 쓴 숫자가 하위 항목으로 계산한 숫자와 다릅니다',
-		unknownLayout: '열 수는 "layout: 3 columns"처럼 1부터 24까지의 숫자로 쓰세요. 지금은 열 수를 자동으로 정하고 있습니다',
+		unusedLayout: '열 수는 상자의 위치로 정해지므로 이 줄은 더 이상 쓰이지 않습니다. 지워도 됩니다',
 		overlapBlock: '이 상자가 앞의 상자와 위치가 겹칩니다. [행, 열]을 확인하세요',
 	},
 	issueTreeDesc: '질문을 가능한 답으로 쪼개 나가는 트리 (로직 트리)',

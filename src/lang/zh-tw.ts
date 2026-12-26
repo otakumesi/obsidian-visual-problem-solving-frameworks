@@ -123,7 +123,7 @@ export const zhTW: Strings = {
 		extraCorner: '四角的名稱最多 4 個。要作為點，請在結尾加上 [x, y]',
 		outOfRange: '超出座標軸的範圍。圖中把它放在邊緣',
 		kpiMismatch: '這裡寫的數字與由子項目算出的數字不一致',
-		unknownLayout: '欄數請寫成「layout: 3 columns」，取 1 到 24 之間的數字。目前自動決定欄數',
+		unusedLayout: '欄數由方框的位置決定，這一行已不再使用，可以刪除',
 		overlapBlock: '這個方框與前面的方框位置重疊。請檢查 [列, 欄]',
 	},
 	issueTreeDesc: '把問題拆解成可能的答案（邏輯樹）',
