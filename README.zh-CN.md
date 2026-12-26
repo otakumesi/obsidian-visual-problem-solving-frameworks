@@ -193,6 +193,10 @@
     - Returning [380]
   - Average order value [3,000]
 
+- Revenue [1,800,000 ×] #diagram/kpi-tree  ← 在运算符前写目标值
+  - Customers [500]
+  - Average order value             ← 只有一个子项没有值时，显示达到目标所需的值（3,600）
+
 - Sales dropped #diagram/fishbone  ← 鱼骨图（石川图）：根项目是鱼头
   - People                     ← 子项是鱼骨，上下交替排列
     - Many new staff         ← 孙项是沿着鱼骨的原因
