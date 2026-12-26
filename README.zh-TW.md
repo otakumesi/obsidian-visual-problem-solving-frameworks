@@ -8,6 +8,8 @@
 
 圖中的項目可以點選並輸入來編輯，每次編輯都會寫回原本的清單。清單始終是唯一的依據：筆記裡不會儲存其他東西，所以即使沒有這個外掛，筆記讀起來也只是一般的清單。
 
+![輸入清單，旁邊就畫出圖；在圖中新增項目，清單也會多一行](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/demo.gif)
+
 支援桌面版和行動版（Obsidian 1.13 以上）。可以從[社群外掛目錄](https://community.obsidian.md/plugins/visual-problem-solving-frameworks)安裝，也可以在 Obsidian 的「設定 → 社群外掛 → 瀏覽」中搜尋「Visual Problem-Solving Frameworks」。
 
 例如，在筆記中寫下：
@@ -358,6 +360,10 @@
 - **語言**：自動（跟隨 Obsidian 的顯示語言）、English、日本語、简体中文、繁體中文或한국어。它會改變圖、按鈕和通知中的文字（已開啟的圖會在重新繪製時切換）。指令名稱保持英文
 
 ## 在圖中操作
+
+也可以不寫清單，只在圖上建立：從空清單項目末端的「+」選一個範本，再用選取項目時出現的按鈕新增或修改。清單會隨之寫好。
+
+![只用圖上的按鈕建立一棵 issue tree，最後切回清單](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/demo-gui.gif)
 
 | 操作 | 樹狀類（議題樹、KPI tree、魚骨圖、階段圖、漏斗、循環圖、金字塔、同心圓） | 概念圖 |
 |---|---|---|

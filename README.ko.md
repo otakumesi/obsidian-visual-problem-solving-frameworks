@@ -8,6 +8,8 @@
 
 다이어그램의 항목은 클릭하고 입력해서 편집할 수 있고, 편집할 때마다 원래 목록에 다시 기록됩니다. 목록이 언제나 유일한 기준입니다. 노트에는 그 밖의 것이 저장되지 않으므로, 플러그인이 없어도 노트는 평범한 목록으로 읽힙니다.
 
+![목록을 입력하면 옆에 다이어그램이 그려지고, 다이어그램에서 항목을 추가하면 목록에도 줄이 늘어납니다](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/demo.gif)
+
 데스크톱과 모바일에서 동작합니다(Obsidian 1.13 이상). [커뮤니티 플러그인 목록](https://community.obsidian.md/plugins/visual-problem-solving-frameworks)에서 설치하거나, Obsidian의 설정 → 커뮤니티 플러그인 → 탐색에서 "Visual Problem-Solving Frameworks"를 검색하세요.
 
 예를 들어 노트에 다음과 같이 쓰면:
@@ -358,6 +360,10 @@ KPI tree(드라이버 트리라고도 하며, 위의 두 번째 예)에서는 �
 - **언어**: 자동(Obsidian의 표시 언어를 따름), English, 日本語, 简体中文, 繁體中文, 한국어. 다이어그램, 버튼, 알림의 글자가 바뀝니다(열려 있는 다이어그램은 다시 그릴 때 바뀝니다). 명령 이름은 영어 그대로입니다
 
 ## 다이어그램에서 작업하기
+
+목록을 쓰지 않고 다이어그램에서만 만들 수도 있습니다. 빈 목록 항목 끝의 + 에서 템플릿을 고르고, 항목을 선택하면 나타나는 버튼으로 추가하거나 고칩니다. 목록은 그때그때 기록됩니다.
+
+![다이어그램의 버튼만으로 issue tree를 만들고 마지막에 목록으로 돌아간 모습](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/demo-gui.gif)
 
 | 동작 | 트리 계열(이슈 트리, KPI tree, 피시본, 단계 다이어그램, 퍼널, 순환도, 피라미드, 동심원) | 개념도 |
 |---|---|---|

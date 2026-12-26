@@ -8,6 +8,8 @@
 
 图中的项目可以点击并输入来编辑，每次编辑都会写回原来的列表。列表始终是唯一的依据：笔记中不会保存别的东西，所以即使没有这个插件，笔记读起来也只是普通的列表。
 
+![输入列表，旁边就画出图；在图中添加项目，列表也会多出一行](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/demo.gif)
+
 支持桌面端和移动端（Obsidian 1.13 或更高版本）。可以从[社区插件目录](https://community.obsidian.md/plugins/visual-problem-solving-frameworks)安装，也可以在 Obsidian 的“设置 → 第三方插件 → 浏览”中搜索“Visual Problem-Solving Frameworks”。
 
 例如，在笔记中写下：
@@ -358,6 +360,10 @@
 - **语言**：自动（跟随 Obsidian 的显示语言）、English、日本語、简体中文、繁體中文或한국어。它会改变图、按钮和通知中的文字（已打开的图会在重新绘制时切换）。命令名称保持英文
 
 ## 在图中操作
+
+也可以不写列表，只在图上搭建：在空列表项末尾的“+”中选一个模板，再用选中项目时出现的按钮添加或修改。列表会随之写好。
+
+![只用图上的按钮搭建一棵 issue tree，最后切回列表](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/demo-gui.gif)
 
 | 操作 | 树类图（议题树、KPI tree、鱼骨图、阶段图、漏斗、循环图、金字塔、同心圆） | 概念图 |
 |---|---|---|

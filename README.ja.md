@@ -6,6 +6,8 @@
 
 図の項目はクリックやキー操作で編集でき、編集すると元の箇条書きが書き換わる。ノートに保存されるのは箇条書きだけで、図はそれを描画したもの。プラグインを外しても、ノートはふつうの箇条書きとして読める。
 
+![箇条書きを書くと横に図ができ、図の上で項目を足すと箇条書きにも行が増える](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/demo-ja.gif)
+
 パソコンでもスマホでも動く（Obsidian 1.13 以降）。[コミュニティプラグインのページ](https://community.obsidian.md/plugins/visual-problem-solving-frameworks)か、Obsidian の 設定 → コミュニティプラグイン → 閲覧 で「Visual Problem-Solving Frameworks」を検索してインストールする。
 
 たとえば、ノートにこう書くと
@@ -358,6 +360,10 @@ Pyramid のテンプレートはマズローの欲求段階、KPI tree のテン
 - **言語**：自動（Obsidian の表示言語に合わせる）・English・日本語・简体中文・繁體中文・한국어。図・ボタン・通知の言語が切り替わる（開いている図は、再描画したときに切り替わる）。コマンド名は英語のまま
 
 ## 図での操作
+
+箇条書きを書かずに、図の上だけで作ることもできる。空の箇条書きの右端の「+」からテンプレートを選び、項目を選ぶと出るボタンで足したり直したりする。箇条書きはその場で書き換わる。
+
+![図の上のボタンだけでロジックツリーを作り、最後に箇条書きに戻したところ](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/demo-gui-ja.gif)
 
 | 操作 | ツリー型の図（Issue tree・KPI tree・Fishbone・Stages・Funnel・Cycle・Pyramid・Concentric circles） | Concept map |
 |---|---|---|

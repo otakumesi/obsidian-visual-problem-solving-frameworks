@@ -6,6 +6,8 @@ An Obsidian plugin that turns a bullet list into a diagram, right in your note. 
 
 You can edit a diagram by clicking and typing, and every edit is written back to the bullets. The bullets stay the source of truth: nothing else is saved in your note, so without the plugin it still reads as an ordinary list.
 
+![Typing bullets draws the diagram beside them, and adding items in the diagram adds bullets](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/demo.gif)
+
 Works on desktop and mobile (Obsidian 1.13 or later). Install it from [the community plugin directory](https://community.obsidian.md/plugins/visual-problem-solving-frameworks), or in Obsidian under Settings → Community plugins → Browse by searching for "Visual Problem-Solving Frameworks".
 
 For example, write this in a note:
@@ -356,6 +358,10 @@ When you insert with `+` or a command, the framework appears as a diagram right 
 - **Language**: Auto (follows Obsidian's display language), English, 日本語, 简体中文, 繁體中文 or 한국어. This changes the words in diagrams, buttons and notices (open diagrams change when they are redrawn). Command names stay in English
 
 ## Working in a diagram
+
+You can also build a diagram without writing any bullets: pick a template from the + at the end of an empty bullet, then use the buttons that appear on a selected item. The bullets are written as you go.
+
+![Building an issue tree with the buttons in the diagram, then switching back to the bullets](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/demo-gui.gif)
 
 | Action | Tree kinds (issue tree, KPI tree, fishbone, stages, funnel, cycle, pyramid, concentric circles) | Concept map |
 |---|---|---|
