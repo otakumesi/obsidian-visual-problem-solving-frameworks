@@ -10,7 +10,11 @@ You can edit a diagram by clicking and typing, and every edit is written back to
 
 Works on desktop and mobile (Obsidian 1.13 or later). Install it from [the community plugin directory](https://community.obsidian.md/plugins/visual-problem-solving-frameworks), or in Obsidian under Settings → Community plugins → Browse by searching for "Visual Problem-Solving Frameworks".
 
-For example, write this in a note:
+## Diagrams
+
+### Break things down
+
+**Issue tree** that breaks a question into parts: `(+)` marks a reason and `(-)` an objection, and any objection nobody has answered yet is listed above the diagram
 
 ```
 - Launch in Japan? #diagram/issue-tree
@@ -23,13 +27,7 @@ For example, write this in a note:
     - (-) We already meet them
 ```
 
-and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objection nobody has answered yet is listed above the diagram.
-
 ![Issue tree](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/issue-tree.png)
-
-## More diagrams
-
-### Break things down
 
 **KPI tree** that computes each parent from its children: `[×]` multiplies them and `[+]` adds them up
 
@@ -353,7 +351,7 @@ When you insert with `+` or a command, the framework appears as a diagram right 
   - **Complete the tag**: typing `#diagram/` on a bullet lists the frameworks you can insert. Turned off, Obsidian's usual tag completion shows instead
   - **Show the + button on empty bullets**: a `+` button at the right of an empty bullet line opens the framework menu. The `/` commands still insert frameworks without it
   - **Show the diagram icon on tagged lines**: an icon at the right end of a `#diagram/…` line turns it into a diagram. The command "Toggle diagram / bullets" still does this without it
-- **Frameworks in menus**: turn frameworks on or off in the `+` menu, the `/` commands and `#diagram/` completion, and change their order by dragging (the "Reset order" button brings back the default: kinds grouped as in "More diagrams" above, most used first, each followed by its templates). Turning one off doesn't affect diagrams you have already written
+- **Frameworks in menus**: turn frameworks on or off in the `+` menu, the `/` commands and `#diagram/` completion, and change their order by dragging (the "Reset order" button brings back the default: kinds grouped as in "Diagrams" above, most used first, each followed by its templates). Turning one off doesn't affect diagrams you have already written
 - **Tag prefix**: the tag that marks a framework. With the default, `diagram`, you write `#diagram/issue-tree`. Change it if `#diagram/` clashes with tags you already use
 - **Language**: Auto (follows Obsidian's display language), English, 日本語, 简体中文, 繁體中文 or 한국어. This changes the words in diagrams, buttons and notices (open diagrams change when they are redrawn). Command names stay in English
 

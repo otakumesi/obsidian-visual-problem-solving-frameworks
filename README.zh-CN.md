@@ -12,7 +12,11 @@
 
 支持桌面端和移动端（Obsidian 1.13 或更高版本）。可以从[社区插件目录](https://community.obsidian.md/plugins/visual-problem-solving-frameworks)安装，也可以在 Obsidian 的“设置 → 第三方插件 → 浏览”中搜索“Visual Problem-Solving Frameworks”。
 
-例如，在笔记中写下：
+## 图的种类
+
+### 分解
+
+**Issue tree**：把问题拆解成部分。`(+)` 表示理由，`(-)` 表示反对；还没有人回应的反对会列在图的上方
 
 ```
 - Launch in Japan? #diagram/issue-tree
@@ -25,13 +29,7 @@
     - (-) We already meet them
 ```
 
-就会得到这张图。`(+)` 表示理由，`(-)` 表示反对；还没有人回应的反对会列在图的上方。
-
 ![Issue tree](https://raw.githubusercontent.com/otakumesi/obsidian-visual-problem-solving-frameworks/main/docs/images/issue-tree.png)
-
-## 更多图
-
-### 分解
 
 **KPI tree**：由子项计算父项，`[×]` 表示相乘，`[+]` 表示相加
 
@@ -355,7 +353,7 @@
   - **补全标签**：在列表行中输入 `#diagram/` 时，列出可插入的框架。关闭后会显示 Obsidian 自带的标签补全
   - **在空行显示 + 按钮**：在空的列表行右侧显示 `+` 按钮，用于打开框架菜单。关闭后仍可用 `/` 命令插入框架
   - **在带标签的行显示图标**：在 `#diagram/…` 行的右端显示图标，点击即可变成图。关闭后仍可用命令“Toggle diagram / bullets”变成图
-- **菜单中显示的框架**：在 `+` 菜单、`/` 命令和 `#diagram/` 补全中开启或关闭框架，并通过拖动改变顺序（“恢复默认顺序”按钮会恢复默认顺序：与上面的“更多图”一样按类别分组、常用的在前，每个种类后面跟着它的模板）。关闭某项不会影响已经写好的图
+- **菜单中显示的框架**：在 `+` 菜单、`/` 命令和 `#diagram/` 补全中开启或关闭框架，并通过拖动改变顺序（“恢复默认顺序”按钮会恢复默认顺序：与上面的“图的种类”一样按类别分组、常用的在前，每个种类后面跟着它的模板）。关闭某项不会影响已经写好的图
 - **标签前缀**：标记框架的标签。默认是 `diagram`，写成 `#diagram/issue-tree`。如果 `#diagram/` 与你已经在用的标签冲突，可以修改
 - **语言**：自动（跟随 Obsidian 的显示语言）、English、日本語、简体中文、繁體中文或한국어。它会改变图、按钮和通知中的文字（已打开的图会在重新绘制时切换）。命令名称保持英文
 
