@@ -410,7 +410,7 @@ test('fishbone is a tree kind, and 5 Whys is an issue tree template one level de
 	assert.equal(five.kind, 'issue-tree');
 	assert.deepEqual(templateLines(five, '').map((l) => l.match(/^\t*/)![0].length), [0, 1, 2, 3, 4, 5]);
 	assert.deepEqual(parts().map((p) => p.id),
-		['issue-tree', 'five-whys', 'argument-map', 'kpi-tree', 'concept-map', 'causal-loop', 'fishbone', 'funnel', 'marketing-funnel', 'aarrr', 'pyramid', 'circles', 'golden-circle', 'cycle', 'ooda', 'stages', 'matrix', 'eisenhower', 'impact-effort', 'swot', 'ansoff', 'venn', 'venn-3', 'three-cs', 'positioning', 'stakeholder-map', 'risk-map', 'ppm']);
+		['issue-tree', 'five-whys', 'argument-map', 'kpi-tree', 'fishbone', 'matrix', 'eisenhower', 'impact-effort', 'swot', 'ansoff', 'positioning', 'stakeholder-map', 'risk-map', 'ppm', 'venn', 'venn-3', 'three-cs', 'stages', 'funnel', 'marketing-funnel', 'aarrr', 'cycle', 'ooda', 'pyramid', 'circles', 'golden-circle', 'concept-map', 'causal-loop']);
 });
 
 test('argument map: reads (+) and (-) and lists objections to the claim without a rebuttal, never the rebuttals', () => {
