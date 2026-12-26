@@ -193,6 +193,10 @@
     - Returning [380]
   - Average order value [3,000]
 
+- Revenue [1,800,000 ×] #diagram/kpi-tree  ← 연산자 앞에 목표값을 씁니다
+  - Customers [500]
+  - Average order value             ← 값이 없는 하위 항목이 하나뿐이면 목표에 필요한 값(3,600)을 보여 줍니다
+
 - Sales dropped #diagram/fishbone  ← 피시본(이시카와) 다이어그램: 루트가 머리
   - People                     ← 하위 항목은 뼈이며, 위아래로 번갈아 놓입니다
     - Many new staff         ← 손자 항목은 뼈를 따라 놓이는 원인

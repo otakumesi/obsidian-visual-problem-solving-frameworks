@@ -2066,7 +2066,7 @@ function describeTree(tool) {
     }));
     head.push("an item ends in a value, [number] or [n%]; a parent ending in [\xD7], [+], [\u2212] or [\xF7] is computed from its children in order (\u2212 and \xF7 take the first child minus or divided by the rest)");
     head.push(`root: ${show(tool.root) || "no value"}`);
-    for (const n of m.unknown) findings.push({ line: L(n.line), level: "warning", message: "cannot compute this item yet: a child has no value" });
+    for (const n of m.unknown.filter((u) => m.items.get(u)?.written == null)) findings.push({ line: L(n.line), level: "warning", message: "cannot compute this item yet: a child has no value" });
     const lines = [];
     const walk = (ns, depth) => ns.forEach((n) => {
       const extra = show(n);

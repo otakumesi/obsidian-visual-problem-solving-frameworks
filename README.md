@@ -191,6 +191,10 @@ and you get this diagram. `(+)` marks a reason and `(-)` an objection; any objec
     - Returning [380]
   - Average order value [3,000]
 
+- Revenue [1,800,000 ×] #diagram/kpi-tree  ← a target written before the operator
+  - Customers [500]
+  - Average order value             ← the one child without a value shows what it needs (3,600)
+
 - Sales dropped #diagram/fishbone  ← a fishbone (Ishikawa) diagram: the root is the head
   - People                     ← children are the bones, alternating above and below
     - Many new staff         ← grandchildren are causes along the bone

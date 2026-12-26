@@ -155,7 +155,7 @@ function describeTree(tool: Tool): Pick<DiagramReport, 'outline' | 'data' | 'fin
 		}));
 		head.push('an item ends in a value, [number] or [n%]; a parent ending in [×], [+], [−] or [÷] is computed from its children in order (− and ÷ take the first child minus or divided by the rest)');
 		head.push(`root: ${show(tool.root) || 'no value'}`);
-		for (const n of m.unknown) findings.push({ line: L(n.line), level: 'warning', message: 'cannot compute this item yet: a child has no value' });
+		for (const n of m.unknown.filter((u) => m.items.get(u)?.written == null)) findings.push({ line: L(n.line), level: 'warning', message: 'cannot compute this item yet: a child has no value' });
 		const lines: string[] = [];
 		const walk = (ns: OutlineNode[], depth: number) => ns.forEach((n) => {
 			const extra = show(n);
