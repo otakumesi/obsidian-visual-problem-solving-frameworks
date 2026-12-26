@@ -6,33 +6,19 @@ Text and images for the plugin's page on community.obsidian.md. Edit them there 
 
 Turn bullet lists into issue trees, KPI trees, fishbones, 2×2 matrices, positioning maps, Venn diagrams, canvases, funnels and concept maps, and edit them from the bullets or the diagram.
 
-## Long description
+## Long description (1,000 characters at most)
 
 Add a tag such as #diagram/issue-tree to a bullet, and the list under it becomes a diagram, right in your note.
 
-Break things down:
-- Issue tree: break a question into parts. Mark items (+) for reasons and (-) for objections to make an argument map; objections nobody has answered yet are listed above it
-- KPI tree: compute a metric from its drivers with [×], [+], [−] or [÷]. Write a target, and the one driver without a value shows what it needs
-- Fishbone: causes of a problem, grouped by category
+Diagrams: issue tree (also as an argument map), KPI tree (computes a metric from its drivers and shows what a target needs), fishbone, 2×2 matrix, positioning map, Venn diagram, canvas (blocks on a grid, such as a business model canvas), stages, funnel, cycle, pyramid, concentric circles, and concept map (with causal loops).
 
-Compare and place:
-- 2×2 matrix: sort items into four quadrants
-- Positioning map: place items as points, written name [x, y]
-- Venn diagram: two or three sets and their overlaps
-- Canvas: blocks on a grid, such as a business model canvas. Place a block with [row, column]
+Templates include 5 Whys, SWOT, the Eisenhower matrix, 3C analysis, the lean canvas and KPT.
 
-Steps, layers and connections:
-- Stages, funnel (with the share kept at each stage) and cycle
-- Pyramid and concentric circles
-- Concept map: link ideas with arrows. Give links a + or − sign and it becomes a causal loop diagram, with reinforcing (R) and balancing (B) loops found for you
+Edit from either side. Rename, add, move or delete items in the diagram, and each edit is written back to the bullets. Nothing else is saved in your note, so without the plugin it still reads as an ordinary list.
 
-Templates are included, such as 5 Whys, SWOT, the Eisenhower matrix, 3C analysis, the growth–share matrix, the lean canvas and KPT.
+Copy a diagram for AI with how to read it, so a chat AI can reply with bullets you can paste back.
 
-Edit from either side. Click an item in the diagram to rename it, add, move or delete items, or connect concepts, and each edit is written back to the bullets. The bullets stay the source of truth: nothing else is saved in your note, so without the plugin it still reads as an ordinary list.
-
-Copy a diagram for AI: the bullets come with how to read that kind of diagram, so a chat AI can reply with bullets you can paste back.
-
-Diagrams appear in the editor, in reading view and in a side pane. Works on desktop and mobile, in English, Japanese, Chinese (Simplified and Traditional) and Korean. The plugin makes no network requests.
+Works in the editor, reading view and a side pane, on desktop and mobile, in English, Japanese, Chinese and Korean. No network requests.
 
 ## Categories
 
