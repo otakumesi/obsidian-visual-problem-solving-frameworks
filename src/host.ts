@@ -53,13 +53,13 @@ export async function applyEdit(
 	}
 }
 
-export function confirmModal(app: App, message: string): Promise<boolean> {
+export function confirmModal(app: App, message: string, okLabel?: string): Promise<boolean> {
 	return new Promise((resolve) => {
 		const m = new Modal(app);
 		let answered = false;
 		m.contentEl.createEl('p', { text: message });
 		const row = m.contentEl.createDiv({ cls: 'modal-button-container' });
-		const ok = row.createEl('button', { text: t().delete, cls: 'mod-warning' });
+		const ok = row.createEl('button', { text: okLabel ?? t().delete, cls: 'mod-warning' });
 		const cancel = row.createEl('button', { text: t().cancel });
 		ok.addEventListener('click', () => {
 			answered = true;

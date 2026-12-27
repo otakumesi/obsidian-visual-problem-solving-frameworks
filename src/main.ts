@@ -1,13 +1,15 @@
 import { Notice, Plugin, PluginSettingTab, getLanguage, type App, type Editor, type SettingDefinitionItem } from 'obsidian';
 import { EditorView } from '@codemirror/view';
 import { PartsView, VIEW_TYPE } from './view.ts';
-import { copyText, disposeDiagrams } from './diagram.ts';
+import { copyText, disposeDiagrams, setSaveSnippetHandler } from './diagram.ts';
 import { processInline } from './inline.ts';
 import { insertPart, liveExtension, refreshButtons, setAddButtonShown, setRootButtonShown, showPartsMenu, toggleAtCursor } from './live.ts';
 import { COMMAND_NAMES, allParts, isPartShown, setHiddenParts, setPartOrder } from './parts.ts';
 import { findTools, getTagBase, setHiddenPrefixes, setTagBase, TAG_BASE_RE } from './core/outline.ts';
 import { ToolTagSuggest, setTagSuggestShown } from './suggest.ts';
 import { resolveLang, setLang, t, type LangSetting } from './i18n.ts';
+import { DEFAULT_SNIPPET_FOLDER, normalizeFolder, saveSnippetFlow, snippets } from './snippets.ts';
+import { toolSnippet } from './core/snippet.ts';
 
 interface Settings {
 	language: LangSetting;
@@ -23,8 +25,13 @@ interface Settings {
 	showRootButton: boolean;
 
 	partOrder: string[];
+
+	snippetFolder: string;
 }
-const DEFAULTS: Settings = { language: 'auto', hiddenPrefixes: [], tagBase: 'diagram', hiddenParts: [], partOrder: [], showAddButton: true, showTagSuggest: true, showRootButton: true };
+const DEFAULTS: Settings = {
+	language: 'auto', hiddenPrefixes: [], tagBase: 'diagram', hiddenParts: [], partOrder: [], showAddButton: true, showTagSuggest: true, showRootButton: true,
+	snippetFolder: DEFAULT_SNIPPET_FOLDER,
+};
 
 function normalizeTagBase(v: string): string {
 	return v.trim().replace(/^#/, '').replace(/\/$/, '');
@@ -47,6 +54,7 @@ export default class OutlinePartsPlugin extends Plugin {
 		this.settings = { ...DEFAULTS, ...((await this.loadData()) as Partial<Settings> | null) };
 		this.applyLanguage();
 		this.applyOutline();
+		setSaveSnippetHandler(saveSnippetFlow);
 
 		this.registerView(VIEW_TYPE, (leaf) => new PartsView(leaf, this));
 		this.registerCommands();
@@ -60,6 +68,14 @@ export default class OutlinePartsPlugin extends Plugin {
 			list.remove(suggest);
 			list.unshift(suggest);
 		}
+
+		this.app.workspace.onLayoutReady(() => {
+			snippets.init(this.app, this.settings.snippetFolder);
+			this.registerEvent(this.app.vault.on('create', (f) => snippets.onChange(f)));
+			this.registerEvent(this.app.vault.on('modify', (f) => snippets.onChange(f)));
+			this.registerEvent(this.app.vault.on('delete', (f) => snippets.onDelete(f)));
+			this.registerEvent(this.app.vault.on('rename', (f, old) => snippets.onRename(f, old)));
+		});
 
 		this.registerMarkdownPostProcessor((el, ctx) => processInline(this.app, el, ctx));
 		this.registerEditorExtension(liveExtension(this.app));
@@ -125,16 +141,24 @@ export default class OutlinePartsPlugin extends Plugin {
 			});
 		}
 		this.addCommand({ id: 'open-view', name: 'Open diagram pane', callback: () => void this.openView() });
-		const copyAt = (ed: Editor, as: 'ai' | 'json') => {
+		const toolAt = (ed: Editor) => {
 			const lines = ed.getValue().split('\n');
 			const line = ed.getCursor().line;
 			const tool = findTools(lines).tools.find((x) => line >= x.start && line < x.end);
-			if (!tool) {
-				new Notice(t().noToolAtCursor(getTagBase()));
-				return;
-			}
-			void navigator.clipboard.writeText(copyText(tool, lines, as)).then(() => new Notice(t().copied));
+			if (!tool) new Notice(t().noToolAtCursor(getTagBase()));
+			return tool ? { tool, lines } : null;
 		};
+		const copyAt = (ed: Editor, as: 'ai' | 'json') => {
+			const at = toolAt(ed);
+			if (at) void navigator.clipboard.writeText(copyText(at.tool, at.lines, as)).then(() => new Notice(t().copied));
+		};
+		this.addCommand({
+			id: 'save-as-snippet', name: 'Save diagram as snippet',
+			editorCallback: (ed) => {
+				const at = toolAt(ed);
+				if (at) saveSnippetFlow(toolSnippet(at.tool, at.lines), at.tool.root.content);
+			},
+		});
 		this.addCommand({ id: 'copy-for-ai', name: 'Copy diagram for AI', editorCallback: (ed) => copyAt(ed, 'ai') });
 		this.addCommand({ id: 'copy-as-json', name: 'Copy diagram as JSON', editorCallback: (ed) => copyAt(ed, 'json') });
 	}
@@ -208,6 +232,10 @@ class PartsSettingTab extends PluginSettingTab {
 					{ name: w.settingRootButton, desc: w.settingRootButtonDesc, control: { type: 'toggle', key: 'showRootButton' } },
 				],
 			},
+			{
+				name: w.settingSnippetFolder, desc: w.settingSnippetFolderDesc,
+				control: { type: 'text', key: 'snippetFolder', placeholder: DEFAULT_SNIPPET_FOLDER },
+			},
 			{ name: w.settingParts, desc: w.settingPartsDesc },
 			{
 				type: 'list',
@@ -230,6 +258,7 @@ class PartsSettingTab extends PluginSettingTab {
 		if (key === 'showAddButton') return s.showAddButton;
 		if (key === 'showTagSuggest') return s.showTagSuggest;
 		if (key === 'showRootButton') return s.showRootButton;
+		if (key === 'snippetFolder') return s.snippetFolder;
 		return undefined;
 	}
 
@@ -252,6 +281,9 @@ class PartsSettingTab extends PluginSettingTab {
 			s.showTagSuggest = Boolean(value);
 		} else if (key === 'showRootButton') {
 			s.showRootButton = Boolean(value);
+		} else if (key === 'snippetFolder') {
+			s.snippetFolder = normalizeFolder(String(value)) || DEFAULT_SNIPPET_FOLDER;
+			snippets.setFolder(s.snippetFolder);
 		} else if (key === 'language') {
 			s.language = value as LangSetting;
 			await this.plugin.saveSettings();

@@ -1,8 +1,10 @@
 import { StateEffect, StateField, type EditorState, type Extension } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import { Menu, Notice, Platform, editorInfoField, setIcon, type App, type Editor } from 'obsidian';
-import { findTools, parseLine, rootEditable, subtreeEnd, getTagBase, type Tool } from './core/outline.ts';
-import { parts, templateLines, type Part } from './parts.ts';
+import { KINDS, findTools, parseLine, rootEditable, subtreeEnd, getTagBase, type Tool } from './core/outline.ts';
+import { allParts, parts, templateLines, type Part } from './parts.ts';
+import { snippets, type Snippet } from './snippets.ts';
+import { indentSnippet } from './core/snippet.ts';
 import { StaleError, computeChange, toTextChange, type EditResult } from './core/edits.ts';
 import { Diagram, type RenderState } from './diagram.ts';
 import { collectExternals, confirmModal, openAt } from './host.ts';
@@ -267,11 +269,19 @@ const restorePlugin = ViewPlugin.fromClass(class {
 export const TOGGLE_KEY_LABEL = Platform.isMacOS ? 'Cmd+Shift+D' : 'Ctrl+Shift+D';
 
 export function insertPart(view: EditorView, part: Part) {
+	insertLines(view, (ind) => templateLines(part, ind), part.root ? 0 : 1);
+}
+
+export function insertSnippet(view: EditorView, snippet: Snippet) {
+	insertLines(view, (ind) => indentSnippet(snippet.lines, ind), snippet.kind ? null : false);
+}
+
+function insertLines(view: EditorView, make: (ind: string) => string[], edit: number | null | false) {
 	const state = view.state;
 	const line = state.doc.lineAt(state.selection.main.head);
 	const p = parseLine(line.text);
 	const ind = p.indentStr;
-	const tpl = templateLines(part, ind).join('\n');
+	const tpl = make(ind).join('\n');
 	const empty = line.text.trim() === '' || (p.bullet && p.content.trim() === '');
 	let rootNo: number;
 	if (empty) {
@@ -285,7 +295,7 @@ export function insertPart(view: EditorView, part: Part) {
 		rootNo = endNo + 1;
 	}
 
-	setShown(view, view.state.doc.line(rootNo).from, true, part.root ? 0 : 1);
+	if (edit !== false) setShown(view, view.state.doc.line(rootNo).from, true, edit);
 }
 
 class RootButton extends WidgetType {
@@ -332,7 +342,19 @@ class AddButton extends WidgetType {
 
 export function showPartsMenu(view: EditorView, at: MouseEvent | { x: number; y: number }) {
 	const menu = new Menu();
-	for (const part of parts()) {
+	const ps = parts();
+	const mine = snippets.list();
+	for (const s of mine) {
+		const kind = s.kind;
+		const icon = kind ? allParts().find((p) => p.kind === kind)?.icon : undefined;
+		const label = kind ? (kind === 'matrix' ? t().matrixName : KINDS[kind].name) : '';
+		menu.addItem((item) => item
+			.setTitle(label ? `${s.name}\u3000${label}` : s.name)
+			.setIcon(icon ?? 'file-text')
+			.onClick(() => insertSnippet(view, s)));
+	}
+	if (mine.length && ps.length) menu.addSeparator();
+	for (const part of ps) {
 		menu.addItem((item) => item
 			.setTitle(`${part.name}\u3000${part.desc}`)
 			.setIcon(part.icon)

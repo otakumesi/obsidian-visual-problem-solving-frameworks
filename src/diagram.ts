@@ -22,6 +22,12 @@ import {
 import { formatKpi, kpiModel, kpiValueText, parseKpi, type KpiItem } from './core/kpi.ts';
 import { blockOf, blockSuffix, canvasModel, formatBlock, parseBlock, withSlot, type CanvasModel, type Slot } from './core/canvas.ts';
 import { buildProblems } from './core/problems.ts';
+import { toolSnippet } from './core/snippet.ts';
+
+let saveSnippetHandler: ((lines: string[], name: string) => void) | null = null;
+export function setSaveSnippetHandler(f: (lines: string[], name: string) => void) {
+	saveSnippetHandler = f;
+}
 
 function markDrop(it: { el: HTMLElement } | null, on: boolean) {
 	if (!it) return;
@@ -279,7 +285,16 @@ export class Diagram {
 		const menu = new Menu();
 		menu.addItem((i) => i.setTitle(t().copyForAI).setIcon('bot').onClick(() => void this.copy('ai')));
 		menu.addItem((i) => i.setTitle(t().copyJSON).setIcon('braces').onClick(() => void this.copy('json')));
+		if (saveSnippetHandler) {
+			menu.addSeparator();
+			menu.addItem((i) => i.setTitle(t().saveSnippet).setIcon('bookmark-plus').onClick(() => this.saveSnippet()));
+		}
 		menu.showAtMouseEvent(e);
+	}
+
+	saveSnippet() {
+		if (!this.tool) return;
+		saveSnippetHandler?.(toolSnippet(this.tool, this.lines), this.tool.root.content);
 	}
 
 	async copy(as: 'ai' | 'json') {

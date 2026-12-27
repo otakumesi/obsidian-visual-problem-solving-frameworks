@@ -17,6 +17,7 @@ import { exportForAI, exportJSON, skillGuide } from '../src/core/export.ts';
 import { readFileSync } from 'node:fs';
 import { fitScale } from '../src/core/zoom.ts';
 import { positioningModel, parsePosition, formatPosition, axisLabel, autoRange, fraction, valueAt } from '../src/core/positioning.ts';
+import { snippetBody, indentSnippet, snippetKind, toolSnippet, snippetFileName } from '../src/core/snippet.ts';
 
 setHiddenPrefixes(['💬']);
 
@@ -790,4 +791,23 @@ test('a canvas grows to its widest box and offers a + column to its right', () =
 	assert.deepEqual(old.blocks.map((b) => b.text), ['A', 'B']);
 	const d = m(['- T #diagram/canvas', '\t- A', '\t- B', '\t- C', '\t- D']);
 	assert.equal(d.layout.cols, 2);
+});
+
+test('snippet: reads a note body without its frontmatter and re-indents it at the cursor', () => {
+	const text = '---\ntags: x\n---\n\n\t- Weekly review #diagram/canvas\n\t\t- Keep [1, 1]\n\n\t\t- Problem [1, 2]\n\n';
+	const body = snippetBody(text);
+	assert.deepEqual(body, ['- Weekly review #diagram/canvas', '\t- Keep [1, 1]', '', '\t- Problem [1, 2]']);
+	assert.equal(snippetKind(body), 'canvas');
+	assert.deepEqual(indentSnippet(body, '\t'), ['\t- Weekly review #diagram/canvas', '\t\t- Keep [1, 1]', '', '\t\t- Problem [1, 2]']);
+	assert.equal(snippetKind(snippetBody('Some text\n- a')), null);
+	assert.deepEqual(snippetBody(''), []);
+});
+
+test('snippet: takes a diagram out of a note, dedented, and names its file from the root', () => {
+	const lines = ['- Notes', '\t- Launch? #diagram/issue-tree', '\t\t- (+) Demand', '\t\t- (-) Cost', '\t- After'];
+	const tool = findTools(lines).tools[0];
+	assert.deepEqual(toolSnippet(tool, lines), ['- Launch? #diagram/issue-tree', '\t- (+) Demand', '\t- (-) Cost']);
+	assert.equal(snippetFileName('Launch? #diagram/issue-tree'), 'Launch');
+	assert.equal(snippetFileName('Revenue [1,800,000 ×] #diagram/kpi-tree'), 'Revenue');
+	assert.equal(snippetFileName('a/b: c'), 'a b c');
 });
