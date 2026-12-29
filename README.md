@@ -338,6 +338,10 @@ The pyramid template is Maslow's hierarchy of needs, and the KPI tree template b
 
 When you insert with `+` or a command, the framework appears as a diagram right away, ready for you to type the root item.
 
+### Your own snippets
+
+Save a diagram you use often and insert it again like a template. In a diagram's copy menu, choose "Save as snippet…" (or run the command "Save diagram as snippet") and give it a name: its bullets are saved as a note in the `Diagram snippets` folder. Snippets are listed first in the `+` menu and in "Insert framework…", sorted by name. A snippet is an ordinary note, so you can also write or edit one by hand, and delete the note to remove it. A snippet that doesn't start with a `#diagram/…` item is inserted as plain bullets.
+
 ## Where diagrams appear
 
 - **In the editor**: put the cursor on an item and run the command "Toggle diagram / bullets" (assign a hotkey in Settings → Hotkeys; the plugin sets none by default), or click the icon at the right end of a `#diagram/…` line. The item and the lines under it turn into a diagram in place. The "Bullets" button (with a back arrow) in the diagram's toolbar turns it back. Each note remembers which items you turned into diagrams until you close Obsidian
@@ -353,6 +357,7 @@ When you insert with `+` or a command, the framework appears as a diagram right 
   - **Show the diagram icon on tagged lines**: an icon at the right end of a `#diagram/…` line turns it into a diagram. The command "Toggle diagram / bullets" still does this without it
 - **Frameworks in menus**: turn frameworks on or off in the `+` menu, the `/` commands and `#diagram/` completion, and change their order by dragging (the "Reset order" button brings back the default: kinds grouped as in "Diagrams" above, most used first, each followed by its templates). Turning one off doesn't affect diagrams you have already written
 - **Tag prefix**: the tag that marks a framework. With the default, `diagram`, you write `#diagram/issue-tree`. Change it if `#diagram/` clashes with tags you already use
+- **Snippet folder**: where snippets are read from and saved to. `Diagram snippets` by default; notes in its subfolders count too
 - **Language**: Auto (follows Obsidian's display language), English, 日本語, 简体中文, 繁體中文 or 한국어. This changes the words in diagrams, buttons and notices (open diagrams change when they are redrawn). Command names stay in English
 
 ## Working in a diagram
