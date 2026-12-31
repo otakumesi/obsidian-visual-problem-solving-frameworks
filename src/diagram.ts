@@ -23,6 +23,7 @@ import { formatKpi, kpiModel, kpiValueText, parseKpi, type KpiItem } from './cor
 import { blockOf, blockSuffix, canvasModel, formatBlock, parseBlock, withSlot, type CanvasModel, type Slot } from './core/canvas.ts';
 import { buildProblems } from './core/problems.ts';
 import { toolSnippet } from './core/snippet.ts';
+import { layoutTree } from './core/tree.ts';
 
 let saveSnippetHandler: ((lines: string[], name: string) => void) | null = null;
 export function setSaveSnippetHandler(f: (lines: string[], name: string) => void) {
@@ -1262,30 +1263,9 @@ export class Diagram {
 			byNode.set(n, it);
 			this.items.set(it.key, it);
 		});
-		const colW: number[] = [];
-		nodes.forEach((n) => (colW[n.depth] = Math.max(colW[n.depth] ?? 0, byNode.get(n)!.w)));
-		const colX: number[] = [PAD];
-		for (let d = 1; d < colW.length; d++) colX[d] = colX[d - 1] + colW[d - 1] + HGAP;
-
-		let cursor = PAD;
-		const place = (n: OutlineNode): number => {
-			const it = byNode.get(n)!;
-			let cy: number;
-			if (n.children.length === 0) {
-				cy = cursor + it.h / 2;
-				cursor += it.h + VGAP;
-			} else {
-				const cys = n.children.map(place);
-				cy = (cys[0] + cys[cys.length - 1]) / 2;
-			}
-			it.x = colX[n.depth];
-			it.y = cy - it.h / 2;
-			return cy;
-		};
-		place(tool.root);
+		const spots = layoutTree(tool.root, (n) => byNode.get(n)!, { pad: PAD, hgap: HGAP, vgap: VGAP });
+		for (const [n, spot] of spots) Object.assign(byNode.get(n)!, spot);
 		const all = [...this.items.values()];
-		const minY = Math.min(...all.map((i) => i.y));
-		if (minY < PAD) all.forEach((i) => (i.y += PAD - minY));
 
 		let maxX = 0, maxY = 0;
 		for (const it of all) {

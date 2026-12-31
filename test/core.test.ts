@@ -18,6 +18,7 @@ import { readFileSync } from 'node:fs';
 import { fitScale } from '../src/core/zoom.ts';
 import { positioningModel, parsePosition, formatPosition, axisLabel, autoRange, fraction, valueAt } from '../src/core/positioning.ts';
 import { snippetBody, indentSnippet, snippetKind, toolSnippet, snippetFileName } from '../src/core/snippet.ts';
+import { layoutTree } from '../src/core/tree.ts';
 
 setHiddenPrefixes(['💬']);
 
@@ -810,4 +811,26 @@ test('snippet: takes a diagram out of a note, dedented, and names its file from 
 	assert.equal(snippetFileName('Launch? #diagram/issue-tree'), 'Launch');
 	assert.equal(snippetFileName('Revenue [1,800,000 ×] #diagram/kpi-tree'), 'Revenue');
 	assert.equal(snippetFileName('a/b: c'), 'a b c');
+});
+
+test('lays out a tree so no box overlaps another, even when a parent is taller than its children', () => {
+	type Box = { name: string; w: number; h: number; children: Box[] };
+	const box = (name: string, h: number, children: Box[] = []): Box => ({ name, w: 100, h, children });
+	const tallParent = box('tall parent', 90, [box('only child', 20)]);
+	const root = box('root', 20, [box('above', 20), tallParent, box('below', 20)]);
+	const spots = layoutTree(root, (n) => n, { pad: 16, hgap: 48, vgap: 10 });
+
+	const all: Box[] = [];
+	const walk = (n: Box) => { all.push(n); n.children.forEach(walk); };
+	walk(root);
+	for (const a of all) for (const b of all) {
+		if (a === b) continue;
+		const pa = spots.get(a)!, pb = spots.get(b)!;
+		const sideBySide = pa.x + a.w <= pb.x || pb.x + b.w <= pa.x;
+		const stacked = pa.y + a.h <= pb.y || pb.y + b.h <= pa.y;
+		assert.ok(sideBySide || stacked, `${a.name} overlaps ${b.name}`);
+	}
+	const centerY = (n: Box) => spots.get(n)!.y + n.h / 2;
+	assert.equal(centerY(tallParent.children[0]), centerY(tallParent));
+	assert.ok(Math.min(...all.map((n) => spots.get(n)!.y)) >= 16);
 });
