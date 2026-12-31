@@ -859,13 +859,13 @@ test('lays out a fishbone so wide bone boxes and the head never overlap', () => 
 	assert.ok(all.every((n) => spots.get(n)!.x >= 16 && spots.get(n)!.y >= 16));
 });
 
-test('widens a funnel and narrows its lower labels so every label fits inside its band', () => {
+test('keeps a funnel narrow while every label gets a readable width inside its band', () => {
 	const labels = [220, 220, 220, 220, 60];
 	const { width, labelMax } = funnelWidths(labels);
 	labels.forEach((w, i) => {
-		const shown = Math.min(w, labelMax[i]);
-		assert.ok(shown <= funnelBandBottom(width, i, labels.length) + 1e-9, `stage ${i} spills out`);
-		assert.ok(shown >= Math.min(w, 120), `stage ${i} is squeezed below a readable width`);
+		assert.ok(labelMax[i] <= funnelBandBottom(width, i, labels.length) + 1e-9, `stage ${i} spills out`);
+		assert.ok(Math.min(w, labelMax[i]) >= Math.min(w, 120), `stage ${i} is squeezed below a readable width`);
 	});
+	assert.ok(funnelWidths([900, 900, 900]).width < 400, 'a long label widens the funnel');
 	assert.equal(funnelWidths([100, 80]).width, 260);
 });

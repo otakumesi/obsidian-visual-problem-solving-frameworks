@@ -477,18 +477,30 @@ export class Diagram {
 	}
 
 	private measure(els: HTMLElement[]): { w: number; h: number }[] {
+		return this.attached(els, (e) => {
+			const r = e.getBoundingClientRect();
+			return { w: Math.ceil(r.width), h: Math.ceil(r.height) };
+		});
+	}
+
+	private lineCounts(els: HTMLElement[]): number[] {
+		return this.attached(els, (e) => {
+			const st = getComputedStyle(e);
+			const line = parseFloat(st.lineHeight) || parseFloat(st.fontSize) * 1.4;
+			return Math.round((e.getBoundingClientRect().height - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom)) / line);
+		});
+	}
+
+	private attached<T>(els: HTMLElement[], read: (e: HTMLElement) => T): T[] {
 		const visible = this.isVisible();
 		this.measuredHidden = !visible;
 		const m = (visible ? this.el : activeDocument.body).createDiv({ cls: 'op-diagram op-measure' });
 		const c = m.createDiv({ cls: 'op-canvas' });
 		els.forEach((e) => c.appendChild(e));
-		const sizes = els.map((e) => {
-			const r = e.getBoundingClientRect();
-			return { w: Math.ceil(r.width), h: Math.ceil(r.height) };
-		});
+		const values = els.map(read);
 		els.forEach((e) => e.remove());
 		m.remove();
-		return sizes;
+		return values;
 	}
 
 	private treeItems(tool: Tool, cls: (n: OutlineNode) => string | null): Map<OutlineNode, Item> {
@@ -531,25 +543,35 @@ export class Diagram {
 	}
 
 	private buildFunnel(tool: Tool) {
-		const PAD = 16, BAND_PAD = 10, ITEM_GAP = 4, SIDE_GAP = 28, INDENT = 14, RATE_W = 64;
+		const PAD = 16, BAND_PAD = 10, ITEM_GAP = 4, SIDE_GAP = 28, INDENT = 14, RATE_W = 64, CALLOUT_GAP = 24;
 		const byNode = this.treeItems(tool, (n) => (n.depth === 1 ? 'op-funnel-stage' : n.depth >= 2 ? 'op-side-item' : null));
 		const head = byNode.get(tool.root)!;
 		const stages = tool.root.children;
 		const stageItems = stages.map((s) => byNode.get(s)!);
 		const { width: W, labelMax } = funnelWidths(stageItems.map((it) => it.w));
 		const narrowed = stageItems.filter((it, i) => it.w > labelMax[i]);
-		stageItems.forEach((it, i) => {
-			if (narrowed.includes(it)) it.el.style.maxWidth = `${Math.floor(labelMax[i])}px`;
+		const natural = narrowed.map((it) => ({ w: it.w, h: it.h }));
+		narrowed.forEach((it) => {
+			it.el.style.maxWidth = `${Math.floor(labelMax[stageItems.indexOf(it)])}px`;
 		});
 		this.measure(narrowed.map((it) => it.el)).forEach((size, i) => Object.assign(narrowed[i], size));
+		const lines = this.lineCounts(narrowed.map((it) => it.el));
+		const outside = stageItems.map((it) => {
+			const k = narrowed.indexOf(it);
+			if (k < 0 || lines[k] <= 3) return false;
+			it.el.style.maxWidth = '';
+			Object.assign(it, natural[k]);
+			return true;
+		});
 		const Wmin = W * FUNNEL_NARROWEST;
-		const cx = PAD + RATE_W + W / 2;
+		const n = Math.max(stages.length, 1);
+		const widthAt = (i: number) => W - (W - Wmin) * (i / n);
+		const leftRoom = Math.max(RATE_W + W / 2, ...stageItems.map((it, i) => (outside[i] ? widthAt(i) / 2 + CALLOUT_GAP + it.w : 0)));
+		const cx = PAD + leftRoom;
 		head.x = cx - head.w / 2;
 		head.y = PAD;
 		let y = PAD + head.h + 12;
 		const rates = stageRates(stages.map((s) => s.content));
-		const n = Math.max(stages.length, 1);
-		const widthAt = (i: number) => W - (W - Wmin) * (i / n);
 		const sideX = cx + W / 2 + SIDE_GAP;
 		stages.forEach((s, i) => {
 			const it = byNode.get(s)!;
@@ -560,8 +582,14 @@ export class Diagram {
 			this.shape('polygon', {
 				points: `${cx - w1 / 2},${y} ${cx + w1 / 2},${y} ${cx + w2 / 2},${y + h} ${cx - w2 / 2},${y + h}`,
 			}, 'op-funnel-band').style.setProperty('--op-band', String(0.12 + 0.5 * (i / n)));
-			it.x = cx - it.w / 2;
-			it.y = y + h / 2 - it.h / 2;
+			const my = y + h / 2;
+			it.y = my - it.h / 2;
+			if (outside[i]) {
+				it.x = cx - w1 / 2 - CALLOUT_GAP - it.w;
+				this.path(`M ${it.x + it.w + 4} ${my} L ${cx} ${my}`, false).classList.add('op-callout-line');
+			} else {
+				it.x = cx - it.w / 2;
+			}
 
 			let sy = y + h / 2 - subH / 2;
 			for (const d of subs) {
@@ -589,7 +617,7 @@ export class Diagram {
 	}
 
 	private buildPyramid(tool: Tool) {
-		const PAD = 16, BAND_PAD = 10, ITEM_GAP = 4, SIDE_GAP = 24, INDENT = 14, SLOPE = 1.6, FIT = 20, MIN_W = 240;
+		const PAD = 16, BAND_PAD = 10, ITEM_GAP = 4, SIDE_GAP = 24, INDENT = 14, SLOPE = 1.6, FIT = 20, MIN_W = 240, INSIDE_MAX = 140, CALLOUT_GAP = 24;
 		const byNode = this.treeItems(tool, (n) => (n.depth === 1 ? 'op-funnel-stage' : n.depth >= 2 ? 'op-side-item' : null));
 		const head = byNode.get(tool.root)!;
 		const levels = tool.root.children;
@@ -598,7 +626,7 @@ export class Diagram {
 			const it = byNode.get(lv)!;
 			const subs = flatten(lv).filter((d) => d !== lv);
 			const subH = subs.reduce((a, d) => a + byNode.get(d)!.h + ITEM_GAP, 0);
-			return { lv, it, subs, subH, h: Math.max(it.h, subH) + BAND_PAD * 2, top: 0, labelTop: 0 };
+			return { lv, it, subs, subH, h: Math.max(it.h, subH) + BAND_PAD * 2, top: 0, labelTop: 0, outside: false };
 		});
 		let y = apex;
 		for (const b of bands) {
@@ -606,15 +634,21 @@ export class Diagram {
 			b.top = y;
 			b.labelTop = y + (b.h - b.it.h) / 2;
 			if (b.labelTop < need) {
-				b.h = Math.max(b.h, need - y + b.it.h + BAND_PAD);
-				b.labelTop = y + b.h - b.it.h - BAND_PAD;
+				if (b.it.w > INSIDE_MAX) {
+					b.outside = true;
+				} else {
+					b.h = Math.max(b.h, need - y + b.it.h + BAND_PAD);
+					b.labelTop = y + b.h - b.it.h - BAND_PAD;
+				}
 			}
 			y += b.h + 2;
 		}
 		const base = Math.max(MIN_W, (y - apex) * SLOPE);
 		const slope = base / Math.max(y - apex, 1);
-		const cx = PAD + Math.max(base, head.w) / 2;
 		const widthAt = (yy: number) => (yy - apex) * slope;
+		const calloutLeft = (b: (typeof bands)[number]) => -widthAt(b.top + b.h) / 2 - CALLOUT_GAP - b.it.w;
+		const leftRoom = Math.max(Math.max(base, head.w) / 2, ...bands.filter((b) => b.outside).map((b) => -calloutLeft(b)));
+		const cx = PAD + leftRoom;
 		head.x = cx - head.w / 2;
 		head.y = PAD;
 		const n = Math.max(levels.length, 1);
@@ -623,8 +657,15 @@ export class Diagram {
 			this.shape('polygon', {
 				points: `${cx - w1 / 2},${y1} ${cx + w1 / 2},${y1} ${cx + w2 / 2},${y2} ${cx - w2 / 2},${y2}`,
 			}, 'op-funnel-band').style.setProperty('--op-band', String(0.62 - 0.5 * (i / n)));
-			b.it.x = cx - b.it.w / 2;
-			b.it.y = b.labelTop;
+			if (b.outside) {
+				const my = y1 + b.h / 2;
+				b.it.x = cx + calloutLeft(b);
+				b.it.y = my - b.it.h / 2;
+				this.path(`M ${b.it.x + b.it.w + 4} ${my} L ${cx} ${my}`, false).classList.add('op-callout-line');
+			} else {
+				b.it.x = cx - b.it.w / 2;
+				b.it.y = b.labelTop;
+			}
 			let sy = y1 + b.h / 2 - b.subH / 2;
 			const sideX = cx + w2 / 2 + SIDE_GAP;
 			for (const d of b.subs) {
@@ -1023,49 +1064,63 @@ export class Diagram {
 	}
 
 	private buildCircles(tool: Tool) {
-		const PAD = 16, IPAD = 10, ITEM_GAP = 4, INDENT = 12, TITLE_GAP = 6;
+		const PAD = 16, IPAD = 10, ITEM_GAP = 4, INDENT = 12, TITLE_GAP = 6, ITEM_INSIDE_MAX = 120, TITLE_INSIDE_MAX = 160, MIN_BAND = 24, CALLOUT_GAP = 32, GROUP_GAP = 10;
 		const byNode = this.treeItems(tool, (n) => (n.depth === 1 ? 'op-ring-title' : n.depth >= 2 ? 'op-ring-item' : null));
 		const head = byNode.get(tool.root)!;
 		const rings = tool.root.children;
-		const subsOf = (r: OutlineNode) => flatten(r).filter((d) => d !== r);
 		const stackH = (xs: OutlineNode[]) => xs.reduce((a, d) => a + byNode.get(d)!.h + ITEM_GAP, 0) - (xs.length ? ITEM_GAP : 0);
 		const widthOf = (d: OutlineNode) => byNode.get(d)!.w + (d.depth - 2) * INDENT;
+		const tooWide = (item: OutlineNode) => flatten(item).some((d) => widthOf(d) > ITEM_INSIDE_MAX);
 
 		const rel: { it: Item; dx: number; dy: number }[] = [];
+		const callouts: { ring: number; nodes: OutlineNode[] }[] = [];
 		const radii: number[] = [];
 		let r = 0;
+		const center = rings.length ? byNode.get(rings[0])! : null;
+		if (center && center.w > TITLE_INSIDE_MAX) {
+			center.el.style.maxWidth = `${TITLE_INSIDE_MAX}px`;
+			Object.assign(center, this.measure([center.el])[0]);
+		}
 		rings.forEach((ring, k) => {
 			const title = byNode.get(ring)!;
-			const subs = subsOf(ring);
+			const titleOut = k > 0 && title.w > TITLE_INSIDE_MAX;
+			if (titleOut) callouts.push({ ring: k, nodes: [ring] });
+			const inside: OutlineNode[] = [];
+			for (const item of ring.children) {
+				if (tooWide(item)) callouts.push({ ring: k, nodes: flatten(item) });
+				else inside.push(...flatten(item));
+			}
 			if (k === 0) {
-				const h = title.h + (subs.length ? TITLE_GAP + stackH(subs) : 0);
-				const w = Math.max(title.w, ...subs.map(widthOf));
+				const h = title.h + (inside.length ? TITLE_GAP + stackH(inside) : 0);
+				const w = Math.max(title.w, ...inside.map(widthOf));
 				let y = -h / 2;
 				rel.push({ it: title, dx: -title.w / 2, dy: y });
 				y += title.h + TITLE_GAP;
-				for (const d of subs) {
+				for (const d of inside) {
 					const it = byNode.get(d)!;
 					rel.push({ it, dx: -w / 2 + (d.depth - 2) * INDENT, dy: y });
 					y += it.h + ITEM_GAP;
 				}
 				r = Math.hypot(w / 2, h / 2) + IPAD;
 			} else {
-				const half = Math.ceil(subs.length / 2);
-				const sides = [subs.slice(0, half), subs.slice(half)];
-				let outer = r + IPAD + title.h + IPAD;
-				sides.forEach((side, si) => {
-					let y = -stackH(side) / 2;
-					for (const d of side) {
-						const it = byNode.get(d)!;
-						const ind = (d.depth - 2) * INDENT;
-						const x0 = r + IPAD + ind, x1 = x0 + it.w;
-						rel.push({ it, dx: si === 0 ? -x1 : x0, dy: y });
-
-						outer = Math.max(outer, Math.hypot(x1, Math.max(Math.abs(y), Math.abs(y + it.h))) + IPAD);
-						y += it.h + ITEM_GAP;
+				const stackW = Math.max(0, ...inside.map(widthOf));
+				const stack = stackH(inside);
+				let outer = r + IPAD + Math.max(titleOut ? MIN_BAND : title.h + IPAD, inside.length ? stack + IPAD : 0);
+				if (inside.length) outer = Math.max(outer, Math.hypot(stackW / 2, r + IPAD + stack) + IPAD);
+				let y = r + IPAD;
+				for (const d of inside) {
+					const it = byNode.get(d)!;
+					rel.push({ it, dx: -stackW / 2 + (d.depth - 2) * INDENT, dy: y });
+					y += it.h + ITEM_GAP;
+				}
+				if (!titleOut) {
+					for (let i = 0; i < 20; i++) {
+						const need = Math.hypot(title.w / 2, (r + outer) / 2 + title.h / 2) + IPAD;
+						if (need <= outer) break;
+						outer = need;
 					}
-				});
-				rel.push({ it: title, dx: -title.w / 2, dy: -(r + outer) / 2 - title.h / 2 });
+					rel.push({ it: title, dx: -title.w / 2, dy: -(r + outer) / 2 - title.h / 2 });
+				}
 				r = outer;
 			}
 			radii.push(r);
@@ -1083,6 +1138,26 @@ export class Diagram {
 		for (const p of rel) {
 			p.it.x = cx + p.dx;
 			p.it.y = cy + p.dy;
+		}
+
+		const colX = cx + R + CALLOUT_GAP;
+		const groupH = (g: (typeof callouts)[number]) => stackH(g.nodes);
+		const total = callouts.reduce((a, g) => a + groupH(g), 0) + GROUP_GAP * Math.max(callouts.length - 1, 0);
+		let gy = Math.max(head.y + head.h + 12, cy - total / 2);
+		for (const g of callouts) {
+			let y = gy;
+			for (const d of g.nodes) {
+				const it = byNode.get(d)!;
+				it.x = colX + Math.max(d.depth - 2, 0) * INDENT;
+				it.y = y;
+				y += it.h + ITEM_GAP;
+			}
+			const first = byNode.get(g.nodes[0])!;
+			const ly = first.y + first.h / 2;
+			const mid = g.ring === 0 ? radii[0] * 0.75 : (radii[g.ring - 1] + radii[g.ring]) / 2;
+			const angle = Math.atan2(ly - cy, colX - cx);
+			this.path(`M ${colX - 4} ${ly} L ${cx + mid * Math.cos(angle)} ${cy + mid * Math.sin(angle)}`, false).classList.add('op-callout-line');
+			gy += groupH(g) + GROUP_GAP;
 		}
 		const { maxX, maxY } = this.placeAll(PAD);
 		this.setSize(Math.max(maxX, cx + R + PAD), Math.max(maxY, cy + R + PAD));
@@ -1393,7 +1468,7 @@ export class Diagram {
 		};
 		const rootEl = add(tool.root, displayText(tool.root.content));
 		const xEl = m.axisX ? add(m.axisX, axisText(m.axisX.content), 'op-axis', 'is-x') : null;
-		const yEl = m.axisY ? add(m.axisY, axisText(m.axisY.content), 'op-axis', 'is-y') : null;
+		const yEl = m.axisY ? add(m.axisY, axisText(m.axisY.content).replace(/\s*(?:→|->)\s*/, '\n↓\n'), 'op-axis', 'is-y') : null;
 		const quads = m.quadrants.map((q, i) => q && {
 			node: q,
 
@@ -1671,7 +1746,7 @@ export class Diagram {
 
 	private buildVenn(tool: Tool) {
 		const m = vennModel(tool);
-		const PAD = 16, IGAP = 6, MARGIN = 8, LGAP = 8;
+		const PAD = 16, IGAP = 6, MARGIN = 8, LGAP = 8, R_MAX = 180, CALLOUT_GAP = 32, GROUP_GAP = 10;
 		const entries: { node: OutlineNode; el: HTMLElement }[] = [];
 		const add = (node: OutlineNode, text: string, ...cls: string[]) => {
 			const el = this.makeNodeEl(text, node === tool.root);
@@ -1694,39 +1769,63 @@ export class Diagram {
 		const n = Math.max(1, m.sets.length);
 
 		const STEPS = [0, 1, -1, 2, -2, 3, -3, 4, -4].map((k) => k * 0.06);
-		const place = (r: number, out?: Map<HTMLElement, Point>) => {
+		const fitAt = (st: (typeof stacks)[number], els: HTMLElement[], r: number, out?: Map<HTMLElement, Point>) => {
+			if (!els.length) return true;
 			const cs = vennCenters(n, r);
-			return stacks.every((st) => {
-				if (!st.els.length) return true;
-				const a = regionAnchor(st.region.sets, cs, r);
-				const h = st.els.reduce((acc, el) => acc + sz(el).h, 0) + IGAP * (st.els.length - 1);
-				const at = (cx: number, cy: number, set?: Map<HTMLElement, Point>) => {
-					let y = cy - h / 2;
-					return st.els.every((el) => {
-						const q = sz(el);
-						const rect = { x: cx - q.w / 2, y, w: q.w, h: q.h };
-						set?.set(el, { x: rect.x, y: rect.y });
-						y += q.h + IGAP;
-						return !!set || rectFits(rect, st.region.sets, cs, r, MARGIN);
-					});
-				};
-				for (const dy of STEPS) {
-					for (const dx of STEPS) {
-						if (at(a.x + dx * r, a.y + dy * r)) {
-							if (out) at(a.x + dx * r, a.y + dy * r, out);
-							return true;
-						}
+			const a = regionAnchor(st.region.sets, cs, r);
+			const h = els.reduce((acc, el) => acc + sz(el).h, 0) + IGAP * (els.length - 1);
+			const at = (cx: number, cy: number, set?: Map<HTMLElement, Point>) => {
+				let y = cy - h / 2;
+				return els.every((el) => {
+					const q = sz(el);
+					const rect = { x: cx - q.w / 2, y, w: q.w, h: q.h };
+					set?.set(el, { x: rect.x, y: rect.y });
+					y += q.h + IGAP;
+					return !!set || rectFits(rect, st.region.sets, cs, r, MARGIN);
+				});
+			};
+			for (const dy of STEPS) {
+				for (const dx of STEPS) {
+					if (at(a.x + dx * r, a.y + dy * r)) {
+						if (out) at(a.x + dx * r, a.y + dy * r, out);
+						return true;
 					}
 				}
-				if (out) at(a.x, a.y, out);
-				return false;
-			});
+			}
+			return false;
 		};
 		let R = 80;
-		for (let i = 0; i < 60 && !place(R); i++) R *= 1.08;
+		while (R < R_MAX && !stacks.every((st) => fitAt(st, st.els, R))) R = Math.min(R_MAX, R * 1.08);
 		const cs = vennCenters(n, R);
 		const local = new Map<HTMLElement, Point>();
-		place(R, local);
+		const callouts: { anchor: Point; name: HTMLElement | null; els: HTMLElement[] }[] = [];
+		for (const st of stacks) {
+			if (fitAt(st, st.els, R, local)) continue;
+			const names = st.els.filter((el) => el.hasClass('op-venn-overlap'));
+			const kept = names.length && fitAt(st, names, R, local) ? names : [];
+			callouts.push({ anchor: regionAnchor(st.region.sets, cs, R), name: kept[kept.length - 1] ?? null, els: st.els.filter((el) => !kept.includes(el)) });
+		}
+		const circleLeft = Math.min(...cs.map((c) => c.x - R)), circleRight = Math.max(...cs.map((c) => c.x + R));
+		const middle = (circleLeft + circleRight) / 2;
+		const leaders: { from: Point; to: Point }[] = [];
+		[callouts.filter((g) => g.anchor.x < middle), callouts.filter((g) => g.anchor.x >= middle)].forEach((side, si) => {
+			let bottom = -Infinity;
+			for (const g of [...side].sort((a, b) => a.anchor.y - b.anchor.y)) {
+				const h = g.els.reduce((acc, el) => acc + sz(el).h, 0) + IGAP * (g.els.length - 1);
+				const w = Math.max(...g.els.map((el) => sz(el).w));
+				const x = si === 0 ? circleLeft - CALLOUT_GAP - w : circleRight + CALLOUT_GAP;
+				const top = Math.max(g.anchor.y - h / 2, bottom + GROUP_GAP);
+				let y = top;
+				for (const el of g.els) {
+					local.set(el, { x: si === 0 ? x + w - sz(el).w : x, y });
+					y += sz(el).h + IGAP;
+				}
+				bottom = y - IGAP;
+				const name = g.name && local.get(g.name);
+				const to = name && g.name ? { x: si === 0 ? name.x - 4 : name.x + sz(g.name).w + 4, y: name.y + sz(g.name).h / 2 } : g.anchor;
+				leaders.push({ from: { x: si === 0 ? x + w + 4 : x - 4, y: top + sz(g.els[0]).h / 2 }, to });
+			}
+		});
 		labels.forEach((el, i) => {
 			const c = cs[i], q = sz(el);
 			let x = c.x - q.w / 2;
@@ -1761,6 +1860,9 @@ export class Diagram {
 			return c;
 		});
 		this.venn = { m, centers, r: R, circles };
+		for (const { from, to } of leaders) {
+			this.path(`M ${from.x + ox} ${from.y + oy} L ${to.x + ox} ${to.y + oy}`, false).classList.add('op-callout-line');
+		}
 
 		let maxX = m.sets.length ? Math.max(...centers.map((c) => c.x + R)) : 0;
 		let maxY = m.sets.length ? Math.max(...centers.map((c) => c.y + R)) : 0;
