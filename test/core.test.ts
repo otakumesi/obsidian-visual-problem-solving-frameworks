@@ -19,6 +19,8 @@ import { fitScale } from '../src/core/zoom.ts';
 import { positioningModel, parsePosition, formatPosition, axisLabel, autoRange, fraction, valueAt } from '../src/core/positioning.ts';
 import { snippetBody, indentSnippet, snippetKind, toolSnippet, snippetFileName } from '../src/core/snippet.ts';
 import { layoutTree } from '../src/core/tree.ts';
+import { layoutFishbone } from '../src/core/fishbone.ts';
+import { funnelWidths, funnelBandBottom } from '../src/core/funnel.ts';
 
 setHiddenPrefixes(['💬']);
 
@@ -833,4 +835,37 @@ test('lays out a tree so no box overlaps another, even when a parent is taller t
 	const centerY = (n: Box) => spots.get(n)!.y + n.h / 2;
 	assert.equal(centerY(tallParent.children[0]), centerY(tallParent));
 	assert.ok(Math.min(...all.map((n) => spots.get(n)!.y)) >= 16);
+});
+
+test('lays out a fishbone so wide bone boxes and the head never overlap', () => {
+	type Box = { name: string; w: number; h: number; children: Box[] };
+	const box = (name: string, w: number, h: number, children: Box[] = []): Box => ({ name, w, h, children });
+	const head = box('head', 220, 44, [
+		box('wide top', 220, 44, [box('two-line cause', 220, 44)]),
+		box('wide bottom', 220, 44),
+		box('short top', 50, 24),
+		box('wide bottom 2', 220, 44),
+	]);
+	const { spots } = layoutFishbone(head, (n) => n);
+	const all: Box[] = [];
+	const walk = (n: Box) => { all.push(n); n.children.forEach(walk); };
+	walk(head);
+	for (const a of all) for (const b of all) {
+		if (a === b) continue;
+		const pa = spots.get(a)!, pb = spots.get(b)!;
+		const apart = pa.x + a.w <= pb.x || pb.x + b.w <= pa.x || pa.y + a.h <= pb.y || pb.y + b.h <= pa.y;
+		assert.ok(apart, `${a.name} overlaps ${b.name}`);
+	}
+	assert.ok(all.every((n) => spots.get(n)!.x >= 16 && spots.get(n)!.y >= 16));
+});
+
+test('widens a funnel and narrows its lower labels so every label fits inside its band', () => {
+	const labels = [220, 220, 220, 220, 60];
+	const { width, labelMax } = funnelWidths(labels);
+	labels.forEach((w, i) => {
+		const shown = Math.min(w, labelMax[i]);
+		assert.ok(shown <= funnelBandBottom(width, i, labels.length) + 1e-9, `stage ${i} spills out`);
+		assert.ok(shown >= Math.min(w, 120), `stage ${i} is squeezed below a readable width`);
+	});
+	assert.equal(funnelWidths([100, 80]).width, 260);
 });

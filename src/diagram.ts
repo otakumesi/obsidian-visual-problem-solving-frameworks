@@ -24,6 +24,8 @@ import { blockOf, blockSuffix, canvasModel, formatBlock, parseBlock, withSlot, t
 import { buildProblems } from './core/problems.ts';
 import { toolSnippet } from './core/snippet.ts';
 import { layoutTree } from './core/tree.ts';
+import { layoutFishbone } from './core/fishbone.ts';
+import { FUNNEL_NARROWEST, funnelWidths } from './core/funnel.ts';
 
 let saveSnippetHandler: ((lines: string[], name: string) => void) | null = null;
 export function setSaveSnippetHandler(f: (lines: string[], name: string) => void) {
@@ -533,8 +535,14 @@ export class Diagram {
 		const byNode = this.treeItems(tool, (n) => (n.depth === 1 ? 'op-funnel-stage' : n.depth >= 2 ? 'op-side-item' : null));
 		const head = byNode.get(tool.root)!;
 		const stages = tool.root.children;
-		const W = Math.max(260, ...stages.map((s) => byNode.get(s)!.w + 80));
-		const Wmin = W * 0.38;
+		const stageItems = stages.map((s) => byNode.get(s)!);
+		const { width: W, labelMax } = funnelWidths(stageItems.map((it) => it.w));
+		const narrowed = stageItems.filter((it, i) => it.w > labelMax[i]);
+		stageItems.forEach((it, i) => {
+			if (narrowed.includes(it)) it.el.style.maxWidth = `${Math.floor(labelMax[i])}px`;
+		});
+		this.measure(narrowed.map((it) => it.el)).forEach((size, i) => Object.assign(narrowed[i], size));
+		const Wmin = W * FUNNEL_NARROWEST;
 		const cx = PAD + RATE_W + W / 2;
 		head.x = cx - head.w / 2;
 		head.y = PAD;
@@ -1143,7 +1151,7 @@ export class Diagram {
 	}
 
 	private buildFishbone(tool: Tool) {
-		const PAD = 16, SLOPE = 0.45, ITEM_GAP = 4, BOX_GAP = 8, SPINE_GAP = 12, COL_GAP = 28, INDENT = 16, TICK = 8;
+		const PAD = 16;
 		const nodes = flatten(tool.root);
 		const els = nodes.map((n) => {
 			const el = this.makeNodeEl(displayText(n.content), n === tool.root);
@@ -1161,71 +1169,12 @@ export class Diagram {
 			byNode.set(n, it);
 			this.items.set(it.key, it);
 		});
-		const head = byNode.get(tool.root)!;
-		const bones = tool.root.children;
-
-		const descendants = (n: OutlineNode) => flatten(n).filter((d) => d !== n);
-		const heightOf = (b: OutlineNode) => {
-			const box = byNode.get(b)!;
-			return box.h + BOX_GAP + descendants(b).reduce((a, d) => a + byNode.get(d)!.h + ITEM_GAP, 0) + SPINE_GAP;
-		};
-		const topH = Math.max(head.h / 2, ...bones.filter((_, i) => i % 2 === 0).map(heightOf));
-		const spineY = PAD + topH;
-
-		const layBone = (b: OutlineNode, top: boolean): { minX: number; place: (sx: number) => void } => {
-			const box = byNode.get(b)!;
-			const H = heightOf(b);
-			const xAt = (y: number) => -Math.abs(spineY - y) * SLOPE;
-			const rel: { it: Item; x: number; y: number; depth: number; parent: Item | null }[] = [];
-			const boxCy = top ? spineY - H + box.h / 2 : spineY + H - box.h / 2;
-			rel.push({ it: box, x: xAt(boxCy) - box.w / 2, y: boxCy - box.h / 2, depth: 1, parent: null });
-			let y = top ? spineY - H + box.h + BOX_GAP : spineY + SPINE_GAP;
-			const rightOf = new Map<OutlineNode, number>();
-			for (const d of descendants(b)) {
-				const it = byNode.get(d)!;
-				let right = xAt(y + it.h / 2) - TICK;
-
-				if (d.depth > 2) right = Math.min(right, rightOf.get(d.parent!)! - INDENT);
-				rightOf.set(d, right);
-				rel.push({ it, x: right - it.w, y, depth: d.depth, parent: d.depth > 2 ? byNode.get(d.parent!)! : null });
-				y += it.h + ITEM_GAP;
-			}
-			const minX = Math.min(...rel.map((r) => r.x));
-			return {
-				minX,
-				place: (sx: number) => {
-					for (const r of rel) {
-						r.it.x = sx + r.x;
-						r.it.y = r.y;
-					}
-
-					this.path(`M ${sx + xAt(boxCy)} ${top ? box.y + box.h : box.y} L ${sx} ${spineY}`, false).classList.add('op-fish-line');
-					for (const r of rel.slice(1)) {
-						const cy = r.y + r.it.h / 2;
-						if (!r.parent) {
-							this.path(`M ${r.it.x + r.it.w} ${cy} L ${sx + xAt(cy)} ${cy}`, false);
-						} else {
-							const px = r.parent.x + r.parent.w - INDENT / 2;
-							this.path(`M ${px} ${r.parent.y + r.parent.h} L ${px} ${cy} L ${r.it.x + r.it.w} ${cy}`, false);
-						}
-					}
-				},
-			};
-		};
-
-		let x = PAD;
-		let lastSx = PAD;
-		for (let i = 0; i < bones.length; i += 2) {
-			const pair = [layBone(bones[i], true), ...(bones[i + 1] ? [layBone(bones[i + 1], false)] : [])];
-			const sx = x - Math.min(...pair.map((p) => p.minX));
-			pair.forEach((p) => p.place(sx));
-			lastSx = sx;
-			x = sx + COL_GAP;
+		const lay = layoutFishbone(tool.root, (n) => byNode.get(n)!);
+		for (const [n, spot] of lay.spots) Object.assign(byNode.get(n)!, spot);
+		for (const p of lay.paths) {
+			const el = this.path('M ' + p.points.map(([x, y]) => `${x} ${y}`).join(' L '), false);
+			if (p.cls) el.classList.add(p.cls);
 		}
-
-		head.x = (bones.length ? lastSx : PAD) + COL_GAP;
-		head.y = spineY - head.h / 2;
-		this.path(`M ${PAD} ${spineY} L ${head.x} ${spineY}`, false).classList.add('op-fish-spine');
 
 		let maxX = 0, maxY = 0;
 		for (const it of this.items.values()) {
@@ -1522,7 +1471,7 @@ export class Diagram {
 
 	private buildPositioning(tool: Tool) {
 		const m = positioningModel(tool);
-		const PAD = 16, AXGAP = 8, CPAD = 8, LGAP = 6, TICKW = 30, TICKH = 16, MINW = 320, MINH = 240;
+		const PAD = 16, AXGAP = 8, CPAD = 8, LGAP = 6, TICKW = 30, TICKH = 16, MINW = 320, MINH = 240, AXIS_WEIGHT = 50;
 		const entries: { node: OutlineNode; el: HTMLElement }[] = [];
 		const add = (node: OutlineNode, text: string, ...cls: string[]) => {
 			const el = this.makeNodeEl(text, node === tool.root);
@@ -1588,6 +1537,7 @@ export class Diagram {
 		centers.forEach((c) => rects.push({ x: c.x - c.r, y: c.y - c.r, w: 2 * c.r, h: 2 * c.r }));
 		const overlap = (a: { x: number; y: number; w: number; h: number }, b: typeof a) =>
 			Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+		const yAxisRect = yEl ? { ...pos.get(yEl)!, ...sz(yEl) } : null;
 		const dots = new Map<string, SVGCircleElement>();
 		m.points.forEach((p, i) => {
 			const c = centers[i], el = labels[i], { w, h } = sz(el);
@@ -1600,7 +1550,8 @@ export class Diagram {
 			const cost = (o: { x: number; y: number }) => {
 				const r = { ...o, w, h };
 				const hit = rects.reduce((a, b) => a + overlap(r, b), 0) - overlap(r, { x: c.x - c.r, y: c.y - c.r, w: 2 * c.r, h: 2 * c.r });
-				return hit + (o.x < PAD ? 1e6 : 0) + (o.y < top - h / 2 ? 1e6 : 0);
+				const onAxis = yAxisRect ? overlap(r, yAxisRect) : 0;
+				return hit + AXIS_WEIGHT * onAxis + (o.x < PAD ? 1e6 : 0) + (o.y < top - h / 2 ? 1e6 : 0);
 			};
 			const best = options.reduce((a, b) => (cost(b) < cost(a) ? b : a));
 			pos.set(el, best);
@@ -1610,6 +1561,14 @@ export class Diagram {
 			dot.dataset.key = String(p.node.line);
 			dots.set(String(p.node.line), dot);
 		});
+		if (xEl) {
+			const xp = pos.get(xEl)!, xs = sz(xEl);
+			for (const el of [...labels].sort((a, b) => pos.get(a)!.y - pos.get(b)!.y)) {
+				const lp = pos.get(el)!, ls = sz(el);
+				const sideBySide = lp.x + ls.w <= xp.x || xp.x + xs.w <= lp.x;
+				if (!sideBySide && lp.y + ls.h > xp.y - AXGAP / 2) xp.y = Math.max(xp.y, lp.y + ls.h + AXGAP / 2);
+			}
+		}
 		this.plot = { m, left, top, w: W, h: H, dots };
 
 		let maxX = left + W, maxY = top + H + TICKH;
