@@ -350,9 +350,8 @@ export class Diagram {
 
 	private applyScale() {
 		this.zoomBtn?.setText(`${Math.round(this.scale * 100)}% ▾`);
-		this.canvas.style.transform = `scale(${this.scale})`;
-		this.sizer.style.width = `${this.size.w * this.scale}px`;
-		this.sizer.style.height = `${this.size.h * this.scale}px`;
+		this.canvas.setCssStyles({ transform: `scale(${this.scale})` });
+		this.sizer.setCssStyles({ width: `${this.size.w * this.scale}px`, height: `${this.size.h * this.scale}px` });
 		this.updateActions();
 	}
 
@@ -552,14 +551,14 @@ export class Diagram {
 		const narrowed = stageItems.filter((it, i) => it.w > labelMax[i]);
 		const natural = narrowed.map((it) => ({ w: it.w, h: it.h }));
 		narrowed.forEach((it) => {
-			it.el.style.maxWidth = `${Math.floor(labelMax[stageItems.indexOf(it)])}px`;
+			it.el.setCssStyles({ maxWidth: `${Math.floor(labelMax[stageItems.indexOf(it)])}px` });
 		});
 		this.measure(narrowed.map((it) => it.el)).forEach((size, i) => Object.assign(narrowed[i], size));
 		const lines = this.lineCounts(narrowed.map((it) => it.el));
 		const outside = stageItems.map((it) => {
 			const k = narrowed.indexOf(it);
 			if (k < 0 || lines[k] <= 3) return false;
-			it.el.style.maxWidth = '';
+			it.el.setCssStyles({ maxWidth: '' });
 			Object.assign(it, natural[k]);
 			return true;
 		});
@@ -581,7 +580,7 @@ export class Diagram {
 			const w1 = widthAt(i), w2 = widthAt(i + 1);
 			this.shape('polygon', {
 				points: `${cx - w1 / 2},${y} ${cx + w1 / 2},${y} ${cx + w2 / 2},${y + h} ${cx - w2 / 2},${y + h}`,
-			}, 'op-funnel-band').style.setProperty('--op-band', String(0.12 + 0.5 * (i / n)));
+			}, 'op-funnel-band').setCssProps({ '--op-band': String(0.12 + 0.5 * (i / n)) });
 			const my = y + h / 2;
 			it.y = my - it.h / 2;
 			if (outside[i]) {
@@ -606,8 +605,7 @@ export class Diagram {
 			if (r != null) {
 				const el = createDiv({ cls: 'op-funnel-rate' });
 				el.setText(`↓ ${r >= 0.1 ? Math.round(r * 100) : (r * 100).toFixed(1)}%`);
-				el.style.left = `${cx - w1 / 2 - 8}px`;
-				el.style.top = `${y}px`;
+				el.setCssStyles({ left: `${cx - w1 / 2 - 8}px`, top: `${y}px` });
 				this.canvas.appendChild(el);
 			}
 			y += h + 2;
@@ -656,7 +654,7 @@ export class Diagram {
 			const y1 = b.top, y2 = b.top + b.h, w1 = widthAt(y1), w2 = widthAt(y2);
 			this.shape('polygon', {
 				points: `${cx - w1 / 2},${y1} ${cx + w1 / 2},${y1} ${cx + w2 / 2},${y2} ${cx - w2 / 2},${y2}`,
-			}, 'op-funnel-band').style.setProperty('--op-band', String(0.62 - 0.5 * (i / n)));
+			}, 'op-funnel-band').setCssProps({ '--op-band': String(0.62 - 0.5 * (i / n)) });
 			if (b.outside) {
 				const my = y1 + b.h / 2;
 				b.it.x = cx + calloutLeft(b);
@@ -778,10 +776,12 @@ export class Diagram {
 					h.dataset.block = String(bl.b.node.line);
 					const vertical = side !== 'bottom';
 					const grip = 'var(--op-grip) / 2';
-					h.style.left = side === 'bottom' ? `${r.x + 12}px` : `calc(${side === 'right' ? r.x + r.w : r.x}px - ${grip})`;
-					h.style.top = side === 'bottom' ? `calc(${r.y + r.h}px - ${grip})` : `${r.y + 12}px`;
-					h.style.width = vertical ? 'var(--op-grip)' : `${Math.max(8, r.w - 24)}px`;
-					h.style.height = vertical ? `${Math.max(8, r.h - 24)}px` : 'var(--op-grip)';
+					h.setCssStyles({
+						left: side === 'bottom' ? `${r.x + 12}px` : `calc(${side === 'right' ? r.x + r.w : r.x}px - ${grip})`,
+						top: side === 'bottom' ? `calc(${r.y + r.h}px - ${grip})` : `${r.y + 12}px`,
+						width: vertical ? 'var(--op-grip)' : `${Math.max(8, r.w - 24)}px`,
+						height: vertical ? `${Math.max(8, r.h - 24)}px` : 'var(--op-grip)',
+					});
 					h.addEventListener('pointerdown', (e) => this.resizeBlock(e, bl.b.node, side));
 				}
 				const ARROW: Record<Side, [string, string]> = { left: ['', '→'], right: ['', '←'], top: ['', '↓'], bottom: ['', '↑'] };
@@ -795,15 +795,16 @@ export class Diagram {
 						const across = side === 'left' || side === 'right';
 						if (by > 0) {
 							const edge = side === 'left' ? r.x : side === 'right' ? r.x + r.w : side === 'top' ? r.y : r.y + r.h;
-							g.style.left = across ? `${edge - 12}px` : `${r.x + 12}px`;
-							g.style.top = across ? `${r.y + 12}px` : `${edge - 12}px`;
-							g.style.width = across ? '24px' : `${Math.max(24, r.w - 24)}px`;
-							g.style.height = across ? `${Math.max(24, r.h - 24)}px` : '24px';
+							g.setCssStyles({
+								left: across ? `${edge - 12}px` : `${r.x + 12}px`,
+								top: across ? `${r.y + 12}px` : `${edge - 12}px`,
+								width: across ? '24px' : `${Math.max(24, r.w - 24)}px`,
+								height: across ? `${Math.max(24, r.h - 24)}px` : '24px',
+							});
 						} else {
 							const cx = side === 'left' ? r.x + 22 : side === 'right' ? r.x + r.w - 22 : r.x + r.w / 2;
 							const cy = side === 'top' ? r.y + 22 : side === 'bottom' ? r.y + r.h - 22 : r.y + r.h / 2;
-							g.style.left = `${cx - 12}px`;
-							g.style.top = `${cy - 12}px`;
+							g.setCssStyles({ left: `${cx - 12}px`, top: `${cy - 12}px` });
 						}
 						g.addEventListener('pointerdown', (e) => e.stopPropagation());
 						g.addEventListener('click', (e) => {
@@ -819,10 +820,7 @@ export class Diagram {
 			const newCol = hole.col === cols;
 			const h = this.canvas.createDiv({ cls: `op-canvas-hole${hole.row === rows ? ' is-new-row' : ''}${newCol ? ' is-new-col' : ''}`, text: '+',
 				attr: { 'aria-label': newCol ? t().addColumn : t().addBlock, role: 'button' } });
-			h.style.left = `${r.x}px`;
-			h.style.top = `${r.y}px`;
-			h.style.width = `${newCol ? HOLE_H : r.w}px`;
-			h.style.height = `${r.h}px`;
+			h.setCssStyles({ left: `${r.x}px`, top: `${r.y}px`, width: `${newCol ? HOLE_H : r.w}px`, height: `${r.h}px` });
 			h.addEventListener('pointerdown', (e) => e.stopPropagation());
 			h.addEventListener('click', (e) => {
 				e.stopPropagation();
@@ -1045,7 +1043,7 @@ export class Diagram {
 			const notch = i === 0 ? `${x},${top + H}` : `${x},${top + H} ${x + tip},${top + H / 2}`;
 			this.shape('polygon', {
 				points: `${x},${top} ${x + w},${top} ${x + w + tip},${top + H / 2} ${x + w},${top + H} ${notch}`,
-			}, 'op-chevron').style.setProperty('--op-band', String(0.15 + 0.45 * (i / n)));
+			}, 'op-chevron').setCssProps({ '--op-band': String(0.15 + 0.45 * (i / n)) });
 			const bodyLeft = i === 0 ? x : x + tip;
 			it.x = bodyLeft + (x + w - bodyLeft - it.w) / 2;
 			it.y = top + (H - it.h) / 2;
@@ -1078,7 +1076,7 @@ export class Diagram {
 		let r = 0;
 		const center = rings.length ? byNode.get(rings[0])! : null;
 		if (center && center.w > TITLE_INSIDE_MAX) {
-			center.el.style.maxWidth = `${TITLE_INSIDE_MAX}px`;
+			center.el.setCssStyles({ maxWidth: `${TITLE_INSIDE_MAX}px` });
 			Object.assign(center, this.measure([center.el])[0]);
 		}
 		rings.forEach((ring, k) => {
@@ -1133,7 +1131,7 @@ export class Diagram {
 
 		[...radii].reverse().forEach((rad, i) => {
 			const k = radii.length - 1 - i;
-			this.shape('circle', { cx, cy, r: rad }, 'op-ring').style.setProperty('--op-band', String(0.08 + 0.4 * ((radii.length - 1 - k) / Math.max(radii.length, 1))));
+			this.shape('circle', { cx, cy, r: rad }, 'op-ring').setCssProps({ '--op-band': String(0.08 + 0.4 * ((radii.length - 1 - k) / Math.max(radii.length, 1))) });
 		});
 		for (const p of rel) {
 			p.it.x = cx + p.dx;
@@ -1373,8 +1371,7 @@ export class Diagram {
 			const mid = pts[Math.floor(pts.length / 2)];
 			const lx = ed.x ?? mid.x, ly = ed.y ?? mid.y;
 			const el = edgeEls[i];
-			el.style.left = `${lx}px`;
-			el.style.top = `${ly}px`;
+			el.setCssStyles({ left: `${lx}px`, top: `${ly}px` });
 			el.dataset.line = String(e.line);
 			this.canvas.appendChild(el);
 			if (e.external) {
@@ -1440,8 +1437,7 @@ export class Diagram {
 			const names = loop.nodes.map((k) => g.nodes.find((nd) => nd.key === k)?.label ?? k);
 			el.setAttribute('aria-label', `${w.loopKind[loop.polarity ?? 'none']}：${[...names, names[0]].join(' → ')}`);
 			el.title = el.getAttribute('aria-label')!;
-			el.style.left = `${x}px`;
-			el.style.top = `${y}px`;
+			el.setCssStyles({ left: `${x}px`, top: `${y}px` });
 			this.canvas.appendChild(el);
 			const targets = [...loop.edges.map((k) => pathEls[k]), ...its.map((it) => it.el)];
 			const set = (cls: string, on: boolean) => targets.forEach((t2) => t2?.classList.toggle(cls, on));
@@ -1503,10 +1499,7 @@ export class Diagram {
 			const x = gridLeft + (i % 2) * (qW + GAP);
 			const y = gridTop + (i < 2 ? 0 : rowH[0] + GAP);
 			const box = this.canvas.createDiv({ cls: 'op-quad' + (q ? '' : ' is-missing') });
-			box.style.left = `${x}px`;
-			box.style.top = `${y}px`;
-			box.style.width = `${qW}px`;
-			box.style.height = `${rowH[i < 2 ? 0 : 1]}px`;
+			box.setCssStyles({ left: `${x}px`, top: `${y}px`, width: `${qW}px`, height: `${rowH[i < 2 ? 0 : 1]}px` });
 			if (!q) {
 				box.setText(t().missingQuadrant);
 				return;
@@ -1704,8 +1697,7 @@ export class Diagram {
 		const moveTo = (x: number, y: number) => {
 			dot?.setAttribute('cx', String(x));
 			dot?.setAttribute('cy', String(y));
-			it.el.style.left = `${it.x + x - cx0}px`;
-			it.el.style.top = `${it.y + y - cy0}px`;
+			it.el.setCssStyles({ left: `${it.x + x - cx0}px`, top: `${it.y + y - cy0}px` });
 		};
 		const onMove = (ev: PointerEvent) => {
 			if (e.pointerType !== 'mouse') return;
@@ -1936,8 +1928,7 @@ export class Diagram {
 
 	private setSize(w: number, h: number) {
 		this.size = { w, h };
-		this.canvas.style.width = `${w}px`;
-		this.canvas.style.height = `${h}px`;
+		this.canvas.setCssStyles({ width: `${w}px`, height: `${h}px` });
 		this.svg.setAttribute('width', String(w));
 		this.svg.setAttribute('height', String(h));
 		if (this.family === 'graph' || this.tool?.kind === 'cycle') {
@@ -1992,11 +1983,10 @@ export class Diagram {
 	}
 
 	private placeEl(it: Item) {
-		it.el.style.left = `${it.x}px`;
-		it.el.style.top = `${it.y}px`;
+		it.el.setCssStyles({ left: `${it.x}px`, top: `${it.y}px` });
 
-		it.el.style.setProperty('--op-w', `${it.w}px`);
-		it.el.style.setProperty('--op-h', `${it.h}px`);
+		it.el.setCssProps({ '--op-w': `${it.w}px` });
+		it.el.setCssProps({ '--op-h': `${it.h}px` });
 		it.el.dataset.key = it.key;
 		this.canvas.appendChild(it.el);
 		if (it.external) {
@@ -2154,10 +2144,7 @@ export class Diagram {
 			}
 			const p = this.toCanvas(ev.clientX, ev.clientY);
 			const x = Math.min(start.x, p.x), y = Math.min(start.y, p.y), w = Math.abs(p.x - start.x), h = Math.abs(p.y - start.y);
-			rect.style.left = `${x}px`;
-			rect.style.top = `${y}px`;
-			rect.style.width = `${w}px`;
-			rect.style.height = `${h}px`;
+			rect.setCssStyles({ left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
 			hit = new Set(base);
 			for (const it of this.items.values()) {
 				if (this.bandable(it) && it.x < x + w && it.x + it.w > x && it.y < y + h && it.y + it.h > y) hit.add(it.key);
@@ -2210,7 +2197,7 @@ export class Diagram {
 	private updateActions() {
 		const bar = this.actionsEl;
 		bar.empty();
-		this.sizer.style.height = `${this.size.h * this.scale}px`;
+		this.sizer.setCssStyles({ height: `${this.size.h * this.scale}px` });
 		const sel = this.selected;
 		const multi = [...this.multi].map((k) => this.items.get(k)).filter((x): x is Item => !!x);
 		if (!this.actionsOpen || this.editing || (!sel && !multi.length) || !this.tool) {
@@ -2293,12 +2280,11 @@ export class Diagram {
 		const above = anchor.y * s - bh - gap;
 		const isAbove = below + bh > sh && above >= 0;
 		const top = isAbove ? above : below;
-		bar.style.left = `${left}px`;
-		bar.style.top = `${top}px`;
+		bar.setCssStyles({ left: `${left}px`, top: `${top}px` });
 		bar.toggleClass('mod-top', isAbove);
 		const cx = (anchor.x + anchor.w / 2) * s - left;
-		arrow.style.left = `${Math.max(12, Math.min(bw - 12, cx))}px`;
-		if (top + bh + gap > sh) this.sizer.style.height = `${top + bh + gap}px`;
+		arrow.setCssStyles({ left: `${Math.max(12, Math.min(bw - 12, cx))}px` });
+		if (top + bh + gap > sh) this.sizer.setCssStyles({ height: `${top + bh + gap}px` });
 	}
 
 	private scrollIntoView(el: HTMLElement) {
